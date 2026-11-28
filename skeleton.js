@@ -129,7 +129,7 @@
     if (vis) visMs += 120;
     var auth = (typeof window.__authKnown === 'undefined') || window.__authKnown === true;
     var real = !!box.querySelector('.project-card, .pc-empty');
-    var ready = real && auth && vis && (now - last >= SETTLE) && (now - t0 >= MIN_SHOW);
+    var ready = real && vis && (now - last >= 150);
     if (ready || visMs >= MAX_WAIT) finish();
   }, 120);
 

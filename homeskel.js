@@ -56,7 +56,7 @@
     } catch (e) {}
 
     // project really loaded -> show it
-    if (applied && now - t0 >= MIN_SHOW) return finish();
+    if (applied) return finish();
     // login known for a while and the project is still missing (it was deleted) -> stop waiting
     if (authAt && now - authAt >= NOPROJ_WAIT && now - t0 >= MIN_SHOW) {
       var still = false;

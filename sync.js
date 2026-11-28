@@ -67,14 +67,14 @@
       '.drawer-section .drawer-acc{display:flex;align-items:center;gap:10px;background:#1c1d22;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:4px}',
       '.drawer-section .drawer-acc-out{flex:none;padding:7px 10px;font-size:11px;border-radius:8px;background:#2a1418;border:1px solid #5a2430;color:#ff8a8a;transition:transform .14s ease}',
       '.drawer-section .drawer-acc-out:active{transform:scale(.95)}',
-      '#loginGate .g-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:14px 18px;border-radius:12px;font-size:15px;font-weight:800;border:0;cursor:pointer;font-family:inherit;transition:transform .14s ease,opacity .14s ease}',
+      '#loginGate .g-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:15px 20px;border-radius:999px;font-size:15px;font-weight:800;border:0;cursor:pointer;font-family:inherit;transition:transform .14s ease,opacity .14s ease}',
       '#loginGate .g-btn:active{transform:scale(.97)}',
       '#loginGate .g-google{background:var(--red);color:#fff}',
       '#loginGate .g-github{background:#24292f;color:#fff;border:1px solid #3a3f45;margin-top:10px}',
       '#loginGate .g-main{background:#fff;color:#0d0e12}',
       '#loginGate .g-or{display:flex;align-items:center;gap:10px;color:#6f707a;font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;margin:18px 0 14px}',
       '#loginGate .g-or::before,#loginGate .g-or::after{content:"";flex:1;height:1px;background:#2a2b31}',
-      '#loginGate .g-input{width:100%;box-sizing:border-box;background:#15161a;color:#fff;border:1px solid #303139;border-radius:12px;padding:14px;font-size:15px;outline:0;font-family:inherit;margin-bottom:10px}',
+      '#loginGate .g-input{width:100%;box-sizing:border-box;background:#15161a;color:#fff;border:1px solid #303139;border-radius:999px;padding:14px 20px;font-size:15px;outline:0;font-family:inherit;margin-bottom:10px}',
       '#loginGate .g-input:focus{border-color:var(--red)}',
       '#loginGate .g-links{display:flex;justify-content:space-between;gap:10px;margin-top:10px}',
       '#loginGate .g-link{background:none;border:0;color:#a2a3ad;font-size:12px;font-weight:700;cursor:pointer;padding:6px 2px;font-family:inherit}',
@@ -107,7 +107,7 @@
     if (p) heroEyebrow.textContent = 'WELCOME BACK, ' + nameOf(p).split(' ')[0].toUpperCase();
     else heroEyebrow.textContent = 'YOUR LOCAL WORKSPACE';
   }
-  function headAvatar(p) { var h = document.getElementById('headAvatar'); if (!p) { if (h) h.remove(); return; } if (!h) { h = document.createElement('div'); h.id = 'headAvatar'; h.style.cssText = 'position:absolute;left:52px;top:6px;z-index:2'; var hd = document.querySelector('.app-head'); if (hd) hd.appendChild(h); } h.innerHTML = avatarHtml(p, 32); }
+  function headAvatar(p) { var h = document.getElementById('headAvatar'); if (!p) { if (h) h.remove(); return; } if (!h) { h = document.createElement('div'); h.id = 'headAvatar'; h.style.cssText = 'position:absolute;left:52px;top:6px;z-index:2'; var hd = document.querySelector('.app-head'); if (hd) hd.appendChild(h); } var k = (p.photoURL || '') + '|' + nameOf(p); if (h.dataset.k === k && h.firstChild) return; h.dataset.k = k; h.innerHTML = avatarHtml(p, 32); }
   function showProfile(p) { renderAuthUi(p); renderDrawerAccount(p); updateGreeting(p); headAvatar(p); }
   window.__refreshProfile = function () { try { var u = auth.currentUser; if (u) { saveProfile(u); showProfile(profileOf(u)); } } catch (e) {} };
 
@@ -390,7 +390,7 @@ document.body.classList.remove('auth-loading'); document.documentElement.classLi
 
   const prof = profileOf(user);
   if (user || !rememberedUid) saveProfile(user);
-  showProfile(prof);
+  if (prof || signingOut || !previousUid) showProfile(prof);
 
     if (user) {
       try { localStorage.setItem('mb_uid', user.uid); } catch (e) {}
@@ -406,7 +406,7 @@ setBusy(false);
 if (previousUid && previousUid !== user.uid) resetScreen();
 } else {
       if (previousUid && !signingOut) {
-        window.__softSession = true; try { localStorage.removeItem('mb_restored_' + previousUid); } catch (e) {}
+        window.__softSession = true;
         try { localStorage.setItem('mb_lastout', new Date().toISOString()); } catch (e) {}
         if (loginGate) loginGate.style.display = "none";
         setBusy(false);
@@ -432,7 +432,7 @@ if (previousUid && previousUid !== user.uid) resetScreen();
       if (typeof window.__refreshProjects === "function") await window.__refreshProjects();
   if (user && typeof window.__cloudSweep === "function") window.__cloudSweep();
   if (user && typeof window.__restoreFromCloud === "function") {
-      window.__authLdOK = true; if (!localStorage.getItem('mb_restored_' + user.uid) || localStorage.getItem('mb_loading') === '1') { showAuthLoader(); setTimeout(hideAuthLoader, 5000); }
+      window.__authLdOK = true; if (!localStorage.getItem('mb_restored_' + user.uid)) { showAuthLoader(); setTimeout(hideAuthLoader, 5000); }
       window.__restoreSkip = false;
       var skipT = setTimeout(function () {
         var ld = document.getElementById('authLoader');

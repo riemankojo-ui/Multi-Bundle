@@ -1068,6 +1068,17 @@ function ext(u){mode='ext';loaded=false;synced=false;tok++;cur=u;su(u);setLd(tru
 pvDraw=function(){
 if(mode==='ext')return;
 if(typeof pvIsSvg==='function'&&(pvIsSvg(currentPath)||pvIsSvg(pvPath))){loaded=false;od();return}
+var pvT=pvPath||currentPath;
+if(pvT&&!/\.(html?|svg|png|jpe?g|gif|webp|ico|mp3|wav|ogg|m4a|mp4|webm|pdf)$/i.test(pvT)){
+var pf=files.find(function(x){return x.path===pvT});
+var pt=(pvT===currentPath&&ta)?ta.value:(pf&&pf.text!=null?pf.text:null);
+var pe=function(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')};
+var pm=pt==null?'This file is not text, so it cannot be shown here.':'Preview is not supported for this file type. Showing it as plain text.';
+loaded=false;setLd(false);if(window.__mbSetLd)window.__mbSetLd(false);
+try{previewFrame.removeAttribute('src')}catch(x){}
+try{previewFrame.srcdoc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:#0d0e12;color:#d7d8de}.n{position:sticky;top:0;background:#2a1d10;color:#f5b301;font:700 13px system-ui,sans-serif;padding:12px 14px;border-bottom:1px solid #4a3418}.n small{display:block;margin-top:3px;color:#c9a14a;font-weight:600}pre{margin:0;padding:14px;font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow:auto;tab-size:2}</style></head><body><div class="n">'+pe(pm)+'<small>'+pe(pvT)+'</small></div><pre>'+(pt==null?'':pe(pt))+'</pre></body></html>'}catch(x){}
+try{show()}catch(x){}
+return}
 if(mode==='doc'){od();show();return}
 if(!loaded){var p=pvPath||currentPath;if(p)loadLocal(p);return}
 syncQ(false).then(rl)

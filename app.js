@@ -181,6 +181,83 @@ async function markGithubSource(repo,branch){
   p.source='github';p.githubRepo=repo;p.githubBranch=branch;p.lastImport=Date.now();p.githubShas=window.__ghShas||null;await dbSetAll(all);
 }
 window.markGithubSource=markGithubSource;
+/* Auto GitHub sync: every few seconds, pulls new and changed files from GitHub by itself */
+(function(){
+  var etags={},running=false;
+  function editorDirty(){var es=document.getElementById('editorStatus');return !!(es&&/\u2022\s*$/.test(es.textContent||''))}
+  async function remoteState(p){
+    var h={Accept:'application/vnd.github+json'};var t=getToken();if(t)h.Authorization='Bearer '+t;
+    var k=p.githubRepo+'@'+(p.githubBranch||'main');if(etags[k])h['If-None-Match']=etags[k];
+    var r=await fetch('https://api.github.com/repos/'+p.githubRepo+'/git/trees/'+encodeURIComponent(p.githubBranch||'main'),{headers:h,cache:'no-store'});
+    if(!r.ok)return {changed:false,k:k};
+    return {changed:true,k:k,etag:r.headers.get('ETag')||''};
+  }
+  async function localEdited(p,path){
+    var f=(p.files||[]).find(function(x){return x.path===path});if(!f)return false;
+    var b=null;if(f.text!=null)b=new TextEncoder().encode(f.text);else if(f.blob)b=new Uint8Array(await f.blob.arrayBuffer());
+    if(!b)return false;return (await gitBlobSha(b))!==p.githubShas[path];
+  }
+  async function syncOne(p){
+    if(currentProjectId===p.id&&editorDirty())return;
+    var st=await remoteState(p);if(!st.changed)return;
+    var res=await checkGithubUpdates(p);
+    var paths=res.changed.concat(res.added).filter(ghOkPath),removed=res.removed.filter(ghOkPath);
+    var todo=[],rmOk=[],skipped=0;
+    for(var a=0;a<paths.length;a++){if(await localEdited(p,paths[a]))skipped++;else todo.push(paths[a])}
+    for(var b2=0;b2<removed.length;b2++){if(!(await localEdited(p,removed[b2])))rmOk.push(removed[b2])}
+    if(!todo.length&&!rmOk.length){if(!skipped)etags[st.k]=st.etag;return}
+    var items=[];
+    for(var i=0;i<todo.length;i+=6){
+      var got=await Promise.all(todo.slice(i,i+6).map(async function(path){
+        var br=await ghFetch('https://api.github.com/repos/'+p.githubRepo+'/git/blobs/'+res.remote[path]);
+        if(!br.ok)throw new Error('download '+path+' '+br.status);
+        var j=await br.json();var bin=atob((j.content||'').replace(/\s/g,''));var u8=new Uint8Array(bin.length);
+        for(var k2=0;k2<bin.length;k2++)u8[k2]=bin.charCodeAt(k2);
+        var blob=new Blob([u8]);
+        return {path:path,name:base(path),size:u8.length,type:blob.type||'',blob:blob,text:textExt.has(ext(path))?new TextDecoder().decode(u8):null};
+      }));
+      items=items.concat(got);
+    }
+    if(currentProjectId===p.id&&editorDirty())return;
+    var all=await dbGetAll();var q=all.find(function(x){return x.id===p.id});if(!q)return;
+    var pf=deserializeFiles(q.files||[]);
+    items.forEach(function(it){
+      var old0=pf.find(function(f){return f.path===it.path});
+      var nf={path:it.path,name:it.name,size:it.size,type:it.type,blob:it.blob,text:it.text,uri:old0&&old0.uri,parentId:old0&&old0.parentId};
+      var ix=pf.findIndex(function(f){return f.path===it.path});if(ix>-1)pf[ix]=nf;else pf.push(nf);
+    });
+    pf=pf.filter(function(f){return rmOk.indexOf(f.path)===-1});
+    pf.sort(function(x,y){return x.path.localeCompare(y.path)});
+    q.files=pf.map(function(f){return{path:f.path,name:f.name,size:f.size,type:f.type,text:f.text,blob:f.blob,uri:f.uri,parentId:f.parentId}});
+    var shas=Object.assign({},q.githubShas);
+    items.forEach(function(it){shas[it.path]=res.remote[it.path]});
+    rmOk.forEach(function(r0){delete shas[r0]});
+    q.githubShas=shas;q.savedAt=Date.now();q.lastImport=Date.now();
+    q.history=q.history||[];q.history.unshift({ts:Date.now(),type:'import',note:'Auto-synced from GitHub ('+items.length+' updated, '+rmOk.length+' removed)'});
+    if(q.history.length>200)q.history.length=200;
+    await dbUpsertProject(q);
+    etags[st.k]=st.etag;
+    if(currentProjectId===q.id){files=deserializeFiles(q.files);try{render()}catch(e1){}}
+    try{await renderProjectCards()}catch(e2){}
+    showToast('GitHub: '+(q.name||p.githubRepo)+' updated ('+items.length+' file'+(items.length===1?'':'s')+')'+(skipped?' \u00b7 '+skipped+' kept (edited here)':''),'success');
+  }
+  async function tick(){
+    if(running||document.visibilityState==='hidden'||!navigator.onLine||!getToken())return;
+    running=true;
+    try{
+      var all=await dbGetAll();
+      var list=all.filter(function(p){return p.source==='github'&&p.githubRepo&&p.githubShas});
+      for(var n=0;n<list.length;n++){try{await syncOne(list[n])}catch(e){}}
+    }catch(e0){}
+    running=false;
+  }
+  window.__ghAutoSync=tick;
+  setInterval(tick,8000);
+  setTimeout(tick,3000);
+  document.addEventListener('visibilitychange',tick);
+  window.addEventListener('focus',tick);
+  window.addEventListener('online',tick);
+})();
 
 /* Logo cache: saves each project's logo in localStorage so it shows instantly (never empty) */
 window.mbLogo=(function(){

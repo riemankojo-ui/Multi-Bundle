@@ -140,7 +140,7 @@ function setStatus(t){var n=$('pbStatus');if(n)n.textContent=t||'';try{var m=/(\
 function closeSheet(){var b=$('pbBack');if(b)b.remove();S.busy=false;S.armed=false;clearTimeout(S.armT)}
 function updateGo(){updateRestore();
   var n=S.rows.filter(function(r){return r.on}).length;var g=$('pbGo');if(!g)return;
-  g.disabled=!n||S.busy||!S.scan;g.textContent=n?('Publish '+n+' file'+(n===1?'':'s')):'Publish';
+  g.disabled=!n||S.busy||!S.scan;g.textContent='Commit Changes';
 }
 function renderRows(){
   var box=$('pbList');if(!box)return;
@@ -593,7 +593,7 @@ async function openSheet(opts){
       (dirty?'<div class="pb-note warn">You have unsaved edits in the editor. Tap the save button first so they are included.</div>':'')+
       '<div class="pb-note" id="pbNote"></div><div class="pb-list" id="pbList"></div>'+
       '<div class="pb-f"><label>Commit message</label><input id="pbMsg" value="Update from Multi Bundle" autocomplete="off"></div>'+
-      '<div class="pb-status" id="pbStatus"></div><button class="pb-go" id="pbGo" disabled>Publish</button>'
+      '<div class="pb-status" id="pbStatus"></div><button class="pb-go" id="pbGo" disabled>Commit Changes</button>'
     :
       '<div class="pb-note warn">You are not signed in to GitHub yet. Sign in with your token in the GitHub tab, then come back and tap Publish.</div><button class="pb-go" id="pbToGh">Open GitHub tab</button>')+
     '</div>';
@@ -678,6 +678,7 @@ function injectCss(){
 '.pb-status{font-size:12px;color:#cfe0ff;min-height:16px;margin-top:10px}',
     '.pb-go{display:block;width:100%;margin-top:10px;padding:13px;border:0;border-radius:12px;background:var(--red);color:#fff;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;transition:transform .14s ease,opacity .14s ease}',
     '.pb-go:disabled{opacity:.4;cursor:not-allowed}',
+    '#pbGo{width:auto;margin:10px auto 0;padding:13px 36px;border-radius:999px!important;background:#28a864;border-radius:999px}',
     '.pb-done{text-align:center;padding:10px 0}',
     '.pb-done .pb-go{width:auto;margin:14px auto 0;padding:14px 48px;background:transparent;border:0;border-radius:0;color:#e6e6e8;font-size:26px;font-weight:800;letter-spacing:.5px}',
     '.pb-check{width:48px;height:48px;border-radius:50%;background:#16331f;color:#3ddc84;display:grid;place-items:center;font-size:24px;margin:0 auto 10px}',

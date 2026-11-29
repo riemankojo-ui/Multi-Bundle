@@ -23,6 +23,7 @@ document.addEventListener('click',function(e){
 
 let files=[],urls=[],currentPagePath='',urlCache=new Map();
 let currentProjectId=null;
+window.__edLoading=(function(){try{return !!localStorage.getItem('mb_active_project')}catch(e){return false}})();
 let ghToken='';
 try { ghToken = localStorage.getItem('mb_gh_active_token') || ''; } catch(e) {}
 const PROJECT_LIMIT=20;
@@ -103,7 +104,7 @@ window.addEventListener('pagehide',function(){if(__saveTimer)__flushProjects()})
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&__saveTimer)__flushProjects()});
 async function dbSetAllNow(arr,uid){
   if(uid===undefined)uid=__uid();if(uid===null)return;
-      try{const db=await openDB();const tx=db.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put(arr,__key(uid));await new Promise(function(res){tx.oncomplete=res;tx.onerror=res;tx.onabort=res})}catch(e){console.warn(e)}
+      try{const db=await openDB();const tx=db.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put(arr,__key(uid));await new Promise(function(res){tx.oncomplete=res;tx.onerror=tx.onabort=function(){try{if(window.showToast&&!window.__stoWarn){window.__stoWarn=1;window.showToast('Storage may be full - your latest changes were not saved on this device.','error')}}catch(e){}res()}})}catch(e){console.warn(e)}
   try{if(window.cloudProj&&uid&&uid!=='local'&&arr&&arr.length){window.__cpLatest=arr;clearTimeout(window.__cpT);window.__cpT=setTimeout(function(){window.cloudProj.save(window.__cpLatest)},5000)}}catch(e){}
   try{if(window.cloudProj&&uid&&uid!=='local'&&arr&&arr.length){window.__cpLatest=arr;clearTimeout(window.__cpT);window.__cpT=setTimeout(function(){window.cloudProj.save(window.__cpLatest)},5000)}}catch(e){}
 }
@@ -131,7 +132,7 @@ window.__cloudSweep=__cloudSweep;
 async function __restoreFromCloud(){
   try{
     const cu=firebase.auth().currentUser;if(!cu||!window.cloudProj)return false;
-    const fk='mb_restored_'+cu.uid;
+    const fk='mb_restored2_'+cu.uid;
     const all=await dbGetAll();
     if(localStorage.getItem(fk)&&all.length){window.__cloudRestoreDone=true;return false}window.__cloudRestoreDone=false;
     window.__cloudLoadOK=false;
@@ -385,6 +386,10 @@ async function renderProjectCards(){
 }
 
 async function loadProjectIntoMemory(id){
+  var __s=document.getElementById('editorFileSelect');if(__s)__s.classList.add('ed-skel');
+  try{return await loadProjectIntoMemoryInner(id)}finally{if(__s)__s.classList.remove('ed-skel')}
+}
+async function loadProjectIntoMemoryInner(id){
   const all=await dbGetAll();const p=all.find(function(x){return x.id===id});if(!p)return null;
   currentProjectId=p.id;
   setCurrentProjectName(p.name);
@@ -1509,6 +1514,9 @@ window.__refreshProjects = async function() {
 render();renderProjectCards();
 // NEW: Automatically restore the last opened project
 async function restoreLastProject() {
+  try { return await restoreLastProjectInner(); } finally { window.__edLoading = false; }
+}
+async function restoreLastProjectInner() {
   try {
     const lastId = localStorage.getItem('mb_active_project');
     if (!lastId) return;

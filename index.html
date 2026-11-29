@@ -102,6 +102,7 @@
 
 <script>try{document.querySelector('meta[name="theme-color"]').setAttribute('content','#0b0c0f')}catch(e){}</script>
 <main>
+<script>try{var __t=(JSON.parse(localStorage.getItem('mb_nav')||'null')||{}).tab;if(['projects','bundle','editor','backups','github','updates','settings'].indexOf(__t)>-1&&localStorage.getItem('mb_uid')){window.__mbT=__t;var __s=document.createElement('style');__s.id='mbEarly';__s.textContent='#homePage{display:none!important}';document.head.appendChild(__s)}}catch(e){}</script>
 <section id="homePage" class="tab-page">
 <section class="card" id="authCard">
   <label class="eyebrow">ACCOUNT</label>
@@ -346,7 +347,7 @@
 <section id="bundlePage" class="tab-page" hidden>
  <section class="card hero"><label class="eyebrow">BUNDLE CENTER</label><h1>TXT <span>Bundle</span></h1><p>Combine the text-based files from your current project into one readable TXT backup file.</p></section>
  <section class="card"><div class="heading"><div><label class="eyebrow">READY TO EXPORT</label><h2 id="bundleProjectName">No project loaded</h2></div><span id="bundleFileCount" class="pill">0 files</span></div><p id="bundleStatus">Import a project first from the Projects tab.</p><button id="bundleBtn" class="btn primary" disabled>Export TXT bundle</button><p class="note">Text files are included. Images, fonts, and other binary assets are represented by a note and are not embedded in the TXT file.</p></section>
- <section class="card" id="apkCard" style="display:none;cursor:pointer;padding:14px 18px" onclick="openApkPage()"><style>#apkCard{-webkit-tap-highlight-color:transparent}#apkWf{color:#fff!important;text-decoration:underline;text-decoration-color:currentColor;text-underline-offset:3px}#apkWf{transition:color .25s ease,text-decoration-color .25s ease}#apkCard:active{transform:none!important;opacity:1!important}#apkCard:active #apkWf,#apkCard.apkTapped #apkWf{color:#f01424!important;text-decoration-color:#f01424!important}#apkWf{text-decoration:underline;text-decoration-color:#fff;text-underline-offset:3px}#apkCard:active .apkT{color:#c9cbd3!important}</style><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div style="min-width:0"><div class="apkT" style="font:600 14px system-ui,sans-serif;color:#c9cbd3">Build APK</div><div id="apkWf" style="font-size:12px;color:#8f919b;margin-top:3px;overflow-wrap:anywhere">GitHub workflow</div></div><span style="font-size:11px;font-weight:800;letter-spacing:2px;color:#8f919b">ANDROID</span></div></section>
+ <section class="card" id="apkCard" style="display:none;cursor:pointer;padding:14px 18px" onclick="openApkPage()"><style>#apkCard{-webkit-tap-highlight-color:transparent}#apkWf{color:#fff!important;text-decoration:underline;text-decoration-color:currentColor;text-underline-offset:3px}#apkWf{transition:color .25s ease,text-decoration-color .25s ease}#apkCard:active{transform:none!important;opacity:1!important}#apkCard:active #apkWf,#apkCard.apkTapped #apkWf{color:#f01424!important;text-decoration-color:#f01424!important}#apkWf{text-decoration:underline;text-decoration-color:#fff;text-underline-offset:3px}#apkCard:active .apkT{color:#c9cbd3!important}</style><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div style="min-width:0"><div class="apkT" style="font:600 14px system-ui,sans-serif;color:#c9cbd3;display:flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg><span>Build APK</span></div><div id="apkWf" style="font-size:12px;color:#8f919b;margin-top:3px;overflow-wrap:anywhere">GitHub workflow</div></div><span style="font-size:11px;font-weight:800;letter-spacing:2px;color:#8f919b">ANDROID</span></div></section>
 </section>
 
 <section id="previewPage" class="tab-page" hidden>
@@ -518,6 +519,7 @@
   </div>
 </div>
 
+<script>try{if(window.__mbT){['home','projects','bundle','preview','editor','backups','github','updates','settings'].forEach(function(p){var e=document.getElementById(p+'Page');if(e)e.hidden=(p!==window.__mbT)});var __e=document.getElementById('mbEarly');if(__e)__e.remove();document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('.bottom span').forEach(function(x){x.classList.toggle('selected',x.dataset.tab===window.__mbT)})})}}catch(e){}</script>
 <nav class="bottom">
   <span class="selected" data-tab="home">
     <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
@@ -761,7 +763,7 @@
           part.push(o);size+=o.sz;
         }
         await commit();
-        for(var f of bf){
+        for(var f of bf){try{
           var bk=p.id+'|b|'+f.path,bs=f.blob.size+':'+(f.blob.type||'');
           if(sig[bk]===bs)continue;
           var b64=await toB64(f.blob),n=Math.max(1,Math.ceil(b64.length/CH));
@@ -772,7 +774,7 @@
             }
             await wb.commit();
           }
-          sig[bk]=bs;changed=true;
+          sig[bk]=bs;changed=true;}catch(be){console.warn('Blob backup failed',f&&f.path,be);if(!window.__blobWarn){window.__blobWarn=1;if(window.showToast)window.showToast('Some images could not be backed up to the cloud.','error')}}
         }
         var mk=p.id+'|meta',ms=(p.savedAt||0)+':'+(p.name||'')+':'+tf.length+':'+bf.length+':'+(p.logo||'')+':'+(p.githubShas?Object.keys(p.githubShas).length:0);
         if(sig[mk]!==ms||changed){
@@ -1138,19 +1140,57 @@ function wfShow(){
   el.innerHTML=wf.map(function(f){
     var has=typeof f.text==='string',r=has?wfLint(f.text):null;
     if(r)anyBad=true;
-    var col=r?'#ff4d5a':(has?'#2fd27a':'#6c6e78');
+    var col=(r||window.__apkRunBad)?'#ff4d5a':(has?'#2fd27a':'#6c6e78');
     var h='<div style="display:flex;align-items:center;gap:6px"><span style="width:7px;height:7px;border-radius:50%;background:'+col+';flex:none"></span><span class="wfn" style="'+(r?'color:#ff8a93':'')+'">'+esc(f.path.split('/').pop())+'</span></div>';
     if(r)h+='<div style="color:#ff8a93;margin:3px 0 0 13px">Line '+r.line+': '+esc(r.msg)+'</div><div style="margin:2px 0 0 13px;padding:4px 8px;border-radius:8px;background:#2a0f13;color:#ffb3b9;font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere">'+esc(r.text)+'</div>';
     return h;
   }).join('<div style="height:6px"></div>');
   if(c)c.style.borderColor='';
 }
+async function apkRunCheck(){
+  if(window.__apkRunBusy)return;
+  var t=window.getToken?window.getToken():'';
+  if(!t)return;
+  window.__apkRunBusy=true;
+  try{
+    var list=await dbGetAll();
+    var p=list.find(function(x){return x.id===currentProjectId});
+    if(!p||!p.githubRepo)return;
+    var bad=false;
+    try{
+      var r=await fetch('https://api.github.com/repos/'+p.githubRepo+'/actions/runs?status=completed&per_page=1',{cache:'no-cache',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+t}});
+      if(r.ok){var d=await r.json(),run=(d.workflow_runs||[])[0];bad=!!run&&/^(failure|timed_out|startup_failure)$/.test(run.conclusion||'')}
+    }catch(e){}
+    var ch=(window.__apkRunBad!==bad);window.__apkRunBad=bad;
+    if(ch)wfShow();
+  }finally{window.__apkRunBusy=false}
+}
+async function apkRunCheckOld(){
+  if(window.__apkRunBusy)return;
+  var t=window.getToken?window.getToken():'';
+  if(!t)return;
+  window.__apkRunBusy=true;
+  try{
+    var list=await dbGetAll();
+    var p=list.find(function(x){return x.id===currentProjectId});
+    if(!p||!p.githubRepo)return;
+https://api.github.com/repos/'+p.githubRepo+'/actions/workflows/'+encodeURIComponent(nm)+'/runs?per_page=1',{headers:{'Accept':'application/vnd.github+json','Authorization':'Bearerwindow.__apkRunAt=Date.now();window.__apkRunPid=currentProjectId;
+    wfShow();
+  }finally{window.__apkRunBusy=false}
+}
+(function(){
+  function tick(){try{if(!document.hidden){var c=document.getElementById('apkCard');if(c&&c.style.display!=='none')apkRunCheck()}}catch(e){}}
+  setInterval(tick,4000);
+  document.addEventListener('visibilitychange',tick);
+  window.addEventListener('focus',tick);
+  window.addEventListener('online',tick);
+})();
 function updateApkCardLocal(){
   var c=document.getElementById('apkCard');if(!c)return;
   var ok=false;
   try{ok=(typeof files!=='undefined')&&files.some(isApkWf)}catch(e){}
   c.style.display=ok?'':'none';
-  try{wfShow()}catch(e){}
+  try{wfShow()}catch(e){}try{apkRunCheck()}catch(e){}
   try{window.__apkHref=null;apkPrep()}catch(e){}
 }
 (function(){
@@ -1182,9 +1222,23 @@ async function openStorePage(){
   if(!p){showToast('Open a project first.','error');return}
   if(!p.githubRepo){showToast('Publish this project to GitHub first (Publish tab).','error');return}
   try{sessionStorage.setItem('mb_apk_tk',t);localStorage.setItem('mb_apk_tk',t)}catch(e){}
-  window.__goingStore=true;location.href=(window.__storePlat==='apple'?'store-ios.html':'store-android.html')+'?pid='+encodeURIComponent(p.id)+'&name='+encodeURIComponent(p.name||'App')+'&repo='+encodeURIComponent(p.githubRepo)+'&branch='+encodeURIComponent(p.githubBranch||'main');
+  window.__goingStore=true;mbGo.href=(window.__storePlat==='apple'?'store-ios.html':'store-android.html')+'?pid='+encodeURIComponent(p.id)+'&name='+encodeURIComponent(p.name||'App')+'&repo='+encodeURIComponent(p.githubRepo)+'&branch='+encodeURIComponent(p.githubBranch||'main');
 }
 (function(){var b=document.getElementById('drawerStore');if(b)b.onclick=function(){var d=document.getElementById('drawer'),k=document.getElementById('drawerBackdrop');if(d)d.classList.remove('open');if(k)k.classList.remove('open');storeAsk()}})();
+window.mbOpenSub=function(u){
+  var o=document.getElementById('mbSub');if(o)o.remove();
+  var f=document.createElement('iframe');f.id='mbSub';f.src=u;
+  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:100000;background:#0b0c0f';
+  document.body.appendChild(f);
+  var w=document.getElementById('wfOpen');if(w)w.remove();
+};
+window.mbCloseSub=function(){
+  var f=document.getElementById('mbSub');if(f)f.remove();
+  var s=document.getElementById('storeAsk');if(s)s.remove();
+  window.__goingWf=false;window.__goingStore=false;window.__apkChk={};
+  try{if(typeof updateApkCard==='function')updateApkCard()}catch(e){}
+};
+window.mbGo={set href(u){window.mbOpenSub(u)}};
 async function openWorkflowPage(){
   window.__goingWf=false;
   var ov=document.createElement('div');ov.id='wfOpen';ov.style.cssText='position:fixed;inset:0;z-index:99999;background:#0b0c0f;display:flex;align-items:center;justify-content:center;color:#8f919b;font-weight:700;font-family:system-ui,-apple-system,sans-serif';ov.textContent='Opening...';document.body.appendChild(ov);
@@ -1200,7 +1254,7 @@ async function openWorkflowPage2(){
   if(!p.githubRepo){showToast('Publish this project to GitHub first (Publish tab).','error');return}
   try{sessionStorage.setItem('mb_apk_tk',t);localStorage.setItem('mb_apk_tk',t)}catch(e){}
   window.__goingWf=true;
-  location.href='workflow.html?pid='+encodeURIComponent(p.id)+'&name='+encodeURIComponent(p.name||'App')+'&repo='+encodeURIComponent(p.githubRepo)+'&branch='+encodeURIComponent(p.githubBranch||'main');
+  mbGo.href='workflow.html?pid='+encodeURIComponent(p.id)+'&name='+encodeURIComponent(p.name||'App')+'&repo='+encodeURIComponent(p.githubRepo)+'&branch='+encodeURIComponent(p.githubBranch||'main');
 }
 (function(){var b=document.getElementById('drawerWorkflow');if(b)b.onclick=function(){var d=document.getElementById('drawer'),k=document.getElementById('drawerBackdrop');if(d)d.classList.remove('open');if(k)k.classList.remove('open');openWorkflowPage()}})();
 function storeAsk(){
@@ -1235,7 +1289,7 @@ function storeAskOld(){
   o.onclick=function(e){if(e.target===o)o.remove()};
 }
 async function openApkPage(){
-  if(window.__apkHref&&window.__apkPid===currentProjectId){location.href=window.__apkHref;return}
+  if(window.__apkHref&&window.__apkPid===currentProjectId){mbGo.href=window.__apkHref;return}
   var t=window.getToken?window.getToken():'';
   if(!t){showToast('Connect GitHub first (GitHub tab).','error');return}
   var list=await dbGetAll();
@@ -1243,7 +1297,7 @@ async function openApkPage(){
   if(!p){showToast('Open a project first.','error');return}
   if(!p.githubRepo){showToast('Publish this project to GitHub first (Publish tab).','error');return}
   try{sessionStorage.setItem('mb_apk_tk',t);localStorage.setItem('mb_apk_tk',t);localStorage.setItem('mb_apk_tk',t)}catch(e){}
-  location.href='apkbuild.html?pid='+encodeURIComponent(p.id)+'&name='+encodeURIComponent(p.name||'App')+'&repo='+encodeURIComponent(p.githubRepo)+'&branch='+encodeURIComponent(p.githubBranch||'main');
+  mbGo.href='apkbuild.html?pid='+encodeURIComponent(p.id)+'&name='+encodeURIComponent(p.name||'App')+'&repo='+encodeURIComponent(p.githubRepo)+'&branch='+encodeURIComponent(p.githubBranch||'main');
 }
 </script>
 <!-- Service worker disabled for testing -->

@@ -162,7 +162,7 @@ $('pAnd').onclick=function(){$('sheet').hidden=true;pick('aab')};
 $('pIos').onclick=function(){$('sheet').hidden=true;pick('ios')};
 $('pCan').onclick=function(){$('sheet').hidden=true};
 
-$('backBtn').onclick=function(){location.href='/'};
+$('backBtn').onclick=function(){if(parent!==window&&parent.mbCloseSub)parent.mbCloseSub();else location.href='/'};
 window.addEventListener('pageshow',function(e){if(e.persisted){busy=false;$('bApk').disabled=false;$('bAab').disabled=false;check()}});
 check();
 })();

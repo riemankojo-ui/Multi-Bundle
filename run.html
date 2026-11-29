@@ -430,7 +430,7 @@ var busy=false,lock=null,tick=null;
 function enc(s){return encodeURIComponent(s||'')}
 function formUrl(){return 'apkbuild.html?pid='+enc(p.id)+'&name='+enc(p.name)+'&repo='+enc(p.githubRepo)+'&branch='+enc(p.githubBranch)}
 function toast(t){var el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){el.hidden=true},2600)}
-function leave(){S.stop=true;location.href='/'}
+function leave(){S.stop=true;if(parent!==window&&parent.mbCloseSub)parent.mbCloseSub();else location.href='/'}
 function toForm(){S.stop=true;location.href=formUrl()}
 function loadHist(){try{return JSON.parse(localStorage.getItem(KH)||'[]')}catch(e){return []}}
 function addHist(h){var l=loadHist();l.unshift(h);l=l.slice(0,5);try{localStorage.setItem(KH,JSON.stringify(l))}catch(e){}}

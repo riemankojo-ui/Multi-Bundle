@@ -444,7 +444,7 @@ async function run(kind){
 $('bAab').onclick=function(){run('aab')};
 if(saved.res&&saved.res.items&&!saved.runs){saved.runs=[{n:1,t:Date.now(),ok:true,repo:saved.res.repo,v:saved.res.v,logUrl:saved.res.logUrl||'',logs:saved.res.logs||[],items:saved.res.items,sel:{},open:false}];saved.runN=1;delete saved.res;persist()}
 renderRuns();
-$('backBtn').onclick=function(){if(busy&&!confirm('The build keeps running on GitHub. Leave this page?'))return;location.href='/'};
+$('backBtn').onclick=function(){if(busy&&!confirm('The build keeps running on GitHub. Leave this Leave this page?'))return;if(parent!==window&&parent.mbCloseSub)parent.mbCloseSub();else location.href='/'};
 })();
 </script>
 </body>

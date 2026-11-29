@@ -906,7 +906,8 @@ function refreshFileList(){
   if(typeof files==='undefined')return;
   const tf=files.filter(function(f){return f.text!=null});
   const cur=currentPath;fileSelect.innerHTML='';
-  if(!tf.length){fileSelect.add(new Option('No project selected',''));return}
+  if(!tf.length){fileSelect.add(new Option(window.__edLoading?'':'No files loaded',''));fileSelect.classList.toggle('ed-skel',!!window.__edLoading);return}
+  fileSelect.classList.remove('ed-skel');
   tf.forEach(function(f){fileSelect.add(new Option(f.path,f.path))});
   const pid=(typeof currentProjectId!=='undefined')?currentProjectId:'';
   const cf=cur?tf.find(function(f){return f.path===cur}):null;

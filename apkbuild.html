@@ -184,7 +184,7 @@ $('wfCard').onclick=function(e){
   location.href='run.html?pid='+enc(p.id)+'&name='+enc(p.name)+'&repo='+enc(p.githubRepo)+'&branch='+enc(p.githubBranch)+'&wf='+enc(row.getAttribute('data-f'))+'&aname='+enc(v.name)+'&aid='+enc(v.id)+'&ver='+enc(v.ver)+'&t='+Date.now();
 };
 loadWf();
-$('backBtn').onclick=function(){location.href='/'};
+$('backBtn').onclick=function(){if(parent!==window&&parent.mbCloseSub)parent.mbCloseSub();else location.href='/'};
 })();
 </script>
 </body>

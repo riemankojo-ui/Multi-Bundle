@@ -62,6 +62,7 @@ a.btn{display:grid;place-items:center;text-decoration:none}
 .lk a.dl:active,.lk a.dl:focus{color:#f01424;text-decoration-color:#f01424}
 </style>
 <script src="apk-save.js"></script>
+<script src="ghlog.js"></script>
 <script src="/topbar.js"></script>
 </head>
 <body>
@@ -284,7 +285,7 @@ async function build(p,v,say){
     var kb=function(x){return x&&x.size?' ('+Math.max(1,Math.round(x.size/1024))+' KB)':''};
     LOG('Repo has '+fl.length+' files','dim');
     var lg=has(/^(logo|icon|favicon)[^\/]*\.(png|jpe?g|webp|svg)$/i)||has(/(^|\/)(logo|icon)[^\/]*\.(png|jpe?g|webp|svg)$/i);
-    if(lg)LOG('Logo is good: '+lg.path+kb(lg),'ok');else LOG('No logo found, the app will use the default icon','err');
+    if(lg)LOG('Logo file found in repo: '+lg.path+kb(lg)+' (GitHub will confirm it in the build)','dim');else LOG('No logo found, the app will use the default icon','err');
     var ix=has(/(^|\/)index\.html$/i);
     if(ix)LOG('Web app is good: '+ix.path,'ok');else LOG('No index.html found in the repo','err');
     var cc=has(/^capacitor\.config\.(json|ts|js)$/i);
@@ -350,17 +351,62 @@ async function build(p,v,say){
   try{localStorage.setItem('mb_run_'+(q.get('t')||''),String(run.id))}catch(e){}
   return await watchRun(repo,run,say);
 }
+var __seenSteps={};
+async function mirrorSteps(repo,run){
+  try{
+    var jd=await gh('GET','/repos/'+repo+'/actions/runs/'+run.id+'/jobs');
+    (jd.jobs||[]).forEach(function(j){
+      (j.steps||[]).forEach(function(s){
+        if(/^(Set up job|Complete job|Post )/i.test(s.name||''))return;
+        var st=s.status==='completed'?(s.conclusion||'done'):s.status;
+        if(st==='queued'||st==='pending')return;
+        var key=j.id+':'+s.number;
+        if(__seenSteps[key]===st)return;
+        __seenSteps[key]=st;
+        if(st==='in_progress')LOG('GitHub: '+s.name+' started','dim');
+        else if(st==='success')LOG('GitHub: '+s.name+' done','ok');
+        else if(st==='skipped')LOG('GitHub: '+s.name+' skipped','dim');
+        else LOG('GitHub: '+s.name+' '+st,'err');
+      });
+    });
+  }catch(e){}
+}
+async function readGhLog(repo,run){
+  try{
+    var jd=await gh('GET','/repos/'+repo+'/actions/runs/'+run.id+'/jobs');
+    var jobs=jd.jobs||[];
+    var job=jobs.find(function(j){return j.conclusion==='failure'})||jobs[0];
+    if(!job)return;
+    LOG('Details from the GitHub log','grp');
+    (job.steps||[]).filter(function(s){return s.conclusion==='failure'}).forEach(function(s){LOG('GitHub says this step failed: '+s.name,'err')});
+    var text='';
+    try{
+      var r=await fetch('https://api.github.com/repos/'+repo+'/actions/jobs/'+job.id+'/logs',{headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+tk()}});
+      if(r.ok)text=await r.text();
+    }catch(e){}
+    if(!text)return;
+    var lines=text.split('\n').map(function(l){return l.replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z\s?/,'').replace(/\r$/,'')}).filter(Boolean);
+    var errs=lines.filter(function(l){return /##\[error\]/.test(l)}).slice(0,6);
+    errs.forEach(function(l){LOG('GitHub: '+l.replace('##[error]','').slice(0,200),'err')});
+    lines.filter(function(l){return /logo|icon|mipmap/i.test(l)&&!/^##\[group\]/.test(l)}).slice(0,8).forEach(function(l){
+      LOG('GitHub log: '+l.slice(0,160),/error|fail|not found|no such|cannot|missing/i.test(l)?'err':'dim');
+    });
+    if(!errs.length&&run.conclusion!=='success')lines.slice(-12).forEach(function(l){LOG('GitHub log: '+l.slice(0,160),'err')});
+  }catch(e){LOG('Could not read the GitHub log: '+((e&&e.message)||'error'),'dim')}
+}
 async function watchRun(repo,run,say){
   var i,t0=Date.now();
   while(true){
     chk();
     run=await gh('GET','/repos/'+repo+'/actions/runs/'+run.id);
     var mins=Math.floor((Date.now()-t0)/60000),secs=Math.floor((Date.now()-t0)/1000)%60;
+    if(window.GHLog)await GHLog.mirror(gh,repo,run,LOG);else await mirrorSteps(repo,run);
     if(run.status==='completed')break;
     say((run.status==='queued'?'Waiting for GitHub to start':'Building APK')+'\u2026 '+mins+'m '+secs+'s (first build takes about 5-8 min)');
     if(Date.now()-t0>40*60000)throw new Error('The build is taking too long. Check the Actions tab on GitHub.');
     await sleep(10000);
   }
+  await readGhLog(repo,run);
   if(run.conclusion!=='success')return {fail:true,run:run.html_url,why:run.conclusion};
   var rel=null;
   for(i=0;i<5&&!rel;i++){
@@ -394,6 +440,16 @@ var BASE=[4,12,22,30];
 var t0=Date.now(),t3=0,curStep=-1,pctNow=0,lastMin=-1,wasQ=null,logs=[];
 function ts(){var s=Math.max(0,Math.floor((Date.now()-t0)/1000));return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2)}
 LOG=function(t,k){
+  if(window.GHLog){
+    if(k!=='gend')logs.push('['+ts()+'] '+t);
+    var gArr=(window.__glog=window.__glog||[]);
+    gArr.push({t:t,k:k});
+    var gl=$('glog');
+    if(!gl){gl=document.createElement('div');gl.id='glog';$('term').insertBefore(gl,$('live'))}
+    GHLog.render(gl,gArr,busy);
+    $('term').scrollTop=$('term').scrollHeight;
+    return;
+  }
   logs.push('['+ts()+'] '+t);
   var term=$('term'),d=document.createElement('div');
   d.className='ln '+(k||'');

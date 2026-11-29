@@ -77,6 +77,7 @@ a.dl.alt{background:#1b1c22;color:#fff;border:1px solid #2c2d35;height:48px;font
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);transform:translateX(-50%);background:#23242b;border:1px solid #34353d;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;z-index:20;max-width:90%;text-align:center}
 </style>
 <script src="/topbar.js"></script>
+<script src="ghlog.js"></script>
 </head>
 <body>
 <div class="top"><button id="backBtn" aria-label="Back">&#8249;</button><b>Publish Store</b><span id="platTag">APPLE</span></div>
@@ -169,7 +170,8 @@ $('bMa').onclick=function(){bump('major')};
 
 function paint(){
   var el=$('logBox');el.hidden=!logs.length;
-  el.innerHTML=logs.map(function(l){return '<div class="'+(l.k||'')+'">'+esc(l.t)+'</div>'}).join('');
+  if(window.GHLog)GHLog.render(el,logs,busy);
+  else el.innerHTML=logs.map(function(l){return '<div class="'+(l.k||'')+'">'+esc(l.t)+'</div>'}).join('');
   el.scrollTop=el.scrollHeight;if(logs.length)el.style.scrollMarginBottom='24px';el.scrollIntoView({block:'end',behavior:'smooth'});
 }
 function log(t,k){logs.push({t:t,k:k});paint()}
@@ -339,6 +341,7 @@ async function run(kind){
     var t0=Date.now(),lastMin=0;
     while(true){
       run=await gh('GET','/repos/'+repo+'/actions/runs/'+run.id);
+      if(window.GHLog)await GHLog.mirror(gh,repo,run,log);
       if(run.status==='completed')break;
       var m=Math.floor((Date.now()-t0)/60000);
       if(m>lastMin){lastMin=m;log('Still building... '+m+' min')}

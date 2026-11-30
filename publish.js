@@ -160,10 +160,48 @@ function disarm(reset){
   S.prevNote=null;
 }
 function __restoreMenu(btn){var old=document.getElementById('pbMenu');if(old){old.remove();return}var r=btn.getBoundingClientRect();var ov=document.createElement('div');ov.id='pbMenu';ov.style.cssText='position:fixed;top:0;right:0;bottom:0;left:0;z-index:10002';var c=document.createElement('div');c.style.cssText='position:absolute;top:'+(r.bottom+8)+'px;right:'+Math.max(8,window.innerWidth-r.right)+'px;min-width:210px;background:#15171c;border:1px solid #2a2c34;border-radius:12px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.5)';var b=document.createElement('button');b.type='button';b.style.cssText='display:block;width:100%;text-align:left;background:none;border:0;padding:12px 10px;color:#fff;font:inherit;cursor:pointer';b.innerHTML='<span style="display:block;font-weight:800;font-size:15px">Restore</span><span style="display:block;font-size:12px;color:#a2a3ad;margin-top:2px">Go back to a GitHub version</span>';b.onclick=function(){ov.remove();restoreFromGitHub()};c.appendChild(b);ov.appendChild(c);ov.onclick=function(e){if(e.target===ov)ov.remove()};document.body.appendChild(ov)}
+var __IC_RESTORE='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ece9e2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>';
+var __IC_DELETE='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ece9e2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg>';
+async function __deleteRepoFromMenu(repo){
+  var t=window.getToken?window.getToken():'';
+  if(!t){toast('Connect with GitHub first, then try again','error');return}
+  var typed=typeof window.showPrompt==='function'?await window.showPrompt('Delete repo',"",{message:'This permanently deletes '+repo+' from GitHub, with all its files and history. Type the full repo name to confirm.',icon:'!'}):null;
+  if(typed==null||String(typed).trim().toLowerCase()!==repo.toLowerCase()){toast('Cancelled. Nothing was deleted.');return}
+  var r;
+  try{r=await fetch('https://api.github.com/repos/'+repo,{method:'DELETE',headers:{Authorization:'Bearer '+t,Accept:'application/vnd.github+json'}})}
+  catch(e){toast('No connection. Nothing was deleted.','error');return}
+  if(r.status!==204){
+    var msg='';try{msg=(await r.json()).message||''}catch(e){}
+    var hint=(r.status===403||r.status===404)?' GitHub may need the delete permission: sign out in the GitHub tab, then tap Connect with GitHub again and allow it.':'';
+    if(window.showInfo)window.showInfo('GitHub did not delete it','GitHub said: '+(msg||('error '+r.status))+'. Nothing was deleted.'+hint);else toast('GitHub did not delete it','error');
+    return;
+  }
+  try{var lst=await dbGetAll();lst.forEach(function(q){if(q.githubRepo===repo){delete q.githubRepo;delete q.githubBranch;delete q.githubShas;q.source='local'}});await dbSetAll(lst)}catch(e0){}
+  toast('Repo deleted','success');
+  try{closeSheet()}catch(e1){}
+  if(typeof window.renderProjectCards==='function')window.renderProjectCards();
+}
+function __restoreMenu2(btn){
+  var old=document.getElementById('pbMenu');if(old){old.remove();return}
+  var r=btn.getBoundingClientRect();
+  var ov=document.createElement('div');ov.id='pbMenu';ov.style.cssText='position:fixed;top:0;right:0;bottom:0;left:0;z-index:10002';
+  var c=document.createElement('div');
+  c.style.cssText='position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(280px,calc(100vw - 32px));background:#15171c;border:1px solid #2a2c34;border-radius:0;padding:0;box-shadow:0 8px 24px rgba(0,0,0,.5)';ov.style.background='rgba(0,0,0,.45)';
+  function row(icon,title,sub,color,fn,first){
+    var b=document.createElement('button');b.type='button';
+    b.style.cssText='display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-radius:0;padding:14px 16px;color:'+color+';font:inherit;cursor:pointer'+(first?'':';border-top:1px solid #2a2c34');
+    b.innerHTML='<span style="flex:none;display:block;width:22px;height:22px">'+icon+'</span><span style="min-width:0"><span style="display:block;font-weight:800;font-size:15px">'+title+'</span><span style="display:block;font-size:12px;color:#a2a3ad;margin-top:2px">'+sub+'</span></span>';
+    b.onclick=function(){ov.remove();fn()};c.appendChild(b);
+  }
+  row(__IC_RESTORE,'Restore','Go back to a GitHub version','#ece9e2',function(){restoreFromGitHub()},true);
+  var repo=(S.scan&&S.scan.repo)||'';
+  if(repo)row(__IC_DELETE,'Delete repo','Remove '+esc(repo)+' from GitHub','#ece9e2',function(){__deleteRepoFromMenu(repo)});
+  ov.appendChild(c);ov.onclick=function(e){if(e.target===ov)ov.remove()};document.body.appendChild(ov);
+}
 function updateRestore(){
   var b=$('pbRestore');if(!b)return;
   var any=true;
-  b.hidden=!any;b.disabled=!!S.busy;if(!b.__m){b.__m=1;b.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>'}b.onclick=function(){__restoreMenu(b)};
+  b.hidden=!any;b.disabled=!!S.busy;if(!b.__m){b.__m=1;b.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>'}b.onclick=function(){__restoreMenu2(b)};
   if(!any)disarm(false);
 }
 function ago(ts){var s=Math.max(1,Math.round((Date.now()-ts)/1000));if(s<60)return s+'s ago';var m=Math.round(s/60);if(m<60)return m+' min ago';var h=Math.round(m/60);if(h<24)return h+' hr ago';var d=Math.round(h/24);return d+' day'+(d===1?'':'s')+' ago'}
@@ -648,7 +686,7 @@ function injectCss(){
     '.pb-eyebrow{font-size:10px;font-weight:800;letter-spacing:2px;color:var(--red)}',
     '.pb-title{font-size:18px;font-weight:800;margin-top:2px}',
     '.pb-x{background:#20222a;color:#cfd0d8;border:1px solid #303139;border-radius:10px;width:34px;height:34px;font-size:14px;cursor:pointer}',
-    '.pb-rs{display:grid;place-items:center;color:#f5b942;background:#2a2314;border-color:#4a3b17}',
+    '.pb-rs{display:grid;place-items:center;color:#ece9e2;background:#20222a;border-color:#303139}',
 '.pb-rs[hidden]{display:none}',
 '.pb-rs.armed{background:#f5b942;color:#1a1405;border-color:#f5b942}',
 '.pb-rs:disabled{opacity:.4}',
@@ -680,7 +718,7 @@ function injectCss(){
     '.pb-go:disabled{opacity:.4;cursor:not-allowed}',
     '#pbGo{width:auto;margin:10px auto 0;padding:13px 36px;border-radius:999px!important;background:#28a864;border-radius:999px}',
     '.pb-done{text-align:center;padding:10px 0}',
-    '.pb-done .pb-go{display:inline-block;width:auto;margin:14px auto 0;padding:4px 12px;background:transparent;border:1px solid #3a3b44;border-radius:0;color:#e6e6e8;font-size:26px;font-weight:800;letter-spacing:.5px;line-height:1.15}',
+    '.pb-done .pb-go{width:auto;margin:14px auto 0;padding:14px 48px;background:transparent;border:0;border-radius:0;color:#e6e6e8;font-size:26px;font-weight:800;letter-spacing:.5px}',
     '.pb-check{width:48px;height:48px;border-radius:50%;background:#16331f;color:#3ddc84;display:grid;place-items:center;font-size:24px;margin:0 auto 10px}',
     '.pb-link{display:inline-block;margin:12px 0 4px;color:#cfe0ff;font-size:13px;font-weight:700;text-decoration:none}',
     '.pb-live{margin-top:14px;padding-top:12px;border-top:1px solid #25262c}',

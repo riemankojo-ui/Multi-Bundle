@@ -166,7 +166,21 @@ window.__restoreFromCloud=__restoreFromCloud;
 async function dbDeleteProject(id){try{localStorage.removeItem('mb_logo_'+id)}catch(e){}const all=await dbGetAll();await dbSetAll(all.filter(function(x){return x.id!==id}));(window.__delChk=window.__delChk||{})[id]=true;if(window.__cpLatest)window.__cpLatest=window.__cpLatest.filter(function(x){return x.id!==id});const t=__tombs();if(t.indexOf(id)<0){t.push(id);__setTombs(t)}__cloudSweep()}
 
 function serializeFiles(){return files.map(function(f){return{path:f.path,name:f.name,size:f.size,type:f.type,text:f.text,blob:f.blob,uri:f.uri,parentId:f.parentId}})}
-function deserializeFiles(arr){return arr.map(function(f){return{path:f.path,name:f.name,size:f.size,type:f.type,text:f.text,blob:f.blob,uri:f.uri,parentId:f.parentId}})}
+function deserializeFiles(arr){
+  var out=arr.map(function(f){return{path:f.path,name:f.name,size:f.size,type:f.type,text:f.text,blob:f.blob,uri:f.uri,parentId:f.parentId}});
+  // Files saved before a type was supported (e.g. .gradle) were stored with text=null, so they never reach the editor list or viewer. Re-read them as text from their saved blob.
+  var todo=out.filter(function(f){return f.text==null&&f.blob&&typeof f.blob.text==='function'&&textExt.has(ext(f.path))});
+  if(todo.length){
+    Promise.all(todo.map(function(f){return f.blob.text().then(function(t){f.text=t;f.size=t.length}).catch(function(){})})).then(function(){
+      if(out.some(function(f){return files&&files.indexOf(f)>-1})){
+        try{if(typeof window.__edReloadCurrent==='function')window.__edReloadCurrent([])}catch(e){}
+        try{render()}catch(e){}
+        try{populatePages()}catch(e){}
+      }
+    });
+  }
+  return out;
+}
 
 function timeAgo(ts){const s=Math.floor((Date.now()-ts)/1000);if(s<60)return 'just now';const m=Math.floor(s/60);if(m<60)return m+' min ago';const h=Math.floor(m/60);if(h<24)return h+' hr ago';const d=Math.floor(h/24);return d+' day'+(d>1?'s':'')+' ago'}
 function timeAgoLong(ts){const s=Math.floor((Date.now()-ts)/1000);if(s<60)return 'just now';const m=Math.floor(s/60);if(m<60)return m+' min ago';const h=Math.floor(m/60);if(h<24)return h+' hr ago';const d=Math.floor(h/24);if(d<30)return d+' day'+(d>1?'s':'')+' ago';return new Date(ts).toLocaleDateString()}

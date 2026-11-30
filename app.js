@@ -396,6 +396,7 @@ async function loadProjectIntoMemoryInner(id){
   currentProjectId=p.id;
   setCurrentProjectName(p.name);
   files=deserializeFiles(p.files);
+  for(const uf of files){if(uf.text==null&&uf.blob&&textExt.has(ext(uf.path))){try{uf.text=await uf.blob.text();uf.size=uf.text.length}catch(e){}}}
   try { localStorage.setItem('mb_active_project', p.id); } catch(e) {}
   return p;
 }

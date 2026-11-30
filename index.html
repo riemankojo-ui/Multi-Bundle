@@ -375,7 +375,7 @@
   <div class="editor-shell" id="editorShell">
     <div class="editor-toolbar">
       <div class="et-row et-file-row">
-       <select id="editorFileSelect" class="editor-file-select"></select><script>try{if(localStorage.getItem('mb_active_project'))document.getElementById('editorFileSelect').classList.add('ed-skel')}catch(e){}</script>
+       <select id="editorFileSelect" class="editor-file-select"></select><span class="ed-shine" aria-hidden="true"><i></i></span><script>try{if(localStorage.getItem('mb_active_project'))document.getElementById('editorFileSelect').classList.add('ed-skel')}catch(e){}try{(function(){var s=document.getElementById('editorFileSelect'),h=s.nextElementSibling;function fit(){h.style.left=s.offsetLeft+'px';h.style.top=s.offsetTop+'px';h.style.width=s.offsetWidth+'px';h.style.height=s.offsetHeight+'px'}fit();if(window.ResizeObserver){var ro=new ResizeObserver(fit);ro.observe(s);ro.observe(s.parentNode)}window.addEventListener('resize',fit);window.addEventListener('load',fit)})()}catch(e){}</script>
         <button id="editorThemeBtn" class="editor-btn small" title="Editor colors" aria-label="Editor colors"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
         <div id="editorThemeCard" class="editor-theme-card">
           <button data-th="lb" class="eth-opt"><i style="background:#1c1d22"></i>Light Black</button>
@@ -423,15 +423,15 @@ function sweep(){var left=0;[].forEach.call(tb.querySelectorAll('.et-ghost'),fun
 var mo=new MutationObserver(sweep);mo.observe(tb,{childList:true,subtree:true});window.addEventListener('load',function(){setTimeout(sweep,300);setTimeout(save,1500)})})();</script>
     <div class="editor-searchbar" id="editorSearchBar">
       <textarea id="editorSearchInput" class="editor-search-input" rows="1" placeholder="Search"></textarea>
+      <button id="editorSearchPrev" class="editor-btn small" title="Previous" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
       <span id="editorSearchCount" class="editor-search-count">0/0</span>
-      <button id="editorSearchPrev" class="editor-btn small">↑</button>
-      <button id="editorSearchNext" class="editor-btn small">↓</button>
-      <button id="editorSearchClose" class="editor-btn small">✕</button>
+      <button id="editorSearchNext" class="editor-btn small" title="Next" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></button>
+      <button id="editorSearchClose" class="editor-btn small" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div style="flex-basis:100%;height:0"></div>
       <textarea id="editorReplaceInput" class="editor-search-input" rows="1" placeholder="Replace"></textarea>
-      <button id="editorCutBtn" class="editor-btn small" title="Cut the highlighted match">Cut</button>
-      <button id="editorReplaceOne" class="editor-btn small">Replace</button>
-      <button id="editorReplaceAll" class="editor-btn small">All</button>
+      <button id="editorCutBtn" class="editor-btn small" title="Cut the highlighted match" aria-label="Cut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg></button>
+      <button id="editorReplaceOne" class="editor-btn small" title="Replace" aria-label="Replace"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg></button>
+      <button id="editorReplaceAll" class="editor-btn small" title="Replace all" aria-label="Replace all"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h12M12 3l3 3-3 3M3 12h12M12 9l3 3-3 3M3 18h12M12 15l3 3-3 3M20 4v16"/></svg></button>
     </div>
     <div class="editor-body">
       <div class="editor-pane">

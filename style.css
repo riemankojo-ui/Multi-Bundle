@@ -290,8 +290,14 @@ body:not(.kb-open) #editorPage:not([hidden]) .editor-shell:not(.fullscreen){heig
   padding:8px 12px;font-size:13px;font-weight:600;outline:0;
 }
 .et-file-row .editor-file-select:focus{border-color:var(--red)}
-.et-file-row .editor-file-select.ed-skel{color:transparent!important;pointer-events:none;background-color:#1b1c22!important;background-image:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent)!important;background-repeat:no-repeat!important;background-size:50% 100%!important;background-position:-100% 0;animation:edsk2 1.4s ease-in-out infinite!important}
+.et-file-row .editor-file-select.ed-skel{color:transparent!important;pointer-events:none;background-color:#1b1c22!important;background-image:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent)!important;background-repeat:no-repeat!important;background-size:50% 100%!important;background-position:-100% 0;animation:edsk2 1.2s linear infinite,edsk3 1.2s ease-in-out infinite!important;will-change:opacity}
 @keyframes edsk2{to{background-position:200% 0}}
+@keyframes edsk3{0%,100%{opacity:.8}50%{opacity:1}}
+.et-file-row .editor-file-select.ed-skel{background-image:none!important;animation:none!important;will-change:auto}
+.ed-shine{display:none;position:absolute;overflow:hidden;pointer-events:none;border-radius:0;z-index:1}
+.ed-shine i{position:absolute;top:0;bottom:0;left:0;width:50%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.05),transparent);transform:translateX(-100%);will-change:transform;animation:edshine 1.2s linear infinite}
+.editor-file-select.ed-skel ~ .ed-shine{display:block}
+@keyframes edshine{to{transform:translateX(200%)}}
 @keyframes edsk{to{background-position:-200% 0}}
 .et-file-row{position:relative}
 .et-row{background:transparent!important;border:0!important;border-bottom:1px solid #2a2b32!important;box-shadow:none!important;padding:6px 0!important}
@@ -348,8 +354,13 @@ body:not(.kb-open) #editorPage:not([hidden]) .editor-shell:not(.fullscreen){heig
 .editor-btn.primary:active{background:#2a2c34}
 .editor-btn.active{background:#2a2c34;color:#fff}
 .editor-btn:disabled{opacity:.35;cursor:not-allowed}
+#editorUndoBtn:disabled,#editorRedoBtn:disabled{opacity:1!important}
+#editorUndoBtn svg,#editorRedoBtn svg{transition:opacity .15s}
+#editorUndoBtn:disabled svg,#editorRedoBtn:disabled svg{opacity:.6;filter:none}
 .editor-btn.small{height:32px;min-width:32px;padding:0 8px;font-size:11px}
 .editor-btn.small svg{width:14px;height:14px}
+.et-file-row #editorThemeBtn{height:42px!important;min-width:42px!important}
+.et-file-row #editorPublishBtn,.et-file-row .et-ghost[data-for="publish"],.et-file-row #editorToolsBtn,.et-file-row .et-ghost[data-for="tools"]{background:#20222a!important;color:#e6e6e8!important;border-color:#303139!important}
 .editor-btn,.et-file-row .editor-file-select,.et-file-row #editorThemeBtn,.editor-search-input{border-radius:0!important}
 
 /* ========== Editor search bar ========== */
@@ -368,8 +379,20 @@ body:not(.kb-open) #editorPage:not([hidden]) .editor-shell:not(.fullscreen){heig
 .es-clear{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:50%;border:0;padding:0;background:#2a2c34;color:#cfd0d8;font-size:16px;line-height:1;cursor:pointer;display:grid;place-items:center;transition:transform .14s ease,background .14s ease}
 .es-clear[hidden]{display:none}
 .es-clear:active{transform:translateY(-50%) scale(.92);background:#3a3d48}
-#editorCutBtn{color:#ff6b81;border-color:#5a2430;background:#25131a}
-#editorReplaceOne,#editorReplaceAll{color:#d4d4d9}
+.editor-searchbar .editor-btn.small{box-sizing:border-box;background:#16171c!important;border:1px solid #3a3c46!important;border-radius:0!important;height:40px;padding:0}
+.editor-searchbar .editor-btn.small:active{background:#23252d!important}
+.editor-searchbar .editor-btn svg{width:24px!important;height:24px!important}
+#editorSearchPrev,#editorSearchNext,#editorSearchClose{width:30px;min-width:30px}
+#editorCutBtn,#editorReplaceOne,#editorReplaceAll{width:40px;min-width:40px}
+#editorSearchNext,#editorSearchClose,#editorReplaceOne,#editorReplaceAll{border-left:0!important;margin-left:-6px}.editor-searchbar .editor-btn.small{box-sizing:border-box;background:#16171c!important;border:1px solid #3a3c46!important;border-radius:0!important;height:40px;padding:0}
+.editor-searchbar .editor-btn.small:active{background:#23252d!important}
+.editor-searchbar .editor-btn svg{width:24px!important;height:24px!important}
+#editorSearchPrev,#editorSearchNext,#editorSearchClose{width:30px;min-width:30px}
+#editorCutBtn,#editorReplaceOne,#editorReplaceAll{width:40px;min-width:40px}
+#editorSearchNext,#editorSearchClose,#editorReplaceOne,#editorReplaceAll{border-left:0!important;margin-left:-6px}
+.editor-searchbar .editor-btn.small,.editor-searchbar .editor-btn.small svg{color:#e9e9ee!important}
+.editor-searchbar .editor-search-count{box-sizing:border-box;flex:none;width:30px;height:40px;margin:0 0 0 -6px;display:flex;align-items:center;justify-content:center;background:#16171c;border:1px solid #3a3c46;border-left:0;border-radius:0;font-size:10px;white-space:nowrap}
+#editorReplaceInput{margin-right:0;flex:1 1 0}
 .editor-search-input{white-space:pre;overflow:hidden;resize:none;box-sizing:border-box;height:40px;line-height:18px;font-family:inherit}
 .editor-search-input::-webkit-scrollbar{display:none}
 .editor-search-input{

@@ -266,7 +266,7 @@ body:not(.kb-open) #editorPage:not([hidden]) .editor-shell:not(.fullscreen){heig
   position:relative;
   display:flex;flex-direction:column;
   background:var(--panel);border:1px solid var(--line);border-radius:0;
-  overflow:hidden;height:calc(100dvh - 118px);min-height:420px;
+  overflow:hidden;overflow:clip;height:calc(100dvh - 118px);min-height:420px;
 }
 
 /* ========== Editor toolbar ========== */
@@ -290,7 +290,8 @@ body:not(.kb-open) #editorPage:not([hidden]) .editor-shell:not(.fullscreen){heig
   padding:8px 12px;font-size:13px;font-weight:600;outline:0;
 }
 .et-file-row .editor-file-select:focus{border-color:var(--red)}
-.et-file-row .editor-file-select.ed-skel{color:transparent!important;pointer-events:none;background:linear-gradient(90deg,#15161b 25%,#1e1f26 50%,#15161b 75%)!important;background-size:200% 100%!important;animation:edsk 2s ease-in-out infinite}
+.et-file-row .editor-file-select.ed-skel{color:transparent!important;pointer-events:none;background-color:#1b1c22!important;background-image:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent)!important;background-repeat:no-repeat!important;background-size:50% 100%!important;background-position:-100% 0;animation:edsk2 1.4s ease-in-out infinite!important}
+@keyframes edsk2{to{background-position:200% 0}}
 @keyframes edsk{to{background-position:-200% 0}}
 .et-file-row{position:relative}
 .et-row{background:transparent!important;border:0!important;border-bottom:1px solid #2a2b32!important;box-shadow:none!important;padding:6px 0!important}
@@ -747,3 +748,14 @@ input,textarea,[contenteditable="true"],pre,code,.selectable,input *,textarea *{
 ::selection{background:transparent}
 input::selection,textarea::selection,[contenteditable="true"]::selection,pre::selection,code::selection{background:rgba(125,160,255,.35)}
 img,a,button,svg{-webkit-user-drag:none}
+.et-file-row .et-ghost{height:42px;min-width:42px;flex-shrink:0;pointer-events:none}
+.et-file-row .et-ghost[data-for="tools"]{border-radius:10px;background:#2a2d1f;color:#f5d76e;border-color:#4b4a2a}
+.et-file-row .et-ghost[data-for="publish"]{border-radius:10px;background:#2f3a52;color:#cfe0ff;border-color:#3c4a68}
+
+.et-actions .et-ghost{pointer-events:none}
+.et-file-row button.editor-btn,
+.et-file-row #editorThemeBtn,
+.et-file-row #editorProjectsBtn,
+.et-file-row #editorToolsBtn,
+.et-file-row #editorPublishBtn,
+.et-file-row .et-ghost{border-radius:7px!important}

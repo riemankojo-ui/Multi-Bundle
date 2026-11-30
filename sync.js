@@ -422,7 +422,7 @@ if (previousUid && previousUid !== user.uid) resetScreen();
       }
       window.__softSession = false;
       try { clearTimeout(window.__cpT); window.__cpLatest = null; } catch (e) {}
-      try { localStorage.removeItem('mb_uid'); localStorage.removeItem('mb_restored_' + previousUid); } catch (e) {}
+      try { localStorage.removeItem('mb_uid'); localStorage.removeItem('mb_restored2_' + previousUid); } catch (e) {}
       if (previousUid && !signingOut) { try { localStorage.setItem('mb_lastout', new Date().toISOString()); } catch (e) {} toast('Your session ended on its own. Please sign in again.', 'error'); }
       rememberedUid = '';
       if (loginGate) loginGate.style.display = "flex";
@@ -432,7 +432,7 @@ if (previousUid && previousUid !== user.uid) resetScreen();
       if (typeof window.__refreshProjects === "function") await window.__refreshProjects();
   if (user && typeof window.__cloudSweep === "function") window.__cloudSweep();
   if (user && typeof window.__restoreFromCloud === "function") {
-      window.__authLdOK = true; if (!localStorage.getItem('mb_restored_' + user.uid)) { showAuthLoader(); setTimeout(hideAuthLoader, 5000); }
+      window.__authLdOK = true; if (!localStorage.getItem('mb_restored2_' + user.uid)) { showAuthLoader(); setTimeout(hideAuthLoader, 5000); }
       window.__restoreSkip = false;
       var skipT = setTimeout(function () {
         var ld = document.getElementById('authLoader');

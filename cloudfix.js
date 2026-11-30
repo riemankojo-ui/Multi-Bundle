@@ -87,7 +87,7 @@
     var u = user(); if (!u) { out('Sign in first.'); return; }
     busy(true); out('Asking the cloud for missing files…');
     try {
-      try { localStorage.removeItem('mb_restored_' + u.uid); } catch (e) {}
+      try { localStorage.removeItem('mb_restored2_' + u.uid); } catch (e) {}
       window.__cloudRestoreDone = false;
       var changed = await window.__restoreFromCloud();
       if (typeof window.__refreshProjects === 'function') await window.__refreshProjects();

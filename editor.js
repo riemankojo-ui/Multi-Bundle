@@ -412,7 +412,11 @@ var __LANGS={
   ini:{cmt:/[#;][^\n]*/,str:/"(?:\\.|[^"\\\n])*"|'[^'\n]*'/,key:/^[ \t]*[\w.\-]+(?=\s*=)/,kw:'true|false'},
   clike:{cmt:/\/\/[^\n]*|\/\*[\s\S]*?\*\//,str:/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/,kw:'if|else|for|while|do|return|class|struct|enum|interface|new|this|true|false|null|void|int|long|float|double|char|bool|boolean|string|public|private|protected|static|final|const|let|var|val|fun|func|fn|mut|use|import|package|try|catch|finally|throw|switch|case|break|continue|default|extends|implements|namespace|using|include|define|typedef|async|await|override|abstract'}
 };
-var __EXT={py:'py',php:'php',sql:'sql',sh:'sh',bash:'sh',yml:'yml',yaml:'yml',toml:'ini',ini:'ini',env:'ini',cfg:'ini',conf:'ini',java:'clike',c:'clike',cpp:'clike',h:'clike',cs:'clike',go:'clike',rs:'clike',kt:'clike',swift:'clike'};
+var __EXT={py:'py',php:'php',sql:'sql',sh:'sh',bash:'sh',yml:'yml',yaml:'yml',toml:'ini',ini:'ini',env:'ini',cfg:'ini',conf:'ini',java:'clike',c:'clike',cpp:'clike',h:'clike',cs:'clike',go:'clike',rs:'clike',kt:'clike',swift:'clike',gradle:'clike',kts:'clike',groovy:'clike',dart:'clike',scala:'clike',properties:'ini',pro:'ini',prop:'ini',gitconfig:'ini',npmrc:'ini',editorconfig:'ini',hpp:'clike',cc:'clike',cxx:'clike',hh:'clike',m:'clike',mm:'clike',proto:'clike',glsl:'clike',zsh:'sh',ksh:'sh',gitignore:'sh',dockerignore:'sh',gitattributes:'sh',htaccess:'sh',dockerfile:'sh',makefile:'sh',mk:'sh',gradlew:'sh',procfile:'sh',pl:'sh',ps1:'sh',r:'py',rb:'rb',gemfile:'rb',rakefile:'rb',lua:'lua',bat:'bat',cmd:'bat'};
+__LANGS.rb={cmt:/#[^\n]*/,str:/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/,kw:'def|end|class|module|if|elsif|else|unless|while|until|for|do|begin|rescue|ensure|return|yield|require|include|nil|true|false|self|puts|then|case|when|in|and|or|not'};
+__LANGS.lua={cmt:/--[^\n]*/,str:/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/,kw:'function|end|if|then|else|elseif|for|while|do|repeat|until|return|local|nil|true|false|and|or|not|in|break'};
+__LANGS.bat={cmt:/^[ \t]*(?:REM|rem|::)[^\n]*/,str:/"[^"\n]*"/,kw:'if|else|for|do|in|goto|call|set|echo|exit|not|exist|setlocal|endlocal|off|on|pause'};
+__LANGS.gen={cmt:/^[ \t]*(?:#|\/\/)[^\n]*/,str:/"(?:\\.|[^"\\\n])*"/,kw:'true|false|null|if|else|for|while|return|function|class|import|from|const|let|var|def|end|then|do|in'};
 function highlightLang(code,o){
   const re=new RegExp('('+o.cmt.source+')|('+o.str.source+')|('+(o.key?o.key.source:'(?!)')+')|\\b('+o.kw+')\\b|(\\b\\d+(?:\\.\\d+)?\\b)|(\\b[A-Za-z_]\\w*)(?=\\()|(\\$[A-Za-z_]\\w*)',o.flags||'gm');
   const cls=['','tk-cmt','tk-str','tk-attr','tk-kw','tk-num','tk-fn','tk-attr'];
@@ -445,11 +449,13 @@ function highlightExtra(code,e){
   return k?highlightLang(code,__LANGS[k]):null;
 }
 function highlightAll(code){
-  const e=(currentPath.split('.').pop()||'').toLowerCase();
+  const e=(currentPath.split('/').pop().split('.').pop()||'').toLowerCase();
   if(e==='css'||e==='scss'||e==='less')return highlightCSS(code);
   var __g=highlightExtra(code,e);if(__g!==null)return __g;
-  if(e==='html'||e==='htm'||e==='svg'||e==='xml')return highlightHTML(code);
-  if(['js','mjs','ts','jsx','tsx','json'].includes(e))return highlightJS(code);
+  if(['html','htm','svg','xml','vue','svelte','xhtml','xsl','xsd','plist','storyboard','xib','csproj','resx','iml','axml','jsp','ejs','hbs'].includes(e))return highlightHTML(code);
+  if(['js','mjs','cjs','ts','jsx','tsx','json','json5','jsonc','webmanifest','map','babelrc','eslintrc','prettierrc'].includes(e))return highlightJS(code);
+  if(e==='txt'||e==='log'||e==='csv')return escHtml(code);
+  return highlightLang(code,__LANGS.gen);
   return escHtml(code);
 }
 var __lastHlText=null;

@@ -316,7 +316,7 @@ async function __saveVersion(sha,when){
     var scan=S.scan;
     var tree=await gh('GET','/repos/'+scan.repo+'/git/trees/'+sha+'?recursive=1');
     var isText=/\.(html?|css|js|mjs|json|md|txt|svg|xml|webmanifest|ts|tsx|jsx|csv)$/i;
-    var todo=(tree.tree||[]).filter(function(n){return n.type==='blob'&&isText.test(n.path)}).slice(0,200);
+    var todo=(tree.tree||[]).filter(function(n){return n.type==='blob'&&!/\.(png|jpe?g|gif|webp|avif|heic|ico|icns|bmp|tiff?|psd|mp3|wav|ogg|m4a|aac|flac|mp4|mov|avi|mkv|webm|3gp|woff2?|ttf|otf|eot|zip|rar|7z|gz|tgz|tar|bz2|xz|jar|aar|apk|aab|dex|so|class|dll|exe|bin|dat|pdf|keystore|jks|p12|pfx|db|sqlite3?|wasm|pyc|glb)$/i.test(n.path)}).slice(0,200);
     var out=[],idx=0;
     var worker=async function(){
       while(idx<todo.length){
@@ -356,7 +356,7 @@ async function restoreVersion(sha,label,opts){
     var cur={};curFiles().forEach(function(f){cur[f.path]=f});
     var todo=[];
     for(var n of (tree.tree||[])){
-      if(n.type!=='blob'||!isText.test(n.path))continue;
+      if(n.type!=='blob'||/\.(png|jpe?g|gif|webp|avif|heic|ico|icns|bmp|tiff?|psd|mp3|wav|ogg|m4a|aac|flac|mp4|mov|avi|mkv|webm|3gp|woff2?|ttf|otf|eot|zip|rar|7z|gz|tgz|tar|bz2|xz|jar|aar|apk|aab|dex|so|class|dll|exe|bin|dat|pdf|keystore|jks|p12|pfx|db|sqlite3?|wasm|pyc|glb)$/i.test(n.path))continue;
       var f0=cur[n.path],same=false;
       if(f0){var bb=await fileBytes(f0);if(bb&&(await sha1blob(bb))===n.sha)same=true}
       if(!same)todo.push(n);

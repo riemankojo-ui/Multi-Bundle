@@ -29,6 +29,8 @@ try { ghToken = localStorage.getItem('mb_gh_active_token') || ''; } catch(e) {}
 const PROJECT_LIMIT=20;
 
 const textExt=new Set(['html','htm','css','js','mjs','json','txt','md','xml','svg','php','py','sql','yaml','yml','toml','csv','webmanifest','ts','jsx','tsx','sh','bash','ini','env','cfg','conf','log','java','c','cpp','h','cs','go','rs','kt','swift','rb','lua','vue','scss','less','gitignore','nojekyll','htaccess','npmrc','editorconfig','prettierrc','eslintrc']);
+const binExt=new Set(['png','jpg','jpeg','gif','webp','avif','heic','ico','icns','bmp','tif','tiff','psd','mp3','wav','ogg','m4a','aac','flac','mp4','mov','avi','mkv','webm','3gp','woff','woff2','ttf','otf','eot','zip','rar','7z','gz','tgz','tar','bz2','xz','jar','aar','apk','aab','dex','so','class','dll','exe','bin','dat','pdf','keystore','jks','p12','pfx','db','sqlite','sqlite3','wasm','pyc','glb']);
+textExt.has=function(e){return !binExt.has(e)};
 const ext=p=>(p.split('.').pop()||'').toLowerCase();
 const base=p=>p.split('/').pop();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

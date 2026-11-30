@@ -5,7 +5,7 @@
   var native = !!(cap && cap.isNativePlatform && cap.isNativePlatform());
   var P = native ? cap.registerPlugin('FolderAccess') : null;
 
-  var BINARY = /\.(png|jpe?g|gif|webp|ico|bmp|svg2|mp3|wav|ogg|m4a|mp4|webm|woff2?|ttf|otf|zip|pdf)$/i;
+  var BINARY = /\.(png|jpe?g|gif|webp|avif|heic|ico|icns|bmp|tiff?|psd|mp3|wav|ogg|m4a|aac|flac|mp4|mov|avi|mkv|webm|3gp|woff2?|ttf|otf|eot|zip|rar|7z|gz|tgz|tar|bz2|xz|jar|aar|apk|aab|dex|so|class|dll|exe|bin|dat|pdf|keystore|jks|p12|pfx|db|sqlite3?|wasm|pyc|glb)$/i;
   var MAX_BYTES = 8 * 1024 * 1024;
 
   function isBinary(name) { return BINARY.test(name); }

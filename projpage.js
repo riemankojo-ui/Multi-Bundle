@@ -14,7 +14,7 @@
   function fs(n) { n = n || 0; return n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }
 
   var st = document.createElement('style');
-  st.textContent = '.pp-top{display:flex;align-items:center;gap:12px;margin-top:14px}.pp-ico{width:48px;height:48px;border-radius:50%;background:#2a2c34;color:#cfd0d8;display:grid;place-items:center;font-weight:800;font-size:15px;flex:none;overflow:hidden}.pp-ico img{width:100%;height:100%;object-fit:cover;display:block}.pp-name{font-size:20px;font-weight:800;color:#fff;overflow-wrap:anywhere;margin:0}.pp-sub{font-size:13px;color:#8f919b;overflow-wrap:anywhere;margin-top:2px}.pp-chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.pp-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid #2a2b32;border-radius:999px;background:#101115;color:#cfd0d8;font-size:12px;font-weight:600}.pp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pp-btn{padding:13px 10px;border-radius:10px;border:1px solid #2e2f37;background:transparent;color:#e6e6e8;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}.pp-btn.main{background:#ededed;color:#0a0a0a;border-color:#ededed}.pp-row{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid #1e1f25}.pp-row:last-child{border-bottom:0}.pp-k{width:84px;flex:none;font-size:12px;color:#8f919b}.pp-v{flex:1;min-width:0;font-size:14px;color:#fff;overflow-wrap:anywhere}.pp-mini{flex:none;padding:7px 12px;border-radius:8px;border:1px solid #2e2f37;background:#1c1d22;color:#e6e6e8;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}.pp-danger{border-color:#4a1d22!important}.pp-in{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #2e2f37;background:#0f1013;color:#fff;font-family:inherit;font-size:14px;margin:12px 0}.pp-del{width:100%;padding:13px;border-radius:10px;border:0;background:#f01424;color:#fff;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer}.pp-del:disabled{opacity:.35}';
+  st.textContent = '.pp-top{display:flex;align-items:center;gap:12px;margin-top:14px}.pp-name{font-size:20px;font-weight:800;color:#fff;overflow-wrap:anywhere;margin:0}.pp-sub{font-size:13px;color:#8f919b;overflow-wrap:anywhere;margin-top:2px}.pp-chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.pp-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid #2a2b32;border-radius:999px;background:#101115;color:#cfd0d8;font-size:12px;font-weight:600}.pp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pp-btn{padding:13px 10px;border-radius:10px;border:1px solid #2e2f37;background:transparent;color:#e6e6e8;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}.pp-btn.main{background:#ededed;color:#0a0a0a;border-color:#ededed}.pp-row{display:flex;align-items:center;gap:10px;padding:16px;border-bottom:4px solid #2e2f37}.pp-k{width:84px;flex:none;font-size:12px;color:#8f919b}.pp-v{flex:1;min-width:0;font-size:14px;color:#fff;overflow-wrap:anywhere}.pp-mini{flex:none;padding:7px 12px;border-radius:8px;border:1px solid #2e2f37;background:#1c1d22;color:#e6e6e8;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}.pp-danger{border-color:#4a1d22!important}.pp-in{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #2e2f37;background:#0f1013;color:#fff;font-family:inherit;font-size:14px;margin:12px 0}.pp-del{width:100%;padding:13px;border-radius:10px;border:0;background:#f01424;color:#fff;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer}.pp-del:disabled{opacity:.35}';
   document.head.appendChild(st);
 
   function copy(text) {
@@ -30,14 +30,6 @@
   function norm(s) { return String(s || '').trim().replace(/\/+$/, '').replace(/\.git$/i, '').replace(/^https?:\/\/(www\.)?github\.com\//i, '').toLowerCase(); }
   function match(p, v) { return p.githubRepo ? norm(v) === p.githubRepo.toLowerCase() : String(v || '').trim() === (p.name || ''); }
 
-    function iconHtml(p) {
-    try {
-      var lf = (p.logo && p.files) ? p.files.find(function (f) { return f.path === p.logo; }) : null;
-      var u = window.mbLogo ? window.mbLogo.src(p, lf) : null;
-      if (u) return '<div class="pp-ico"><img src="' + u + '" alt=""></div>';
-    } catch (e) {}
-    return '<div class="pp-ico">' + h((p.name || '?').slice(0, 2).toUpperCase()) + '</div>';
-  }
   function row(k, v, btns) { return '<div class="pp-row"><div class="pp-k">' + k + '</div><div class="pp-v">' + v + '</div>' + (btns || '') + '</div>'; }
   function mini(act, label) { return '<button class="pp-mini" data-pp="' + act + '">' + label + '</button>'; }
 
@@ -159,11 +151,11 @@
     view.innerHTML =
       '<section class="card">' +
         '<button id="ppBack" class="btn secondary">← All projects</button>' +
-        '<div class="pp-top">' + iconHtml(p) + '<div style="min-width:0"><h2 class="pp-name" id="detailProjectName">' + h(p.name || 'Untitled') + '</h2><div class="pp-sub">' + h(repo || 'Local project') + '</div></div></div>' +
+        '<div class="pp-top"><div style="min-width:0"><h2 class="pp-name" id="detailProjectName">' + h(p.name || 'Untitled') + '</h2><div class="pp-sub">' + h(repo || 'Local project') + '</div></div></div>' +
         '<div class="pp-chips">' + chip1 + '<span class="pp-chip">' + n + ' file' + (n === 1 ? '' : 's') + '</span><span class="pp-chip">' + h(timeAgo(p.savedAt)) + '</span></div>' +
         
       '</section>' +
-      '<section class="card"><div class="heading"><label class="eyebrow">PROJECT SETTINGS</label></div>' +
+      '<section class="card vx-card"><div class="vx-head"><label class="eyebrow">PROJECT SETTINGS</label></div>' +
         row('Name', h(p.name || 'Untitled'), mini('rename', 'Rename')) +
         row('GitHub', repo ? h(repo) : 'Not linked', repo ? mini('copylink', 'Copy') + mini('openlink', 'Open') : '') +
         row('Branch', h(p.githubBranch || (repo ? 'main' : '—'))) +
@@ -172,7 +164,6 @@
         row('Files', n + ' file' + (n === 1 ? '' : 's')) +
       '</section>' +
       vercelCard(p) +
-      '<section class="card"><div class="heading"><label class="eyebrow">FILES</label></div><div id="detailFileList" class="filelist"></div></section>' +
       '<section class="card pp-danger">' +
         '<div class="heading"><div><label class="eyebrow" style="color:#ff6b75">DANGER ZONE</label><h2>Delete project</h2></div></div>' +
         '<p class="note">' + (repo ? 'This permanently deletes the GitHub repository <b>' + h(repo) + '</b> and removes the project from this app. It cannot be undone.' : 'This removes the project from this app. It cannot be undone.') + '</p>' +
@@ -182,11 +173,6 @@
         (repo ? '<button id="ppLocal" class="pp-mini" style="width:100%;margin-top:10px;padding:11px">Remove from this app only</button>' : '') +
       '</section>';
 
-    var list = $('detailFileList');
-    if (list) list.innerHTML = files.slice(0, 200).map(function (f) {
-      return '<div class="file-row"><div class="file-icon">' + h(fx(f.path).slice(0, 4).toUpperCase() || 'FILE') + '</div><div class="file-meta"><div class="file-name">' + h(nm(f.path)) + '</div><div class="file-path">' + h(f.path) + '</div></div><div class="file-size">' + fs(f.size) + '</div></div>';
-    }).join('');
-    if (typeof renderDraftBox === 'function') renderDraftBox(p);
 
     $('ppBack').onclick = function () { var ov = document.createElement('div'); ov.style.cssText = 'position:fixed;left:0;right:0;top:44px;bottom:60px;z-index:10001;background:#0d0e12;display:flex;align-items:center;justify-content:center'; ov.innerHTML = '<div style="width:30px;height:30px;border:3px solid #2a2c34;border-top-color:var(--red);border-radius:50%;animation:mb-spin .8s linear infinite"></div>'; document.body.appendChild(ov); setTimeout(function () { if (typeof showProjectsList === 'function') showProjectsList(); setTimeout(function () { ov.remove(); }, 350); }, 250); };
     bindVercel(p);

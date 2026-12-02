@@ -78,7 +78,7 @@
   if (urlParams.has('vercel_tokens')) { var vxTry = 0, vxIv = setInterval(function () { if (!firebase.auth().currentUser && ++vxTry < 40) { return; } clearInterval(vxIv); vxSave(); }, 500); }  function vxSave() {
     try {
       var tokenData = JSON.parse(urlParams.get('vercel_tokens'));
-      var cu = firebase.auth().currentUser;
+      var cu = firebase.auth().currentUser; alert('Vercel save: ' + (cu ? 'signed in, saving now' : 'NOT signed in'));
       if (cu) {
         // Save to Firestore securely
         firebase.firestore().doc('users/' + cu.uid + '/private/vercel').set({

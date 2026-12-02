@@ -44,7 +44,11 @@
     '.clx-dh{font-size:11px;letter-spacing:2px;color:#8f919b;font-weight:800;margin:8px 8px}',
     '.clx-item{display:block;width:100%;text-align:left;background:transparent;border:0;color:#ececec;font-size:15px;padding:12px 10px;border-radius:10px;cursor:pointer}',
     '.clx-item:active{background:#25262d}',
-    '.clx-sep{height:1px;background:#25262d;margin:10px 0}'
+    '.clx-sep{height:1px;background:#25262d;margin:10px 0}',
+    '.clx-head{background:#0b0c0f!important;border-bottom:0!important}',
+    '.clx-head .clx-ico{border:0!important;background:transparent!important}',
+    '#clxClose{display:none!important}',
+    '.clx-title{display:none!important}'
   ].join('\n');
 
   var WELCOME = "Hello! I'm ChatLot, running inside Multi Bundle.\n\nTry:\n• my repos\n• read repo owner/name\n• list commits owner/name\n• read file owner/name src/index.js\n• define ai";
@@ -159,6 +163,7 @@
 
   function hide() {
     if (root) root.classList.remove('open');
+    try { localStorage.removeItem('clx_open'); } catch (e) {}
     closeDrawer();
   }
   function closeChat() {
@@ -206,6 +211,18 @@
     document.body.appendChild(root);
 
     msgs = document.getElementById('clxMsgs');
+    new MutationObserver(function () {
+      try {
+        var out = [];
+        msgs.querySelectorAll('.clx-row').forEach(function (r) {
+          var m = r.querySelector('.clx-msg');
+          if (!m) return;
+          var imgs = [].map.call(r.querySelectorAll('.clx-gal img'), function (i) { return i.src; });
+          out.push({ w: m.className.replace('clx-msg', '').trim(), t: m.textContent, i: imgs });
+        });
+        localStorage.setItem('clx_chat', JSON.stringify(out.slice(-100)));
+      } catch (e) {}
+    }).observe(msgs, { childList: true });
     input = document.getElementById('clxInput');
     sendBtn = document.getElementById('clxSend');
     drawer = document.getElementById('clxDrawer');
@@ -242,7 +259,18 @@
   function open() {
     build();
     root.classList.add('open');
-    try { history.pushState({ clx: 1 }, ''); pushed = true; } catch (e) {}
+    if (!window.__clxRestored) {
+      window.__clxRestored = 1;
+      try {
+        var saved = JSON.parse(localStorage.getItem('clx_chat') || '[]');
+        if (saved.length) {
+          msgs.innerHTML = '';
+          saved.forEach(function (x) { addMsg(x.w, x.t, x.i); });
+        }
+      } catch (e) {}
+    }
+    try { localStorage.setItem('clx_open', '1'); } catch (e) {}
+    try { if (!(history.state && history.state.clx)) history.pushState({ clx: 1 }, ''); pushed = true; } catch (e) {}
     setTimeout(function () { input.focus(); }, 100);
   }
 
@@ -254,6 +282,60 @@
   });
 
   window.openChatLot = open;
+
+  /* tap handler for the Ask ChatLot card */
+  if (!window.__clxCardHook) {
+    window.__clxCardHook = 1;
+    var tapGo = function (e) {
+      var c = e.target.closest ? e.target.closest('#chatlotCard') : null;
+      if (!c) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (c.dataset.clxBusy) return;
+      c.dataset.clxBusy = '1';
+      c.classList.add('is-loading');
+      var ar = c.querySelector('.cl-arrow');
+      if (ar) ar.style.display = 'none';
+      var sp = document.createElement('div');
+      sp.className = 'cl-spinner';
+      c.appendChild(sp);
+      setTimeout(function () {
+        try { open(); } catch (err) {
+          if (window.showToast) showToast('ChatLot error: ' + (err && err.message ? err.message : err), 'error');
+        }
+        c.classList.remove('is-loading');
+        delete c.dataset.clxBusy;
+        sp.remove();
+        if (ar) ar.style.display = '';
+      }, 350);
+    };
+    document.addEventListener('click', tapGo, true);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') tapGo(e);
+    }, true);
+  }
+
+/* keep the Ask ChatLot card directly under the Account card */
+(function () {
+  function fix() {
+    var a = document.getElementById('authCard'), c = document.getElementById('chatlotCard');
+    if (a && c && a.nextElementSibling !== c) a.parentNode.insertBefore(c, a.nextSibling);
+  }
+  fix();
+  setInterval(fix, 700);
+})();
+
+  /* reopen the chat after a refresh if it was open */
+  (function () {
+    try {
+      if (localStorage.getItem('clx_open') !== '1') return;
+      var tries = 0;
+      (function wait() {
+        if (document.body && document.getElementById('homePage')) { open(); return; }
+        if (++tries < 40) setTimeout(wait, 100);
+      })();
+    } catch (e) {}
+  })();
 
   /* hide the brain icon on the Ask ChatLot home card */
   (function () {

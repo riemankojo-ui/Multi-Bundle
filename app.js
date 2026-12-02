@@ -51,6 +51,7 @@ window.showToast=showToast;
 (function(){
   function init(){
     var home=document.getElementById('homePage');
+    if(!window.openChatLot&&!document.getElementById('clxLoader')){var ls=document.createElement('script');ls.id='clxLoader';ls.src='chatlot-ui.js?v='+Date.now();document.head.appendChild(ls);}
     if(!home||document.getElementById('chatlotCard'))return;
     var card=document.createElement('div');
     card.className='chatlot-divider';

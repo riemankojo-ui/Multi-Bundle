@@ -328,7 +328,7 @@
   /* reopen the chat after a refresh if it was open */
   (function () {
     try {
-      if (localStorage.getItem('clx_open') !== '1') return;
+      try { localStorage.removeItem('clx_open'); } catch (e) {} return;
       var tries = 0;
       (function wait() {
         if (document.body && document.getElementById('homePage')) { open(); return; }

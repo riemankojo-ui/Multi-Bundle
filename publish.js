@@ -149,7 +149,7 @@ function renderRows(){
     return '<label class="pb-row"><input type="checkbox" data-i="'+i+'"'+(r.on?' checked':'')+'><span class="pb-path">'+esc(r.path)+'</span>'+tag+'</label>';
   }).join('');
   box.querySelectorAll('input[type=checkbox]').forEach(function(c){
-    c.onchange=function(){S.rows[parseInt(c.dataset.i,10)].on=c.checked;updateGo()};
+    c.onchange=function(){var rw=S.rows[parseInt(c.dataset.i,10)];rw.on=c.checked;try{var k='mb_pb_skip_'+pid(),sk=JSON.parse(localStorage.getItem(k)||'[]').filter(function(x){return x!==rw.path});if(!c.checked)sk.push(rw.path);localStorage.setItem(k,JSON.stringify(sk))}catch(e){}updateGo()};
   });
   updateGo();
 }
@@ -515,7 +515,7 @@ async function runScan(){
       if(__q.length&&!S.scan){setNote('Checking GitHub\u2026')}
     }catch(eq){}
     var r=await __pr;
-    S.scan=r.scan;S.rows=r.rows;renderRows();void 0;
+    S.scan=r.scan;S.rows=r.rows;try{var __sk=JSON.parse(localStorage.getItem('mb_pb_skip_'+pid())||'[]');r.rows.forEach(function(x){if(__sk.indexOf(x.path)>-1)x.on=false})}catch(e){}renderRows();void 0;</parameter>
     if(!r.rows.length){setNote('Everything here is already.','ok')}
     else{
       var warn=r.rows.filter(function(x){return x.conflict}).length;

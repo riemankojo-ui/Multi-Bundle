@@ -1,0 +1,269 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "cat": "talk",
+      "q": [
+        "hi",
+        "hello",
+        "hey there",
+        "good morning"
+      ],
+      "a": "Hello! I can show your repos, read files, list commits and explain how to edit. What would you like to do?"
+    },
+    {
+      "cat": "talk",
+      "q": [
+        "who are you",
+        "what are you",
+        "what is chatlot"
+      ],
+      "a": "I am ChatLot, the helper inside Multi Bundle. I work with your GitHub repos: I read them, show commits, open files and explain edits."
+    },
+    {
+      "cat": "talk",
+      "q": [
+        "what can you do",
+        "help me",
+        "show commands",
+        "what commands do you have"
+      ],
+      "a": "Try these:\n• my repos\n• read repo owner/name\n• list commits owner/name\n• read file owner/name path/to/file\n• define a word\n• search a topic"
+    },
+    {
+      "cat": "talk",
+      "q": [
+        "thank you",
+        "thanks",
+        "thanks a lot"
+      ],
+      "a": "You are welcome! Tell me if you need anything else."
+    },
+    {
+      "cat": "talk",
+      "q": [
+        "how are you",
+        "how are you doing"
+      ],
+      "a": "I am ready to help. Which repo are we working on?"
+    },
+    {
+      "cat": "talk",
+      "q": [
+        "are you an ai",
+        "are you a robot",
+        "are you human"
+      ],
+      "a": "I am a helper program, not a person. I answer from commands and from what I was taught, so some questions I may not know yet."
+    },
+    {
+      "cat": "talk",
+      "q": [
+        "you did not understand",
+        "that is wrong",
+        "wrong answer"
+      ],
+      "a": "Sorry about that. Try asking in a different way, or use a command like \"read repo owner/name\". Your feedback helps me get better."
+    },
+    {
+      "cat": "talk",
+      "q": [
+        "bye",
+        "goodbye",
+        "see you later"
+      ],
+      "a": "Goodbye! Come back any time."
+    },
+    {
+      "cat": "repo",
+      "q": [
+        "what is a repo",
+        "what is a repository",
+        "explain repo"
+      ],
+      "a": "A repo is a project folder stored on GitHub. It holds all your files and the full history of every change."
+    },
+    {
+      "cat": "repo",
+      "q": [
+        "how do I see my repos",
+        "show my projects",
+        "list my repositories"
+      ],
+      "a": "Type \"my repos\" and I will list your most recent ones, with a lock for private repos."
+    },
+    {
+      "cat": "repo",
+      "q": [
+        "how do I read a repo",
+        "open my project",
+        "show me what is inside a repo"
+      ],
+      "a": "Type \"read repo owner/name\", for example \"read repo riemankojo-ui/samarid-music\". I will show the file count, the README start, package details and the first 40 files."
+    },
+    {
+      "cat": "repo",
+      "q": [
+        "how do I open a file",
+        "show me a file",
+        "read a file from my repo"
+      ],
+      "a": "Type \"read file owner/name path/to/file\". For example: read file owner/name src/index.js. Very long files are cut after about 4000 characters."
+    },
+    {
+      "cat": "repo",
+      "q": [
+        "what are commits",
+        "what is a commit",
+        "explain commit"
+      ],
+      "a": "A commit is one saved change in a repo, with a short message and an author. The list of commits is the history of the project."
+    },
+    {
+      "cat": "repo",
+      "q": [
+        "how do I see recent changes",
+        "show latest commits",
+        "what changed lately"
+      ],
+      "a": "Type \"list commits owner/name\" and I will show the latest 10 commits with their short code, message and author."
+    },
+    {
+      "cat": "repo",
+      "q": [
+        "what is a branch",
+        "explain branch"
+      ],
+      "a": "A branch is a separate line of work in a repo. The main branch holds the live version, and other branches let you try changes safely."
+    },
+    {
+      "cat": "repo",
+      "q": [
+        "what is readme",
+        "what is a readme file"
+      ],
+      "a": "The README is the first file people read in a repo. It explains what the project is and how to use it."
+    },
+    {
+      "cat": "repo",
+      "q": [
+        "what is package json",
+        "explain package.json"
+      ],
+      "a": "package.json describes a JavaScript project: its name, version and the libraries it needs."
+    },
+    {
+      "cat": "repo",
+      "q": [
+        "public or private repo",
+        "what is a private repo",
+        "difference between public and private"
+      ],
+      "a": "A public repo can be seen by anyone. A private repo can only be seen by you and people you allow."
+    },
+    {
+      "cat": "repo",
+      "q": [
+        "why can you not see my repo",
+        "repo not found",
+        "connect github"
+      ],
+      "a": "First connect GitHub in Multi Bundle (GitHub tab). Then check the name is written as owner/name, and that the repo is one your account can open."
+    },
+    {
+      "cat": "edit",
+      "q": [
+        "how do I edit a file",
+        "can you change my code",
+        "edit my repo",
+        "change a file in my project"
+      ],
+      "a": "I cannot save changes to your repo myself yet. Tell me the file and what you want, and I will explain the edit. Then you apply it in your editor."
+    },
+    {
+      "cat": "edit",
+      "q": [
+        "how do edits work",
+        "how should I edit my code",
+        "what is search and replace"
+      ],
+      "a": "One edit means two lines. First the full line to search for, then the full line to replace it with. You do one edit at a time, so nothing breaks."
+    },
+    {
+      "cat": "edit",
+      "q": [
+        "where do I put the new code",
+        "how do I know which line to change"
+      ],
+      "a": "Find the exact search line in your file and replace the whole line with the new one. If the line appears more than once, tell me and I will give a longer search line."
+    },
+    {
+      "cat": "edit",
+      "q": [
+        "edit did not work",
+        "nothing changed after my edit",
+        "search line not found"
+      ],
+      "a": "Usually the search line does not match exactly: a space, a quote or a different version of the file. Send me the file again with \"read file owner/name path\" and I will give a fresh edit."
+    },
+    {
+      "cat": "edit",
+      "q": [
+        "my app broke after the edit",
+        "error after changing code",
+        "something is broken now"
+      ],
+      "a": "Do not worry. Tell me the error message or what you see on screen, and which edit you made last. We can undo that edit or fix it."
+    },
+    {
+      "cat": "edit",
+      "q": [
+        "can you undo my change",
+        "go back to the old version",
+        "revert a commit"
+      ],
+      "a": "Every commit is saved in your history. Use \"list commits owner/name\" to find the version before the change, then restore that file from GitHub."
+    },
+    {
+      "cat": "edit",
+      "q": [
+        "should I make a backup first",
+        "is it safe to edit"
+      ],
+      "a": "Yes, back up first. Your commits are already a backup, but making a new branch before big changes is safer."
+    },
+    {
+      "cat": "edit",
+      "q": [
+        "how do I add a new file",
+        "create a new file in repo"
+      ],
+      "a": "Tell me the file name and what it should do. I will write the text, and you add it to your project as a new file."
+    },
+    {
+      "cat": "edit",
+      "q": [
+        "how do I delete a file",
+        "remove a file from my repo"
+      ],
+      "a": "Deleting is done in GitHub or your editor. First check with \"read file owner/name path\" that it is the right file, because other files may use it."
+    },
+    {
+      "cat": "edit",
+      "q": [
+        "how do I rename a file",
+        "change a file name"
+      ],
+      "a": "Rename the file in GitHub or your editor, then update every line that mentions the old name. Tell me the file and I will help find those lines."
+    },
+    {
+      "cat": "edit",
+      "q": [
+        "explain this code",
+        "what does this file do",
+        "help me understand my code"
+      ],
+      "a": "Open it with \"read file owner/name path\", then ask me about it. I will explain it part by part in simple words."
+    }
+  ]
+}

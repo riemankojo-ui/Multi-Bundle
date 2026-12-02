@@ -278,7 +278,7 @@
     del.onclick = function () { if (match(p, inp.value)) removeAll(p, del, inp); };
     var lo = $('ppLocal');
     if (lo) lo.onclick = async function () {
-      var okk = await window.showConfirm('Remove "' + p.name + '" from this app only? The GitHub repository stays as it is.', { title: 'Remove from app', confirmText: 'Remove', cancelText: 'Keep' });
+      var okk = await window.showConfirm(repo ? 'Remove "' + p.name + '" from this app only? The GitHub repository stays as it is.' : 'Remove "' + p.name + '" from this app? It is not on GitHub, so it cannot be restored.', { title: 'Remove from app', confirmText: 'Remove', cancelText: 'Keep' });
       if (!okk) return;
       await removeLocal(p.id);
       toast('Removed from this app', 'success');

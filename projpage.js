@@ -74,7 +74,7 @@
   function vTok() { try { return localStorage.getItem(VT) || ''; } catch (e) { return ''; } }
   
   // Detect if the URL has the tokens from the redirect
-  var urlParams = new URLSearchParams(window.location.search);
+  var urlParams = new URLSearchParams(window.location.search); if (window.location.search) { setTimeout(function () { alert('Returned with: ' + Array.from(urlParams.keys()).join(', ') + (urlParams.get('vercel_error') ? ' = ' + urlParams.get('vercel_error') : '')); }, 2000); }
   if (urlParams.has('vercel_tokens')) { var vxTry = 0, vxIv = setInterval(function () { if (!firebase.auth().currentUser && ++vxTry < 40) { return; } clearInterval(vxIv); vxSave(); }, 500); }  function vxSave() {
     try {
       var tokenData = JSON.parse(urlParams.get('vercel_tokens'));

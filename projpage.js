@@ -81,7 +81,7 @@
       var cu = firebase.auth().currentUser; alert('Vercel save: ' + (cu ? 'signed in, saving now' : 'NOT signed in'));
       if (cu) {
         // Save to Firestore securely
-        firebase.firestore().doc('users/' + cu.uid + '/private/vercel').set({
+        ({ set: function (d) { return cu.getIdToken().then(function (t) { return fetch('/api/vercel-save', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ access: d.accessToken, refresh: d.refreshToken, team: d.teamId }) }); }).then(function (r) { if (!r.ok) { return r.json().then(function (j) { throw new Error(j.error || ('Error ' + r.status)); }); } }); } }).set({
           accessToken: tokenData.access,
           refreshToken: tokenData.refresh,
           teamId: tokenData.team || null,

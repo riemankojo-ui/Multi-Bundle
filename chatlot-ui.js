@@ -210,6 +210,153 @@
       '</div>';
     document.body.appendChild(root);
 
+    /* ===== chats, long-press delete, SVG icons ===== */
+    (function () {
+      var IC = {
+        menu: '<path d="M4 7h16"/><path d="M4 12h11"/><path d="M4 17h16"/>',
+        x: '<path d="M6 6l12 12"/><path d="M18 6L6 18"/>',
+        plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
+        edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+        chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+        folder: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+        book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+        commit: '<circle cx="12" cy="12" r="4"/><path d="M1.05 12H8"/><path d="M16 12h6.95"/>',
+        file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/>',
+        search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+        back: '<path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/>',
+        trash: '<path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>'
+      };
+      function ic(n) {
+        return '<svg class="clxx-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + IC[n] + '</svg>';
+      }
+
+      var st2 = document.createElement('style');
+      st2.textContent = [
+        '#clxClose{display:flex!important}',
+        '#clxRoot .clx-head{justify-content:space-between}',
+        '#clxMenu{margin-right:auto}',
+        '#clxRoot .clx-head .clx-ico{width:46px;height:46px;color:#E9E7E2;border:0;background:transparent}',
+        '#clxRoot .clxx-ic{width:26px;height:26px;flex-shrink:0;color:#E9E7E2}',
+        '#clxRoot .clx-head .clxx-ic{width:30px;height:30px}',
+        '#clxPlus .clxx-ic{width:30px;height:30px}',
+        '.clxx-item{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:transparent;border:0;color:#E9E7E2;font-size:16px;padding:12px 10px;border-radius:12px;cursor:pointer}',
+        '.clxx-item:active{background:#25262d}',
+        '.clxx-row{position:relative;display:flex;align-items:center;gap:8px;border-radius:12px;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:pan-y}',
+        '.clxx-row.cur{background:#1d1e25}',
+        '.clxx-main{flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:12px 10px;color:#E9E7E2;font-size:16px;cursor:pointer}',
+        '.clxx-main span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+        '.clxx-del{display:none;align-items:center;gap:6px;background:#3a1d1d;color:#ff8a80;border:0;border-radius:10px;padding:8px 12px;font-size:14px;margin-right:6px;cursor:pointer;flex-shrink:0}',
+        '#clxRoot .clxx-del .clxx-ic{width:20px;height:20px;color:#ff8a80}',
+        '.clxx-row.show-del .clxx-del{display:flex}',
+        '.clxx-empty{color:#8f919b;font-size:13px;padding:6px 12px}'
+      ].join('\n');
+      document.head.appendChild(st2);
+
+      /* header + form icons */
+      var head = root.querySelector('.clx-head');
+      var menuBtn = document.getElementById('clxMenu');
+      var closeBtn = document.getElementById('clxClose');
+      menuBtn.innerHTML = ic('menu');
+      closeBtn.innerHTML = ic('x');
+      document.getElementById('clxPlus').innerHTML = ic('plus');
+      var newBtn = document.createElement('button');
+      newBtn.type = 'button';
+      newBtn.className = 'clx-ico';
+      newBtn.id = 'clxNew';
+      newBtn.setAttribute('aria-label', 'New chat');
+      newBtn.innerHTML = ic('plus');
+      head.insertBefore(newBtn, closeBtn);
+
+      /* menu content */
+      drawer = document.getElementById('clxDrawer');
+      drawer.innerHTML =
+        '<button type="button" class="clxx-item" data-clx="new">' + ic('edit') + '<span>New chat</span></button>' +
+        '<div class="clx-dh">CHATS</div>' +
+        '<div id="clxChats"></div>' +
+        '<div class="clx-sep"></div>' +
+        '<div class="clx-dh">QUICK</div>' +
+        '<button type="button" class="clxx-item" data-clx="send" data-text="my repos">' + ic('folder') + '<span>My repos</span></button>' +
+        '<button type="button" class="clxx-item" data-clx="fill" data-text="read repo ">' + ic('book') + '<span>Read a repo</span></button>' +
+        '<button type="button" class="clxx-item" data-clx="fill" data-text="list commits ">' + ic('commit') + '<span>List commits</span></button>' +
+        '<button type="button" class="clxx-item" data-clx="fill" data-text="read file ">' + ic('file') + '<span>Read a file</span></button>' +
+        '<button type="button" class="clxx-item" data-clx="fill" data-text="define ">' + ic('search') + '<span>Define a word</span></button>' +
+        '<div class="clx-sep"></div>' +
+        '<button type="button" class="clxx-item" data-clx="close">' + ic('back') + '<span>Back to Multi Bundle</span></button>';
+
+      /* chat storage: current chat = clx_chat (saved automatically), older chats = clx_chats */
+      function getArch() { try { return JSON.parse(localStorage.getItem('clx_chats') || '[]'); } catch (e) { return []; } }
+      function setArch(a) { try { localStorage.setItem('clx_chats', JSON.stringify(a.slice(0, 30))); } catch (e) {} }
+      function snapshot() {
+        var out = [];
+        msgs.querySelectorAll('.clx-row').forEach(function (r) {
+          var m = r.querySelector('.clx-msg');
+          if (!m) return;
+          var imgs = [].map.call(r.querySelectorAll('.clx-gal img'), function (i) { return i.src; });
+          out.push({ w: m.className.replace('clx-msg', '').trim(), t: m.textContent, i: imgs });
+        });
+        return out;
+      }
+      function titleOf(list) {
+        for (var i = 0; i < list.length; i++) if (list[i].w === 'user' && list[i].t) return list[i].t.slice(0, 40);
+        return '';
+      }
+      function loadMsgs(list) {
+        msgs.innerHTML = '';
+        if (!list.length) { addMsg('bot', WELCOME); return; }
+        list.forEach(function (x) { addMsg(x.w, x.t, x.i); });
+      }
+      function archiveCurrent(arch) {
+        var cur = snapshot();
+        if (titleOf(cur)) arch.unshift({ id: String(Date.now()), title: titleOf(cur), msgs: cur, t: Date.now() });
+        return arch;
+      }
+      function newChat() {
+        if (sending) return;
+        setArch(archiveCurrent(getArch()));
+        loadMsgs([]);
+        closeDrawer();
+        setTimeout(function () { input.focus(); }, 150);
+      }
+      function switchTo(id) {
+        if (sending) return;
+        var arch = getArch(), idx = -1;
+        for (var i = 0; i < arch.length; i++) if (arch[i].id === id) idx = i;
+        if (idx < 0) return;
+        var chat = arch.splice(idx, 1)[0];
+        setArch(archiveCurrent(arch));
+        loadMsgs(chat.msgs || []);
+        closeDrawer();
+      }
+      function deleteChat(id) {
+        if (id === 'cur') { if (sending) return; loadMsgs([]); }
+        else setArch(getArch().filter(function (c) { return c.id !== id; }));
+        renderList();
+      }
+      function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+      function rowHtml(id, title, cur) {
+        return '<div class="clxx-row' + (cur ? ' cur' : '') + '" data-id="' + id + '">' +
+          '<div class="clxx-main">' + ic('chat') + '<span>' + esc(title) + '</span></div>' +
+          '<button type="button" class="clxx-del" data-id="' + id + '">' + ic('trash') + '<span>Delete</span></button></div>';
+      }
+      function renderList() {
+        var box = document.getElementById('clxChats');
+        if (!box) return;
+        var html = '', cur = snapshot();
+        if (titleOf(cur)) html += rowHtml('cur', titleOf(cur), true);
+        getArch().forEach(function (c) { html += rowHtml(c.id, c.title || 'Chat', false); });
+        box.innerHTML = html || '<div class="clxx-empty">No chats yet</div>';
+      }
+      function clearDel() {
+        drawer.querySelectorAll('.clxx-row.show-del').forEach(function (r) { r.classList.remove('show-del'); });
+      }
+
+      menuBtn.addEventListener('click', renderList);
+      newBtn.addEventListener('click', newChat);
+
+      /* long press on a chat shows its Delete button */
+      var lpTimer = null, lpFired = false, lpX = 0, lpY = 0;
+      function cancelLp() { clearTimeout(lpTimer); }
+
     msgs = document.getElementById('clxMsgs');
     new MutationObserver(function () {
       try {

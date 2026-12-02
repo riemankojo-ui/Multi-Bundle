@@ -195,6 +195,26 @@ async function handle(req, uid, message) {
     }
   }
 
+  // Fuzzy: the message names one of your repos (e.g. "multi bundle")
+  {
+    const token = await getGithubToken(uid);
+    if (token) {
+      const rr = await gh(token, '/user/repos?per_page=100&sort=updated');
+      if (rr.ok && Array.isArray(rr.data)) {
+        const words = (s) => ' ' + String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+        const squash = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+        const tw = words(text), ts = squash(text);
+        const hit = rr.data
+          .filter(x => repoOk(x.full_name) && (
+            tw.includes(words(x.name)) ||
+            (squash(x.name).length >= 6 && ts.includes(squash(x.name)))
+          ))
+          .sort((a, b) => squash(b.name).length - squash(a.name).length)[0];
+        if (hit) return handle(req, uid, 'read repo ' + hit.full_name);
+      }
+    }
+  }
+
   // Fallback
   return { text: 'I don\'t know that yet. Try: my repos, read repo owner/name, list commits owner/name, read file owner/name path, define ai, search photosynthesis.' };
 }

@@ -1,6 +1,13 @@
+const admin = require('firebase-admin');
 const { requireUser } = require('./_auth');
 
 const API = 'https://api.vercel.com';
+
+async function getVercelToken(uid) {
+  const doc = await admin.firestore().doc(`users/${uid}/private/vercel`).get();
+  if (!doc.exists) throw new Error('Vercel not connected');
+  return { token: doc.data().accessToken, teamId: doc.data().teamId };
+}
 
 async function vc(token, path, teamId, opts) {
   opts = opts || {};
@@ -16,17 +23,40 @@ async function vc(token, path, teamId, opts) {
 }
 
 module.exports = async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST' });
+
   const uid = await requireUser(req, res);
   if (!uid) return;
+
   try {
-    const { action, token, teamId, project, key, value, sensitive } = req.body || {};
-    if (typeof token !== 'string' || !token) return res.status(400).json({ error: 'Missing Vercel token' });
+    const { action, project, key, value, sensitive, envId } = req.body || {};
     if (typeof project !== 'string' || !/^[\w.-]+$/.test(project)) return res.status(400).json({ error: 'Bad project name' });
 
+    const { token, teamId } = await getVercelToken(uid);
+
+    // 1. LIST EXISTING VARIABLES
+    if (action === 'list') {
+      const data = await vc(token, '/v9/projects/' + project + '/env', teamId);
+      // Return only the essential info to keep it clean
+      const envs = (data.envs || []).map(e => ({
+        id: e.id,
+        key: e.key,
+        value: e.value || '',
+        type: e.type,
+        target: e.target
+      }));
+      return res.status(200).json({ ok: true, envs });
+    }
+
+    // 2. ADD NEW VARIABLE
     if (action === 'add') {
       if (typeof key !== 'string' || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) return res.status(400).json({ error: 'Bad variable name' });
       if (typeof value !== 'string' || !value) return res.status(400).json({ error: 'Missing value' });
+      
       await vc(token, '/v10/projects/' + project + '/env?upsert=true', teamId, {
         method: 'POST',
         body: {
@@ -38,11 +68,33 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true });
     }
 
+    // 3. EDIT EXISTING VARIABLE
+    if (action === 'edit') {
+      if (typeof key !== 'string' || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) return res.status(400).json({ error: 'Bad variable name' });
+      
+      // In Vercel, editing means deleting the old one and creating a new one
+      if (envId) {
+        await vc(token, '/v9/projects/' + project + '/env/' + envId, teamId, { method: 'DELETE' });
+      }
+      
+      await vc(token, '/v10/projects/' + project + '/env', teamId, {
+        method: 'POST',
+        body: {
+          key, value,
+          type: sensitive ? 'sensitive' : 'encrypted',
+          target: sensitive ? ['production', 'preview'] : ['production', 'preview', 'development'],
+        },
+      });
+      return res.status(200).json({ ok: true });
+    }
+
+    // 4. REDEPLOY
     if (action === 'redeploy') {
       const p = await vc(token, '/v9/projects/' + project, teamId);
       const l = await vc(token, '/v6/deployments?projectId=' + p.id + '&limit=1&target=production&state=READY', teamId);
       const dep = l.deployments && l.deployments[0];
       if (!dep) return res.status(404).json({ error: 'No finished production deployment to redeploy yet' });
+      
       const d = await vc(token, '/v13/deployments?forceNew=1', teamId, {
         method: 'POST',
         body: { name: project, deploymentId: dep.uid, target: 'production' },

@@ -72,10 +72,19 @@
 
   var VT = 'mb_vercel_token';
   function vTok() { try { return localStorage.getItem(VT) || ''; } catch (e) { return ''; } }
+  
+  // Detect if the URL has the success parameter from the redirect
+  if (window.location.search.includes('vercel_connected=true')) {
+    if (window.showToast) window.showToast('Vercel connected successfully!', 'success');
+    window.history.replaceState({}, document.title, window.location.pathname);
+    try { localStorage.setItem(VT, 'connected'); } catch(e) {}
+  }
+
   function vProj(p) {
     try { var s = localStorage.getItem('mb_vercel_proj_' + p.id); if (s) return s; } catch (e) {}
     return p.githubRepo ? p.githubRepo.split('/')[1] : (p.name || '');
   }
+  
   function vCall(body) {
     var cu = null; try { cu = firebase.auth().currentUser; } catch (e) {}
     if (!cu) return Promise.reject(new Error('Sign in to Multi Bundle first'));
@@ -83,64 +92,110 @@
       return fetch('/api/vercel-env', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(body) });
     }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ('Error ' + r.status)); return j; }); });
   }
+  
   function vercelCard(p) {
-    var has = !!vTok(), team = '';
-    try { team = localStorage.getItem('mb_vercel_team') || ''; } catch (e) {}
+    var has = !!vTok();
+    if (!has) {
+      return '<section class="card vx-card" id="vxCard">' +
+        '<div class="vx-head"><label class="eyebrow">VERCEL</label></div>' +
+        '<div class="vx-row"><div class="vx-k"><b>Connect to Vercel</b><small>Authorize Multi Bundle to manage your env vars</small></div><button id="vxConnect" class="vx-btn on">Connect</button></div>' +
+        '</section>';
+    }
     return '<section class="card vx-card" id="vxCard">' +
       '<div class="vx-head"><label class="eyebrow">VERCEL</label></div>' +
-      '<div class="vx-row"><div class="vx-k"><b>Environment variables</b><small>Add secrets to your Vercel project</small></div><button id="vxOpen" class="vx-btn">Env</button></div>' +
-      '<div id="vxPanel" class="vx-panel" hidden>' +
-        '<p class="vx-note">Values are never saved in this app or in exports. Tap Redeploy after adding so the new value is used.</p>' +
-        '<span class="vx-lab">Vercel token</span>' +
-        (has ? '<div class="vx-row" style="padding:0"><div class="vx-k"><small>Saved on this device only</small></div><button id="vxClr" class="vx-btn">Clear token</button></div>'
-             : '<input id="vxTok" class="vx-in" type="password" placeholder="Paste your Vercel token" autocomplete="off">') +
-        '<span class="vx-lab">Vercel project name</span><input id="vxProj" class="vx-in" value="' + h(vProj(p)) + '" autocomplete="off" autocapitalize="off">' +
-        '<span class="vx-lab">Team ID (only for a team project)</span><input id="vxTeam" class="vx-in" placeholder="team_xxx" value="' + h(team) + '" autocomplete="off" autocapitalize="off">' +
-        '<span class="vx-lab">Name</span><input id="vxKey" class="vx-in" placeholder="MY_KEY" autocomplete="off" autocapitalize="characters">' +
-        '<span class="vx-lab">Value</span><input id="vxVal" class="vx-in" type="password" placeholder="secret" autocomplete="off">' +
-        '<label class="vx-chk"><input type="checkbox" id="vxSens" checked> Hide value in Vercel (production and preview only)</label>' +
-        '<div id="vxNames" class="vx-names"></div>' +
-        '<div class="vx-acts"><button id="vxAdd" class="vx-btn on">Add</button><button id="vxRe" class="vx-btn">Redeploy</button></div>' +
-      '</div></section>';
+      '<div class="vx-row"><div class="vx-k"><b>Environment variables</b><small>Manage secrets for your Vercel project</small></div><button id="vxOpen" class="vx-btn">Open</button></div>' +
+      '</section>';
   }
+  
   function bindVercel(p) {
-    var open = $('vxOpen'); if (!open) return;
-    var panel = $('vxPanel'), added = [];
-    open.onclick = function () { panel.hidden = !panel.hidden; open.classList.toggle('on', !panel.hidden); };
-    function names() { $('vxNames').textContent = added.length ? 'Added this session: ' + added.join(', ') : ''; }
-    function creds() {
-      var ti = $('vxTok'), team = $('vxTeam').value.trim(), pr = $('vxProj').value.trim();
-      try { localStorage.setItem('mb_vercel_team', team); localStorage.setItem('mb_vercel_proj_' + p.id, pr); } catch (e) {}
-      return { token: vTok() || (ti ? ti.value.trim() : ''), teamId: team, project: pr };
+    var connectBtn = $('vxConnect');
+    if (connectBtn) {
+      connectBtn.onclick = function() { window.location.href = '/api/vercel-auth'; };
+      return;
     }
-    function ok(c) {
-      if (!c.token) { toast('Paste your Vercel token first', 'error'); return false; }
-      if (!c.project) { toast('Enter your Vercel project name', 'error'); return false; }
-      return true;
-    }
-    function busy(b, on) { b.disabled = on; b.style.opacity = on ? '.6' : '1'; }
-    var clr = $('vxClr');
-    if (clr) clr.onclick = function () { try { localStorage.removeItem(VT); } catch (e) {} build(p); $('vxOpen').click(); };
-    var addB = $('vxAdd'), reB = $('vxRe');
-    addB.onclick = function () {
-      var c = creds(); if (!ok(c)) return;
-      var k = $('vxKey').value.trim(), v = $('vxVal').value;
-      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(k)) { toast('Name can use letters, numbers and _ only', 'error'); return; }
-      if (!v) { toast('Enter a value', 'error'); return; }
-      busy(addB, true);
-      vCall({ action: 'add', token: c.token, teamId: c.teamId, project: c.project, key: k, value: v, sensitive: $('vxSens').checked }).then(function () {
-        try { localStorage.setItem(VT, c.token); } catch (e) {}
-        if (added.indexOf(k) < 0) added.push(k);
-        names(); toast(k + ' added. Tap Redeploy', 'success');
-      }).catch(function (e) { toast(e.message, 'error'); }).then(function () { busy(addB, false); });
-    };
-    reB.onclick = function () {
-      var c = creds(); if (!ok(c)) return;
-      busy(reB, true);
-      vCall({ action: 'redeploy', token: c.token, teamId: c.teamId, project: c.project }).then(function () {
-        toast('Redeploy started', 'success'); build(p);
-      }).catch(function (e) { toast(e.message, 'error'); busy(reB, false); });
-    };
+    var open = $('vxOpen'); 
+    if (!open) return;
+    open.onclick = function () { openVercelManager(p); };
+  }
+
+  function openVercelManager(p) {
+    var proj = vProj(p);
+    var team = '';
+    try { team = localStorage.getItem('mb_vercel_team') || ''; } catch (e) {}
+
+    var ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:10003;background:#15161a;display:flex;flex-direction:column;font-family:system-ui,sans-serif;color:#fff;padding:calc(env(safe-area-inset-top, 0px) + 10px) 0 calc(env(safe-area-inset-bottom, 0px) + 10px);';
+    ov.innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center"><div style="width:32px;height:32px;border:3px solid #2a2c34;border-top-color:var(--red);border-radius:50%;animation:mb-spin .8s linear infinite"></div></div>';
+    document.body.appendChild(ov);
+
+    vCall({ action: 'list', teamId: team, project: proj }).then(function(res) {
+      var envs = res.envs || [];
+      var html = 
+        '<div style="display:flex;gap:8px;padding:0 16px 12px;align-items:center;border-bottom:2px solid #2a2c34">' +
+          '<div style="flex:1;position:relative;display:flex;align-items:center">' +
+            '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#8f919b" stroke-width="2" stroke-linecap="round" style="position:absolute;left:12px"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
+            '<input id="vxSearch" type="text" placeholder="Search variables..." style="width:100%;background:#1c1d22;border:1px solid #303139;color:#fff;border-radius:8px;padding:10px 10px 10px 38px;font-size:14px;font-family:inherit;outline:none">' +
+          '</div>' +
+          '<button id="vxAddNew" style="background:#ededed;color:#0a0a0a;border:0;border-radius:8px;padding:10px 14px;font-weight:800;font-size:13px;cursor:pointer">+ Add</button>' +
+          '<button id="vxClose" style="background:transparent;border:0;color:#8f919b;font-weight:700;font-size:14px;cursor:pointer;padding:10px 0 10px 10px">Close</button>' +
+        '</div>' +
+        '<div id="vxList" style="flex:1;overflow-y:auto;margin:16px;border:1px solid #303139;border-radius:4px;background:#0b0c0f"></div>';
+
+      ov.innerHTML = html;
+      $('vxClose').onclick = function() { ov.remove(); };
+      
+      $('vxAddNew').onclick = function() {
+        var k = prompt('Variable Name (e.g., API_KEY):');
+        if (!k) return;
+        var v = prompt('Variable Value:');
+        if (v === null) return;
+        vCall({ action: 'add', teamId: team, project: proj, key: k, value: v, sensitive: true }).then(function() {
+          toast('Added ' + k, 'success');
+          ov.remove();
+          openVercelManager(p);
+        }).catch(function(e) { toast(e.message, 'error'); });
+      };
+
+      function renderList(filter) {
+        var listEl = $('vxList');
+        var filtered = envs.filter(function(e) { return e.key.toLowerCase().indexOf(filter.toLowerCase()) > -1; });
+        if (!filtered.length) {
+          listEl.innerHTML = '<div style="padding:30px;text-align:center;color:#8f919b;font-size:14px">No variables found.</div>';
+          return;
+        }
+        listEl.innerHTML = filtered.map(function(e, i) {
+          var border = i === 0 ? '0' : '1px solid #303139';
+          return '<div style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-top:'+border+'">' +
+            '<div style="flex:1;min-width:0">' +
+              '<div style="font-weight:700;font-size:14px;color:#fff;overflow-wrap:anywhere">' + h(e.key) + '</div>' +
+              '<div style="font-size:12px;color:#8f919b;margin-top:2px">' + (e.type === 'sensitive' ? 'Hidden value' : h(e.value)) + '</div>' +
+            '</div>' +
+            '<button data-k="'+h(e.key)+'" data-id="'+h(e.id)+'" data-t="'+h(e.type)+'" style="flex:none;background:transparent;border:0;padding:6px;cursor:pointer;color:#5b8def">' +
+              '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>' +
+            '</button>' +
+          '</div>';
+        }).join('');
+
+        listEl.querySelectorAll('button[data-k]').forEach(function(btn) {
+          btn.onclick = function() {
+            var k = btn.getAttribute('data-k');
+            var id = btn.getAttribute('data-id');
+            var v = prompt('New value for ' + k + ':', '');
+            if (v === null) return;
+            vCall({ action: 'edit', teamId: team, project: proj, key: k, value: v, sensitive: true, envId: id }).then(function() {
+              toast('Updated ' + k, 'success');
+              ov.remove();
+              openVercelManager(p);
+            }).catch(function(e) { toast(e.message, 'error'); });
+          };
+        });
+      }
+      renderList('');
+      $('vxSearch').oninput = function() { renderList(this.value); };
+
+    }).catch(function(e) {
+      ov.innerHTML = '<div style="padding:20px;color:#ff6b75;text-align:center">' + e.message + '<br><br><button onclick="this.parentNode.parentNode.remove()" style="padding:10px;border-radius:8px;border:0;background:#20222a;color:#fff">Close</button></div>';
+    });
   }
 
   function build(p) {

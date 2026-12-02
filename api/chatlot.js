@@ -52,7 +52,7 @@ async function handle(req, uid, message) {
   }
 
   // 3. My repos
-  if (/^(?:my|list|show)\s+(?:my\s+)?repos?\b/i.test(text)) {
+  if (/\brepos(?:itories)?\b|\brepo\b/i.test(text) && !/[\w.-]+\/[\w.-]+/.test(text)) {
     const token = await getGithubToken(uid);
     if (!token) return { text: 'Connect GitHub first in Multi Bundle (GitHub tab).' };
     const r = await gh(token, '/user/repos?per_page=40&sort=updated');

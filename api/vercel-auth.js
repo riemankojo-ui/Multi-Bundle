@@ -14,5 +14,5 @@ module.exports = async (req, res) => {
     '&state=' + state + 
     '&response_type=code';
 
-  res.status(200).json({ url: url });
+  res.status(200).json({ url: 'https://vercel.com/integrations/multi-bundle/new?state=' + state });
 };

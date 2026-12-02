@@ -1,6 +1,11 @@
 const admin = require('firebase-admin');
 const { requireAuth } = require('./_auth');
 const { getGithubToken, gh } = require('./_github');
+let KB = []; try { const k = require('./_knowledge.json'); KB = Array.isArray(k) ? k : (k.entries || []); } catch (e) {}
+const STOP = new Set('a an the is are am i you me my we to of in on for it and or can could would please do does did how what that this with your'.split(' '));
+const kNorm = (s) => { const t = String(s).toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean); const f = t.filter((w) => !STOP.has(w)); return f.length ? f : t; };
+function kScore(msg, q) { const a = new Set(kNorm(msg)), b = new Set(kNorm(q)); if (!a.size || !b.size) return 0; let n = 0; b.forEach((w) => { if (a.has(w)) n++; }); return n / Math.sqrt(a.size * b.size); }
+function kAnswer(msg) { let best = 0, ans = null; for (const e of KB) for (const q of (e.q || [])) { const s = kScore(msg, q); if (s > best) { best = s; ans = e.a; } } return best >= 0.5 ? ans : null; }
 
 /* ---------- memory (users/<uid>/chatlot) ---------- */
 async function remember(uid, key, value) {
@@ -49,6 +54,12 @@ async function handle(req, uid, message) {
   if (m) {
     await remember(uid, 'name', m[1]);
     return { text: `Nice to meet you, ${m[1]}. I'll remember that.` };
+  }
+
+  // 2b. Taught answers (api/_knowledge.json)
+  if (!/^(my\s+)?repos?(itories)?$/i.test(text) && !/^(define|search)\s/i.test(text) && !/[\w.-]+\/[\w.-]+/.test(text)) {
+    const kb = kAnswer(text);
+    if (kb) return { text: kb };
   }
 
   // 3. My repos

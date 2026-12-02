@@ -247,7 +247,7 @@
         '<button id="ppCopy" class="pp-mini" style="margin-top:10px">' + (repo ? 'Copy project link' : 'Copy project name') + '</button>' +
         '<input id="ppConfirm" class="pp-in" type="text" placeholder="' + (repo ? 'Paste the project link here' : 'Type the project name here') + '" autocomplete="off" autocapitalize="off" spellcheck="false">' +
         '<button id="ppDelete" class="pp-del" disabled>Delete project</button>' +
-        (repo ? '<button id="ppLocal" class="pp-mini" style="width:100%;margin-top:10px;padding:11px">Remove from this app only</button>' : '') +
+        '<button id="ppLocal" class="pp-mini" style="width:100%;margin-top:10px;padding:11px">' + (repo ? 'Remove from this app only' : 'Remove from this app') + '</button>' +
       '</section>';
 
 

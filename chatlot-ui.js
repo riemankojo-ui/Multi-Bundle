@@ -48,7 +48,11 @@
     '.clx-head{background:#0b0c0f!important;border-bottom:0!important}',
     '.clx-head .clx-ico{border:0!important;background:transparent!important}',
     '#clxClose{display:none!important}',
-    '.clx-title{display:none!important}'
+    '.clx-title{display:none!important}',
+    '@keyframes clxIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}',
+    '.clx-row{animation:clxIn .28s ease-out both}',
+    '#clxMsgs.clx-still .clx-row{animation:none}',
+    '@media (prefers-reduced-motion:reduce){.clx-row{animation:none}}'
   ].join('\n');
 
   var WELCOME = "Hello! I'm ChatLot, running inside Multi Bundle.\n\nTry:\n• my repos\n• read repo owner/name\n• list commits owner/name\n• read file owner/name src/index.js\n• define ai";
@@ -123,7 +127,7 @@
       addMsg('bot', x.data.text || '(no response)', x.data.image ? [x.data.image] : []);
       if (Array.isArray(x.data.repos)) {
         x.data.repos.forEach(function (r) {
-          addMsg('system', (r.private ? '🔒 ' : '📦 ') + r.full_name + ' — ' + (r.language || 'n/a'));
+          addMsg('system', (r.private ? '🔒 ' : '📦 ') + r.full_name + ' — ' + (r.language || 'n/a')); if (msgs.lastChild) msgs.lastChild.style.animationDelay = (100 + Math.min(x.data.repos.indexOf(r), 12) * 60) + 'ms';
         });
       }
     }).catch(function (e) {
@@ -303,7 +307,7 @@
       function loadMsgs(list) {
         msgs.innerHTML = '';
         if (!list.length) { addMsg('bot', WELCOME); return; }
-        list.forEach(function (x) { addMsg(x.w, x.t, x.i); });
+        list.forEach(function (x) { addMsg(x.w, x.t, x.i); }); msgs.querySelectorAll('.clx-row').forEach(function (r) { r.style.animation = 'none'; });
       }
       function archiveCurrent(arch) {
         var cur = snapshot();
@@ -356,6 +360,41 @@
       /* long press on a chat shows its Delete button */
       var lpTimer = null, lpFired = false, lpX = 0, lpY = 0;
       function cancelLp() { clearTimeout(lpTimer); }
+      drawer.addEventListener('touchstart', function (e) {
+        var row = e.target.closest ? e.target.closest('.clxx-row') : null;
+        if (!row) return;
+        lpFired = false;
+        var t = e.touches[0]; lpX = t.clientX; lpY = t.clientY;
+        cancelLp();
+        lpTimer = setTimeout(function () { lpFired = true; clearDel(); row.classList.add('show-del'); }, 500);
+      }, { passive: true });
+      drawer.addEventListener('touchmove', function (e) {
+        var t = e.touches[0];
+        if (Math.abs(t.clientX - lpX) > 10 || Math.abs(t.clientY - lpY) > 10) cancelLp();
+      }, { passive: true });
+      drawer.addEventListener('touchend', cancelLp);
+      drawer.addEventListener('touchcancel', cancelLp);
+      drawer.addEventListener('click', function (e) {
+        if (lpFired) { lpFired = false; return; }
+        var del = e.target.closest('.clxx-del');
+        if (del) { deleteChat(del.getAttribute('data-id')); return; }
+        var main = e.target.closest('.clxx-main');
+        if (main) {
+          var id = main.parentNode.getAttribute('data-id');
+          if (id === 'cur') closeDrawer(); else switchTo(id);
+          return;
+        }
+        var b = e.target.closest('[data-clx]');
+        if (!b) { clearDel(); return; }
+        var act = b.getAttribute('data-clx');
+        var txt = b.getAttribute('data-text') || '';
+        if (act === 'new') { newChat(); return; }
+        closeDrawer();
+        if (act === 'send') send(txt);
+        else if (act === 'fill') { input.value = txt; input.focus(); }
+        else if (act === 'close') closeChat();
+      });
+    })();
 
     msgs = document.getElementById('clxMsgs');
     new MutationObserver(function () {
@@ -412,7 +451,7 @@
         var saved = JSON.parse(localStorage.getItem('clx_chat') || '[]');
         if (saved.length) {
           msgs.innerHTML = '';
-          saved.forEach(function (x) { addMsg(x.w, x.t, x.i); });
+          saved.forEach(function (x) { addMsg(x.w, x.t, x.i); }); msgs.querySelectorAll('.clx-row').forEach(function (r) { r.style.animation = 'none'; });
         }
       } catch (e) {}
     }

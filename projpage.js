@@ -75,7 +75,7 @@
   
   // Detect if the URL has the tokens from the redirect
   var urlParams = new URLSearchParams(window.location.search);
-  if (urlParams.has('vercel_tokens')) {
+  if (urlParams.has('vercel_tokens')) { var vxTry = 0, vxIv = setInterval(function () { if (!firebase.auth().currentUser && ++vxTry < 40) { return; } clearInterval(vxIv); vxSave(); }, 500); }  function vxSave() {
     try {
       var tokenData = JSON.parse(urlParams.get('vercel_tokens'));
       var cu = firebase.auth().currentUser;

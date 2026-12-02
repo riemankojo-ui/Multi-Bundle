@@ -87,7 +87,7 @@
           teamId: tokenData.team || null,
           connectedAt: Date.now()
         }, { merge: true }).catch(function (e) { alert('Vercel save failed: ' + (e && e.message)); throw e; }).then(function() {
-          if (window.showToast) window.showToast('Vercel connected successfully!', 'success');
+          alert('Vercel saved OK'); if (window.showToast) window.showToast('Vercel connected successfully!', 'success');
           window.history.replaceState({}, document.title, window.location.pathname);
           try { localStorage.setItem(VT, 'connected'); } catch(e) {}
           if (typeof openProjectDetail === 'function' && currentProjectId) openProjectDetail(currentProjectId);

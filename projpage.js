@@ -141,7 +141,7 @@
   }
 
   function openVercelManager(p) {
-    var proj = vProj(p);
+    var proj = vProj(p); try { if (!localStorage.getItem('mb_vercel_proj_' + p.id)) { var vn = prompt('Vercel project name (as shown in your Vercel dashboard):', 'multibundle'); if (vn) { localStorage.setItem('mb_vercel_proj_' + p.id, vn.trim()); proj = vn.trim(); } } } catch (e) {}
     var team = '';
     try { team = localStorage.getItem('mb_vercel_team') || ''; } catch (e) {}
 

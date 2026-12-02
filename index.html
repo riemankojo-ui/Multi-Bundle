@@ -9,6 +9,22 @@
   }
 </script>
 <script src="homeskel.js"></script>
+<style>
+.chatlot-divider{position:relative;display:flex;align-items:center;gap:16px;width:100%;box-sizing:border-box;padding:22px 20px 22px 26px;margin:18px 0;background:linear-gradient(135deg,#14151a 0%,#1a1b22 100%);border:2px solid var(--line);border-radius:0;cursor:pointer;overflow:hidden;transition:border-color .15s,transform .05s;-webkit-tap-highlight-color:transparent}
+.chatlot-divider::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--red)}
+.chatlot-divider:active{transform:scale(.995);border-color:var(--red)}
+.chatlot-divider .cl-icon{font-size:34px;line-height:1;flex-shrink:0}
+.chatlot-divider .cl-text{flex:1;min-width:0}
+.chatlot-divider .cl-title{font-size:19px;font-weight:800;letter-spacing:.3px;color:var(--txt);margin-bottom:4px}
+.chatlot-divider .cl-sub{font-size:12.5px;color:var(--mut);line-height:1.4}
+.chatlot-divider .cl-arrow{font-size:26px;color:var(--mut);flex-shrink:0;transition:transform .15s,color .15s}
+.chatlot-divider:active .cl-arrow{transform:translateX(3px);color:var(--red)}
+.chatlot-divider.is-loading{cursor:wait;pointer-events:none}
+.chatlot-divider.is-loading .cl-arrow{opacity:0}
+.chatlot-divider .cl-spinner{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--red);border-radius:50%;animation:clSpin .8s linear infinite;flex-shrink:0}
+@keyframes clSpin{to{transform:rotate(360deg)}}
+</style>
+<style>#chatlotCard .cl-icon{display:none!important}</style>
 </head>
 <body class="auth-loading"><script>try{if(localStorage.getItem('mb_uid')){document.body.classList.remove('auth-loading');var s=document.createElement('style');s.id='mbKnownCss';s.textContent='#loginGate{display:none!important}';document.head.appendChild(s)}}catch(e){}</script>
 <header class="app-head" style="position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:10px;height:44px;padding:0 10px;background:#15161a;border-bottom:1px solid #303139">

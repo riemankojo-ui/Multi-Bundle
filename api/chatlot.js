@@ -1,0 +1,218 @@
+const admin = require('firebase-admin');
+const { requireAuth } = require('./_auth');
+const { getGithubToken, gh } = require('./_github');
+
+/* ---------- memory (users/<uid>/chatlot) ---------- */
+async function remember(uid, key, value) {
+  try {
+    const k = String(key).slice(0, 200);
+    await admin.firestore().collection(`users/${uid}/chatlot`).doc(encodeURIComponent(k)).set({
+      key: k,
+      value: typeof value === 'string' ? value : JSON.stringify(value),
+      updatedAt: Date.now(),
+    }, { merge: true });
+  } catch (e) {}
+}
+
+async function recall(uid, key) {
+  try {
+    const d = await admin.firestore().collection(`users/${uid}/chatlot`).doc(encodeURIComponent(key)).get();
+    return d.exists ? d.data().value : null;
+  } catch (e) { return null; }
+}
+
+/* ---------- API-key callers may only touch their allowed repos ---------- */
+async function allowedRepos(req) {
+  const key = req.headers['x-api-key'];
+  if (!key) return null; // signed-in owner: no limit
+  const doc = await admin.firestore().collection('apiKeys').doc(String(key)).get();
+  const repos = doc.exists && Array.isArray(doc.data().repos) ? doc.data().repos : [];
+  return repos.map(r => String(r).toLowerCase());
+}
+
+async function handle(req, uid, message) {
+  const text = String(message || '').trim();
+  let m;
+  if (!text) return { text: 'Say something, or try "my repos".' };
+
+  const limit = await allowedRepos(req);
+  const repoOk = (repo) => !limit || limit.includes(String(repo).toLowerCase());
+
+  // 1. Greeting
+  if (/^(hi|hello|hey|good (morning|afternoon|evening))\b/i.test(text)) {
+    const name = await recall(uid, 'name');
+    return { text: name ? `Hello again, ${name}!` : 'Hello! Tell me your name ("my name is ..."), or try "my repos".' };
+  }
+
+  // 2. Learn name
+  m = text.match(/(?:my name is|call me)\s+([a-zA-Z]+)/i);
+  if (m) {
+    await remember(uid, 'name', m[1]);
+    return { text: `Nice to meet you, ${m[1]}. I'll remember that.` };
+  }
+
+  // 3. My repos
+  if (/^(?:my|list|show)\s+(?:my\s+)?repos?\b/i.test(text)) {
+    const token = await getGithubToken(uid);
+    if (!token) return { text: 'Connect GitHub first in Multi Bundle (GitHub tab).' };
+    const r = await gh(token, '/user/repos?per_page=40&sort=updated');
+    if (!r.ok) return { text: `Couldn't list your repos (${r.status}).` };
+    let list = Array.isArray(r.data) ? r.data : [];
+    if (limit) list = list.filter(x => limit.includes(String(x.full_name).toLowerCase()));
+    return {
+      text: list.length ? `You have ${list.length} recent repos:` : 'No repos found.',
+      repos: list.map(x => ({ full_name: x.full_name, private: !!x.private, language: x.language })),
+    };
+  }
+
+  // 3b. List commits
+  m = text.match(/(?:list|show|get)\s+commits\s+([\w.-]+\/[\w.-]+)/i);
+  if (m) {
+    const repo = m[1];
+    if (!repoOk(repo)) return { text: `This key is not allowed to use ${repo}.` };
+    const token = await getGithubToken(uid);
+    if (!token) return { text: 'Connect GitHub first in Multi Bundle (GitHub tab).' };
+    const r = await gh(token, `/repos/${repo}/commits?per_page=10`);
+    if (!r.ok) return { text: `Couldn't read commits for ${repo} (${r.status}).` };
+    const lines = (r.data || []).map(c =>
+      `• ${String(c.sha).slice(0, 7)}  ${String((c.commit && c.commit.message) || '').split('\n')[0]}` +
+      ` — ${(c.commit && c.commit.author && c.commit.author.name) || '?'}`
+    );
+    return { text: lines.length ? `Latest commits in ${repo}:\n\n${lines.join('\n')}` : `No commits found in ${repo}.` };
+  }
+
+  // 4. Read a repo — tree + README + package.json
+  m = text.match(/(?:read|bundle|export)\s+repo\s+([\w.-]+\/[\w.-]+)/i);
+  if (m) {
+    const repo = m[1];
+    if (!repoOk(repo)) return { text: `This key is not allowed to use ${repo}.` };
+    const token = await getGithubToken(uid);
+    if (!token) return { text: 'Connect GitHub first in Multi Bundle (GitHub tab).' };
+
+    const tree = await gh(token, `/repos/${repo}/git/trees/HEAD?recursive=1`);
+    if (!tree.ok) return { text: `Couldn't read ${repo} (${tree.status}).` };
+    const blobs = (tree.data.tree || []).filter(x => x.type === 'blob');
+
+    // README
+    const readmeFile = blobs.find(f =>
+      /^readme(\.md|\.markdown|\.txt)?$/i.test(f.path.split('/').pop())
+    );
+    let readmeText = '';
+    if (readmeFile) {
+      const r = await gh(token, `/repos/${repo}/git/blobs/${readmeFile.sha}`);
+      if (r.ok) readmeText = Buffer.from(r.data.content, 'base64').toString('utf8').slice(0, 2500);
+    }
+
+    // package.json
+    const pkgFile = blobs.find(f => f.path === 'package.json');
+    let pkgInfo = '';
+    if (pkgFile) {
+      const r = await gh(token, `/repos/${repo}/git/blobs/${pkgFile.sha}`);
+      if (r.ok) {
+        try {
+          const p = JSON.parse(Buffer.from(r.data.content, 'base64').toString('utf8'));
+          pkgInfo = `📦 package.json: ${p.name || '?'} v${p.version || '?'}` +
+            (p.description ? `\n${p.description}` : '') +
+            (p.dependencies ? `\nDeps: ${Object.keys(p.dependencies).join(', ')}` : '');
+        } catch {}
+      }
+    }
+
+    await remember(uid, `repo_${repo}`, {
+      readAt: Date.now(),
+      fileCount: blobs.length,
+    });
+
+    return {
+      text:
+        `📦 ${repo}: ${blobs.length} files at HEAD\n\n` +
+        (readmeText ? `README (excerpt):\n${readmeText}\n\n` : '') +
+        (pkgInfo ? pkgInfo + '\n\n' : '') +
+        `Tree (first 40):\n` +
+        blobs.slice(0, 40).map(f => '• ' + f.path).join('\n') +
+        (blobs.length > 40 ? `\n…and ${blobs.length - 40} more.` : '') +
+        `\n\nTip: "read file ${repo} <path>" to dump a file.`,
+    };
+  }
+
+  // 4b. Read a single file from a repo
+  m = text.match(/(?:read|show|open|get|cat)\s+file\s+([\w.-]+\/[\w.-]+)\s+(.+)/i);
+  if (m) {
+    const repo = m[1];
+    const path = m[2].trim();
+    if (!repoOk(repo)) return { text: `This key is not allowed to use ${repo}.` };
+    const token = await getGithubToken(uid);
+    if (!token) return { text: 'Connect GitHub first.' };
+
+    const r = await gh(token, `/repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}`);
+    if (!r.ok) return { text: `Couldn't read ${repo}/${path} (${r.status}).` };
+    if (Array.isArray(r.data)) {
+      return { text: `${path} is a folder with ${r.data.length} entries:\n` +
+        r.data.map(x => `• ${x.name}${x.type === 'dir' ? '/' : ''}`).join('\n') };
+    }
+    if (!r.data.content) {
+      return { text: `${path} is not a text file (${r.data.size} bytes, encoding=${r.data.encoding}).` };
+    }
+    const txt = Buffer.from(r.data.content, 'base64').toString('utf8');
+    return {
+      text: `📄 ${repo}/${path}\n\n${txt.slice(0, 4000)}` + (txt.length > 4000 ? '\n\n…(truncated)' : ''),
+    };
+  }
+
+  // 5. Define a word
+  m = text.match(/^(?:define|what does)\s+([a-zA-Z-]+)/i);
+  if (m) {
+    const word = m[1].toLowerCase();
+    try {
+      const r = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(word));
+      if (!r.ok) return { text: `I couldn't find "${word}" in the dictionary.` };
+      const d = await r.json();
+      const meaning = d[0].meanings[0];
+      return { text: `${word.toUpperCase()} (${meaning.partOfSpeech}): ${meaning.definitions[0].definition}` };
+    } catch (e) {
+      return { text: 'The dictionary is not reachable right now.' };
+    }
+  }
+
+  // 6. Search (Wikipedia)
+  m = text.match(/^search\s+(.+)/i);
+  if (m) {
+    const q = m[1].trim();
+    try {
+      const s = await fetch('https://en.wikipedia.org/w/api.php?action=opensearch&limit=1&format=json&search=' + encodeURIComponent(q));
+      const sd = await s.json();
+      const title = sd && sd[1] && sd[1][0];
+      if (!title) return { text: `I found nothing for "${q}".` };
+      const r = await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g, '_')));
+      if (!r.ok) return { text: `I found nothing for "${q}".` };
+      const d = await r.json();
+      return {
+        text: `${d.title}\n\n${d.extract || '(no summary)'}`,
+        image: d.thumbnail && d.thumbnail.source ? d.thumbnail.source : undefined,
+      };
+    } catch (e) {
+      return { text: 'Search is not reachable right now.' };
+    }
+  }
+
+  // Fallback
+  return { text: 'I don\'t know that yet. Try: my repos, read repo owner/name, list commits owner/name, read file owner/name path, define ai, search photosynthesis.' };
+}
+
+module.exports = async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-api-key, x-api-secret');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST' });
+
+  const uid = await requireAuth(req, res);
+  if (!uid) return;
+
+  try {
+    const out = await handle(req, uid, (req.body || {}).message);
+    return res.status(200).json(Object.assign({ ok: true }, out));
+  } catch (e) {
+    return res.status(500).json({ error: (e && e.message) || 'ChatLot failed' });
+  }
+};

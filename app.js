@@ -47,6 +47,62 @@ function showToast(msg,type){
 }
 window.showToast=showToast;
 
+/* ===== Ask ChatLot card (home page) ===== */
+(function(){
+  function init(){
+    var home=document.getElementById('homePage');
+    if(!home||document.getElementById('chatlotCard'))return;
+    var card=document.createElement('div');
+    card.className='chatlot-divider';
+    card.id='chatlotCard';
+    card.setAttribute('role','button');
+    card.setAttribute('tabindex','0');
+    card.innerHTML=
+      '<div class="cl-icon">🧠</div>'+
+      '<div class="cl-text">'+
+        '<div class="cl-title">Ask ChatLot</div>'+
+        '<div class="cl-sub">Ask about any repo — read files, list commits, dig in.</div>'+
+      '</div>'+
+      '<div class="cl-arrow">›</div>';
+    // Insert after the account/header section (before the projects list)
+    var projectsList = document.getElementById('authCard');
+    if (projectsList && projectsList.parentNode) {
+      projectsList.parentNode.insertBefore(card, projectsList.nextSibling);
+    } else {
+      // Fallback: insert at the top of the home page if projects list isn't found
+      home.appendChild(card); 
+    }
+    function open(){
+      if(card.dataset.busy)return;
+      card.dataset.busy='1';
+      card.classList.add('is-loading');
+      var a=card.querySelector('.cl-arrow');if(a)a.style.display='none';
+      var sp=document.createElement('div');sp.className='cl-spinner';card.appendChild(sp);
+      setTimeout(function(){
+        (function(){
+          function go(){if(window.openChatLot){window.openChatLot();return true}return false}
+          if(go())return;
+          var s=document.createElement('script');
+          s.src='chatlot-ui.js?v='+Date.now();
+          s.onload=function(){if(!go()&&window.showToast)showToast('ChatLot failed to start','error')};
+          s.onerror=function(){if(window.showToast)showToast('chatlot-ui.js not found - add it to the project root','error')};
+          document.head.appendChild(s);
+        })();
+        card.classList.remove('is-loading');
+        delete card.dataset.busy;
+        var sp2=card.querySelector('.cl-spinner');if(sp2)sp2.remove();
+        var a2=card.querySelector('.cl-arrow');if(a2)a2.style.display='';
+      },350);
+    }
+    card.addEventListener('click',open);
+    card.addEventListener('keydown',function(e){
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
+  else init();
+})();
+
 function showModal(opts){
   return new Promise(function(resolve){
     const root=$('modalRoot');const icon=$('modalIcon'),title=$('modalTitle'),msg=$('modalMessage'),inp=$('modalInput'),ok=$('modalConfirmBtn'),cancel=$('modalCancelBtn');

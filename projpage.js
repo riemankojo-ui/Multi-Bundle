@@ -73,11 +73,27 @@
   var VT = 'mb_vercel_token';
   function vTok() { try { return localStorage.getItem(VT) || ''; } catch (e) { return ''; } }
   
-  // Detect if the URL has the success parameter from the redirect
-  if (window.location.search.includes('vercel_connected=true')) {
-    if (window.showToast) window.showToast('Vercel connected successfully!', 'success');
-    window.history.replaceState({}, document.title, window.location.pathname);
-    try { localStorage.setItem(VT, 'connected'); } catch(e) {}
+  // Detect if the URL has the tokens from the redirect
+  var urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.has('vercel_tokens')) {
+    try {
+      var tokenData = JSON.parse(urlParams.get('vercel_tokens'));
+      var cu = firebase.auth().currentUser;
+      if (cu) {
+        // Save to Firestore securely
+        firebase.firestore().doc('users/' + cu.uid + '/private/vercel').set({
+          accessToken: tokenData.access,
+          refreshToken: tokenData.refresh,
+          teamId: tokenData.team || null,
+          connectedAt: Date.now()
+        }, { merge: true }).then(function() {
+          if (window.showToast) window.showToast('Vercel connected successfully!', 'success');
+          window.history.replaceState({}, document.title, window.location.pathname);
+          try { localStorage.setItem(VT, 'connected'); } catch(e) {}
+          if (typeof openProjectDetail === 'function' && currentProjectId) openProjectDetail(currentProjectId);
+        });
+      }
+    } catch(e) { console.error(e); }
   }
 
   function vProj(p) {
@@ -110,7 +126,13 @@
   function bindVercel(p) {
     var connectBtn = $('vxConnect');
     if (connectBtn) {
-      connectBtn.onclick = function() { window.location.href = '/api/vercel-auth'; };
+      connectBtn.onclick = function() { 
+        connectBtn.textContent = '...';
+        fetch('/api/vercel-auth')
+          .then(function(r) { return r.json(); })
+          .then(function(data) { window.location.href = data.url; })
+          .catch(function() { toast('Connection failed', 'error'); connectBtn.textContent = 'Connect'; });
+      };
       return;
     }
     var open = $('vxOpen'); 

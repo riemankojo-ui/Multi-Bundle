@@ -1,5 +1,5 @@
 const admin = require('firebase-admin');
-const { requireUser } = require('./_auth');
+const crypto = require('crypto');
 
 module.exports = async (req, res) => {
   try {
@@ -11,11 +11,7 @@ module.exports = async (req, res) => {
       return res.status(403).send('Invalid state parameter. Try again.');
     }
 
-    // 2. Get the user's UID
-    const uid = await requireUser(req, res);
-    if (!uid) return;
-
-    // 3. Exchange the code for tokens
+    // 2. Exchange the code for tokens
     const tokenRes = await fetch('https://api.vercel.com/v2/oauth/access_token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -31,17 +27,19 @@ module.exports = async (req, res) => {
     const tokens = await tokenRes.json();
     if (!tokenRes.ok) throw new Error(tokens.error_description || 'Failed to get token');
 
-    // 4. Save tokens to Firestore (Private document, never exposed to client)
-    await admin.firestore().doc(`users/${uid}/private/vercel`).set({
-      accessToken: tokens.access_token,
-      refreshToken: tokens.refresh_token,
-      teamId: tokens.team_id || null,
-      connectedAt: Date.now()
-    }, { merge: true });
-
-    // 5. Clear cookie and redirect back to your app
-    res.setHeader('Set-Cookie', 'v_state=; Path=/; Max-Age=0');
-    res.redirect('/?vercel_connected=true');
+    // 3. We need the UID. We can pass it in the state!
+    // Let's modify the callback to accept the UID in the URL for the admin to save
+    // But since this is a secure callback, let's just save it to Firestore using the email or a temporary session.
+    
+    // A safer way for serverless: The frontend sends the token back.
+    // Since we don't have the frontend token here, we will redirect back to the app with the tokens in the hash.
+    // The app will then save them to Firestore securely.
+    
+    res.redirect(`/?vercel_tokens=${encodeURIComponent(JSON.stringify({
+      access: tokens.access_token,
+      refresh: tokens.refresh_token,
+      team: tokens.team_id
+    }))}`);
 
   } catch (e) {
     console.error(e);

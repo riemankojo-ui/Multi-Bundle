@@ -86,7 +86,7 @@
           refreshToken: tokenData.refresh,
           teamId: tokenData.team || null,
           connectedAt: Date.now()
-        }, { merge: true }).then(function() {
+        }, { merge: true }).catch(function (e) { alert('Vercel save failed: ' + (e && e.message)); throw e; }).then(function() {
           if (window.showToast) window.showToast('Vercel connected successfully!', 'success');
           window.history.replaceState({}, document.title, window.location.pathname);
           try { localStorage.setItem(VT, 'connected'); } catch(e) {}

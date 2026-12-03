@@ -159,6 +159,20 @@ window.__importFromPhone=function(){
   var inp=document.createElement('input');inp.type='file';inp.multiple=true;
   inp.onchange=async function(){
     var list=[].slice.call(inp.files||[]);if(!list.length)return;
+    var zl=list.filter(function(f){return /\.zip$/i.test(f.name)});
+    if(zl.length&&window.JSZip&&typeof loadZipBlob==='function'){
+      list=list.filter(function(f){return zl.indexOf(f)===-1});
+      var za=0;
+      for(var zi=0;zi<zl.length;zi++){
+        var zr;try{zr=await loadZipBlob(zl[zi],zl[zi].name)}catch(ez){toast('Could not read '+zl[zi].name,'error');continue}
+        var zf=cleanIncoming(zr.result);
+        var zd=zf.filter(function(n){return files.find(function(x){return x.path===n.path})});
+        if(zd.length){var zok=await confirmFn(zd.length+' file'+(zd.length===1?'':'s')+' from '+zl[zi].name+' already exist. Replace them?',{title:'Replace files?',confirmText:'Replace',cancelText:'Skip those'});if(!zok)zf=zf.filter(function(n){return zd.indexOf(n)===-1})}
+        zf.forEach(function(n){var ix=files.findIndex(function(x){return x.path===n.path});if(ix>-1)files[ix]=n;else files.push(n);za++});
+      }
+      if(za){files.sort(function(a,b){return a.path.localeCompare(b.path)});refreshFileList();if(typeof render==='function')render();if(typeof window.saveCurrentProject==='function')await window.saveCurrentProject();toast('Unpacked '+za+' file'+(za===1?'':'s')+' from ZIP','success')}
+      if(!list.length)return;
+    }
     var dup=list.filter(function(f){return files.find(function(x){return x.path===f.name})});
     if(dup.length){var ok=await confirmFn(dup.length+' file'+(dup.length===1?'':'s')+' already exist: '+dup.map(function(f){return f.name}).join(', ')+'. Replace them?',{title:'Replace files?',confirmText:'Replace',cancelText:'Skip those'});if(!ok)list=list.filter(function(f){return dup.indexOf(f)===-1})}
     var added=0;

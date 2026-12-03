@@ -142,7 +142,7 @@
 
   function openVercelManager(p) {
     var saved = ''; try { saved = localStorage.getItem('mb_vercel_proj_' + p.id) || ''; } catch (e) {}
-    if (saved || !p.githubRepo) { return openVercelManager2(p); }
+    if (saved) { return openVercelManager2(p); }
     vCall({ action: 'find', project: p.githubRepo.split('/')[1] }).then(function (r) {
       if (r && r.name) { try { localStorage.setItem('mb_vercel_proj_' + p.id, r.name); } catch (e) {} }
       openVercelManager2(p);

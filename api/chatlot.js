@@ -1,10 +1,9 @@
 const admin = require('firebase-admin');
 const { requireAuth } = require('./_auth');
 const { getGithubToken, gh } = require('./_github');
-let KB = []; try { const k = require('./_knowledge.json'); KB = Array.isArray(k) ? k : (k.entries || []); } catch (e) {}
 const STOP = new Set('a an the is are am i you me my we to of in on for it and or can could would please do does did how what that this with your'.split(' '));
 const kNorm = (s) => { const t = String(s).toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean); const f = t.filter((w) => !STOP.has(w)); return f.length ? f : t; };
-function kScore(msg, q) { const a = new Set(kNorm(msg)), b = new Set(kNorm(q)); if (!a.size || !b.size) return 0; let n = 0; b.forEach((w) => { if (a.has(w)) n++; }); return n / Math.sqrt(a.size * b.size); }
+function kScore(msg, q) { const a = new Set(kNorm(msg)), b = new Set(kNorm(q)); if (!a.size || !b.size) return 0; let n = 0; b.forEach((w) => { if (a.has(w)) n++; }); let score = n / Math.sqrt(a.size * b.size); if (n === 1 && b.size > 1) score = score * 0.5; return score; }
 function kAnswer(msg) { let best = 0, ans = null; for (const e of KB) for (const q of (e.q || [])) { const s = kScore(msg, q); if (s > best) { best = s; ans = e.a; } } return best >= 0.5 ? ans : null; }
 
 /* ---------- memory (users/<uid>/chatlot) ---------- */
@@ -56,10 +55,23 @@ async function handle(req, uid, message) {
     return { text: `Nice to meet you, ${m[1]}. I'll remember that.` };
   }
 
-  // 2b. Taught answers (api/_knowledge.json)
-  if (!/^(my\s+)?repos?(itories)?$/i.test(text) && !/^(define|search)\s/i.test(text) && !/[\w.-]+\/[\w.-]+/.test(text)) {
-    const kb = kAnswer(text);
-    if (kb) return { text: kb };
+  // 2b. Taught answers (from Firestore Database)
+  if (!/^(my\s+)?repos?(itories)?$/i.test(text) && !/^(define|search)\s/i.test(text) && !/[\w.-]+\/[\w.-]+/.test(text) && !/replace\s/i.test(text)) {
+    try {
+      const snap = await admin.firestore().collection(`users/${uid}/chatlot`).get();
+      let best = 0, ans = null;
+      
+      snap.forEach(doc => {
+        const d = doc.data();
+        // Only check entries that have a 'q' (question) and 'a' (answer)
+        if (d.q && d.a) {
+          const s = kScore(text, d.q);
+          if (s > best) { best = s; ans = d.a; }
+        }
+      });
+      
+      if (best >= 0.6 && ans) return { text: ans };
+    } catch (e) {}
   }
 
   // 3. My repos
@@ -168,6 +180,39 @@ async function handle(req, uid, message) {
     return {
       text: `📄 ${repo}/${path}\n\n${txt.slice(0, 4000)}` + (txt.length > 4000 ? '\n\n…(truncated)' : ''),
     };
+  }
+
+  // 4c. Search and replace in a file
+  m = text.match(/replace\s+["']?(.+?)["']?\s+with\s+["']?(.+?)["']?\s+in\s+([\w.-]+\/[\w.-]+)\s+(.+)/i);
+  if (m) {
+    const searchText = m[1];
+    const replaceText = m[2];
+    const repo = m[3];
+    const path = m[4].trim();
+
+    if (!repoOk(repo)) return { text: `This key is not allowed to use ${repo}.` };
+    const token = await getGithubToken(uid);
+    if (!token) return { text: 'Connect GitHub first.' };
+
+    const cur = await gh(token, `/repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}`);
+    if (!cur.ok) return { text: `Couldn't read ${repo}/${path} (${cur.status}).` };
+    if (Array.isArray(cur.data)) return { text: `That is a folder. Please specify a file.` };
+
+    const txt = Buffer.from(cur.data.content, 'base64').toString('utf8');
+    if (!txt.includes(searchText)) return { text: `Could not find that exact text in ${path}.` };
+
+    const newTxt = txt.replace(searchText, replaceText);
+    
+    const body = {
+      message: `ChatLot: Replace "${searchText.slice(0, 20)}..." in ${path}`,
+      content: Buffer.from(newTxt, 'utf8').toString('base64'),
+      sha: cur.data.sha
+    };
+    
+    const put = await gh(token, `/repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}`, { method: 'PUT', body: JSON.stringify(body) });
+    if (!put.ok) return { text: `Failed to save changes (${put.status}): ${put.data.message}` };
+
+    return { text: `✅ Replaced text in ${repo}/${path}!\nCommit: ${put.data.commit.sha.slice(0, 7)}` };
   }
 
   // 5. Define a word

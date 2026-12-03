@@ -607,6 +607,7 @@ function showProjectsList(){
 function cleanIncoming(result){return result.filter(function(f){return f.path&&!f.path.split('/').some(function(p){return p==='.git'||p==='node_modules'})}).sort(function(a,b){return a.path.localeCompare(b.path)})}
 
 async function processIncoming(result,defaultName,presetName){
+  if(result.length===1&&/\.zip$/i.test(result[0].path||'')&&result[0].blob&&window.JSZip&&typeof loadZipBlob==='function'){try{const zr=await loadZipBlob(result[0].blob,defaultName);if(zr.result.length){defaultName=result[0].name.replace(/\.zip$/i,'');result=zr.result}}catch(ez){}}
   result=cleanIncoming(result);if(!result.length){showToast('No files found','error');return}
   const name=(presetName!=null)?presetName:await showPrompt('Name this project',defaultName||'My project',{message:'Give your project a name. If a project with this name exists, it will be updated.',icon:'+'});
   if(!name||!name.trim())return;

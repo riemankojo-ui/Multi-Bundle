@@ -231,6 +231,7 @@
 
   function openVercelManager2(p) {
     var proj = vProj(p); try { if (!localStorage.getItem('mb_vercel_proj_' + p.id)) { var vn = prompt('Vercel project name (as shown in your Vercel dashboard):', 'multibundle'); if (vn) { localStorage.setItem('mb_vercel_proj_' + p.id, vn.trim()); proj = vn.trim(); } } } catch (e) {}
+    document.querySelectorAll('.vx-ov').forEach(function (x) { x.remove(); });
     var team = '';
     try { team = localStorage.getItem('mb_vercel_team') || ''; } catch (e) {}
 
@@ -239,6 +240,7 @@
     ov.innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center"><div style="width:32px;height:32px;border:3px solid #2a2c34;border-top-color:var(--red);border-radius:50%;animation:mb-spin .8s linear infinite"></div></div>';
     document.body.appendChild(ov);
 
+    ov.className = 'vx-ov';
     vCall({ action: 'list', teamId: team, project: proj }).then(function(res) {
       var envs = res.envs || [];
       var html = 

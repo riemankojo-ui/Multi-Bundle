@@ -38,6 +38,14 @@ module.exports = async (req, res) => {
 
     const { token, teamId } = await getVercelToken(uid);
 
+    if (action === 'find') {
+      const fd = await vc(token, '/v9/projects?limit=100', teamId);
+      const want = project.toLowerCase();
+      const all = fd.projects || [];
+      const hit = all.find(x => x.link && String(x.link.repo || '').toLowerCase() === want) || all.find(x => String(x.name || '').toLowerCase() === want.replace(/[^a-z0-9]/g, ''));
+      return res.status(200).json({ ok: true, name: hit ? hit.name : '' });
+    }
+
     // 1. LIST EXISTING VARIABLES
     if (action === 'list') {
       const data = await vc(token, '/v9/projects/' + project + '/env', teamId);

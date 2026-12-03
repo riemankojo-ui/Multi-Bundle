@@ -63,11 +63,12 @@
     return d;
   }
 
-  function addMsg(who, text, images) {
+    function addMsg(who, text, images, fileData) {
     var row = el('div', 'clx-row');
     var m = el('div', 'clx-msg ' + who);
     m.textContent = text;
     row.appendChild(m);
+
     if (images && images.length) {
       var g = el('div', 'clx-gal');
       images.forEach(function (src) {
@@ -78,6 +79,88 @@
       });
       row.appendChild(g);
     }
+
+    // --- NEW: File Editor Card ---
+    if (fileData) {
+      var card = el('div');
+      card.style.cssText = "margin-top:10px; background:#1e1e1e; border:1px solid #333; border-radius:8px; overflow:hidden; display:flex; flex-direction:column; width:100%;";
+      
+      var editor = document.createElement("textarea");
+      editor.value = fileData.content;
+      editor.style.cssText = "width:100%; min-height:250px; background:#1e1e1e; color:#d4d4d4; font-family:monospace; font-size:13px; padding:12px; border:none; outline:none; resize:vertical; white-space:pre; overflow-wrap:normal; overflow-x:auto;";
+      card.appendChild(editor);
+
+      var actions = el('div');
+      actions.style.cssText = "display:flex; justify-content:flex-end; gap:10px; padding:10px; background:#252526; border-top:1px solid #333; flex-wrap:wrap;";
+
+      // Reset Button
+      var resetBtn = document.createElement("button");
+      resetBtn.innerHTML = "↩️ Reset";
+      resetBtn.style.cssText = "background:#4b5563; color:#fff; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:bold; margin-right:auto;";
+      resetBtn.onclick = function() {
+        if (confirm("Undo all your changes and restore the original file?")) editor.value = fileData.content;
+      };
+      actions.appendChild(resetBtn);
+
+      // Download Button
+      var dlBtn = document.createElement("button");
+      dlBtn.innerHTML = "⬇️ Download";
+      dlBtn.style.cssText = "background:#3b82f6; color:#fff; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:bold;";
+      dlBtn.onclick = function() {
+        var blob = new Blob([editor.value], {type: "text/plain"});
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = fileData.path.split("/").pop();
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+      actions.appendChild(dlBtn);
+
+      // Commit Button
+      var commitBtn = document.createElement("button");
+      commitBtn.innerHTML = "📤 Commit";
+      commitBtn.style.cssText = "background:#10b981; color:#fff; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:bold;";
+      commitBtn.onclick = async function() {
+        if (editor.value === fileData.content) return alert("You haven't made any changes to the file.");
+        if (!confirm("Are you sure you want to save these changes to GitHub?")) return;
+
+        commitBtn.innerHTML = "Committing...";
+        commitBtn.disabled = true;
+        
+        try {
+          var h = await authHeaders();
+          var res = await fetch('/api/publish', {
+            method: 'POST',
+            headers: h,
+            body: JSON.stringify({
+              repo: fileData.repo,
+              message: `Update ${fileData.path} via ChatLot`,
+              files: [{ path: fileData.path, content: editor.value }]
+            })
+          });
+          
+          var data = await res.json();
+          if (data.ok) {
+            commitBtn.innerHTML = "✅ Committed!";
+            commitBtn.style.background = "#059669";
+            editor.disabled = true;
+          } else {
+            throw new Error(data.error || "Failed to commit");
+          }
+        } catch (e) {
+          commitBtn.innerHTML = "❌ Failed";
+          commitBtn.style.background = "#ef4444";
+          commitBtn.disabled = false;
+          alert("Commit failed: " + e.message);
+        }
+      };
+      actions.appendChild(commitBtn);
+
+      card.appendChild(actions);
+      row.appendChild(card);
+    }
+
     msgs.appendChild(row);
     msgs.scrollTop = msgs.scrollHeight;
   }
@@ -124,7 +207,7 @@
         addMsg('system', '⚠️ ' + (x.data.error || ('HTTP ' + x.status)));
         return;
       }
-      addMsg('bot', x.data.text || '(no response)', x.data.image ? [x.data.image] : []);
+      addMsg('bot', x.data.text || '(no response)', x.data.image ? [x.data.image] : [], x.data.file);
       if (Array.isArray(x.data.repos)) {
         x.data.repos.forEach(function (r) {
           addMsg('system', (r.private ? '🔒 ' : '📦 ') + r.full_name + ' — ' + (r.language || 'n/a')); if (msgs.lastChild) msgs.lastChild.style.animationDelay = (100 + Math.min(x.data.repos.indexOf(r), 12) * 60) + 'ms';

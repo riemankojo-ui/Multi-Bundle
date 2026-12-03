@@ -165,8 +165,8 @@ async function handle(req, uid, message) {
     };
   }
 
-  // 4b. Read a single file from a repo
-  m = text.match(/(?:read|show|open|get|cat)\s+file\s+([\w.-]+\/[\w.-]+)\s+(.+)/i);
+  // 4b. Read / Edit a single file (Returns the file directly to the UI)
+  m = text.match(/(?:read|show|open|get|give\s+me|edit)\s+(?:the\s+)?file\s+([\w.-]+\/[\w.-]+)\s+(.+)/i);
   if (m) {
     const repo = m[1];
     const path = m[2].trim();
@@ -174,18 +174,19 @@ async function handle(req, uid, message) {
     const token = await getGithubToken(uid);
     if (!token) return { text: 'Connect GitHub first.' };
 
-    const r = await gh(token, `/repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}`);
-    if (!r.ok) return { text: `Couldn't read ${repo}/${path} (${r.status}).` };
-    if (Array.isArray(r.data)) {
-      return { text: `${path} is a folder with ${r.data.length} entries:\n` +
-        r.data.map(x => `• ${x.name}${x.type === 'dir' ? '/' : ''}`).join('\n') };
-    }
-    if (!r.data.content) {
-      return { text: `${path} is not a text file (${r.data.size} bytes, encoding=${r.data.encoding}).` };
-    }
-    const txt = Buffer.from(r.data.content, 'base64').toString('utf8');
+    const cur = await gh(token, `/repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}`);
+    if (!cur.ok) return { text: `Couldn't read ${repo}/${path} (${cur.status}).` };
+    if (Array.isArray(cur.data)) return { text: `That is a folder. Please specify a file.` };
+
+    const txt = Buffer.from(cur.data.content, 'base64').toString('utf8');
     return {
-      text: `📄 ${repo}/${path}\n\n${txt.slice(0, 4000)}` + (txt.length > 4000 ? '\n\n…(truncated)' : ''),
+      text: `Here is **${path}** from ${repo}. You can edit it below, then hit Commit or Download.`,
+      file: {
+        repo: repo,
+        path: path,
+        content: txt,
+        sha: cur.data.sha
+      }
     };
   }
 

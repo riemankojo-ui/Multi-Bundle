@@ -655,7 +655,7 @@ async function loadZipBlob(blob,fallbackName){
   const z=await JSZip.loadAsync(blob);
   let result=await Promise.all(Object.values(z.files).filter(function(x){return !x.dir}).map(async function(x){const b=await x.async('blob');return{path:x.name.replace(/^\/+/,''),name:base(x.name),size:b.size,type:b.type,blob:b,text:textExt.has(ext(x.name))?await b.text():null}}));
   const roots=Array.from(new Set(result.map(function(x){return x.path.split('/')[0]})));
-  if(roots.length===1&&result.every(function(x){return x.path.indexOf('/')!==-1})){result.forEach(function(x){x.path=x.path.slice(x.path.indexOf('/')+1)})}
+  result.forEach(function(x){x.path=x.path.replace(/\\/g,'/').replace(/^\.\//,'');x.name=x.path.split('/').pop()});
   return {result:result,name:fallbackName};
 }
 

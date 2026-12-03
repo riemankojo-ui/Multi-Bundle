@@ -181,11 +181,21 @@
     var h = { 'Content-Type': 'application/json' };
     var u = null;
     try { u = firebase.auth().currentUser; } catch (e) {}
-    if (u) return u.getIdToken().then(function (t) { h.Authorization = 'Bearer ' + t; return h; });
+    if (u) {
+      // If we have a user, get the fresh token
+      return u.getIdToken(true).then(function (t) { 
+        h.Authorization = 'Bearer ' + t; 
+        return h; 
+      });
+    }
     var k = '', s = '';
     try { k = localStorage.getItem('mb_api_key') || ''; s = localStorage.getItem('mb_api_secret') || ''; } catch (e) {}
-    if (k && s) { h['x-api-key'] = k; h['x-api-secret'] = s; return Promise.resolve(h); }
-    return Promise.reject(new Error('Sign in to Multi Bundle first.'));
+    if (k && s) { 
+      h['x-api-key'] = k; 
+      h['x-api-secret'] = s; 
+      return Promise.resolve(h); 
+    }
+    return Promise.reject(new Error('Please go to the Home tab and sign in to Multi Bundle first.'));
   }
 
   function send(text) {

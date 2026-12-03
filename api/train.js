@@ -16,31 +16,65 @@ module.exports = async (req, res) => {
 
   const lines = text.split('\n');
   let learnedCount = 0;
-  let currentUser = "";
+  
+  let currentQuestion = "";
+  let currentAnswers = [];
+  let currentBuffer = "";
+
   const col = admin.firestore().collection(`users/${uid}/chatlot`);
 
-  for (let line of lines) {
-    line = line.trim();
-    if (!line) continue;
+  // Helper to save the current question and all its gathered answers
+  const saveBlock = async () => {
+    if (currentQuestion && currentAnswers.length > 0) {
+      if (currentBuffer) {
+        currentAnswers.push(currentBuffer.trim());
+        currentBuffer = "";
+      }
+      // Filter out empty answers
+      currentAnswers = currentAnswers.filter(a => a.length > 0);
 
-    if (line.startsWith("User:") || line.startsWith("Q:")) {
-      currentUser = line.replace(/^(User:|Q:)\s*/i, "").trim();
-    } else if ((line.startsWith("ChatLot:") || line.startsWith("A:")) && currentUser) {
-      const botReply = line.replace(/^(ChatLot:|A:)\s*/i, "").trim();
-      
-      if (currentUser && botReply) {
-        // Save to Firestore
-        await col.doc('learned_' + encodeURIComponent(currentUser.toLowerCase())).set({
-          key: 'learned_' + currentUser.toLowerCase(),
-          q: currentUser,
-          a: botReply,
+      if (currentAnswers.length > 0) {
+        await col.doc('learned_' + encodeURIComponent(currentQuestion.toLowerCase())).set({
+          key: 'learned_' + currentQuestion.toLowerCase(),
+          q: currentQuestion,
+          answers: currentAnswers, // Array of strings
           updatedAt: Date.now()
         }, { merge: true });
         learnedCount++;
-        currentUser = ""; 
+      }
+    }
+    currentQuestion = "";
+    currentAnswers = [];
+    currentBuffer = "";
+  };
+
+  for (let line of lines) {
+    let trimmed = line.trim();
+    
+    // If it's a new question, save the previous block first
+    if (/^(User:|Q:)/i.test(trimmed)) {
+      await saveBlock();
+      currentQuestion = trimmed.replace(/^(User:|Q:)\s*/i, "").trim();
+    } 
+    // If it's a new answer, push the buffer to answers and start a new one
+    else if (/^(ChatLot:|A:)/i.test(trimmed)) {
+      if (currentBuffer) currentAnswers.push(currentBuffer.trim());
+      currentBuffer = trimmed.replace(/^(ChatLot:|A:)\s*/i, "").trim();
+    } 
+    // If it's a normal line (not User or ChatLot), it belongs to the previous answer (Long answer)
+    else if (trimmed && currentQuestion) {
+      if (!currentBuffer && currentAnswers.length > 0) {
+        currentBuffer = trimmed;
+      } else if (currentBuffer) {
+        currentBuffer += "\n" + trimmed;
+      } else {
+        currentBuffer = trimmed;
       }
     }
   }
+  
+  // Save the final block
+  await saveBlock();
 
   res.status(200).json({ ok: true, learned: learnedCount });
 };

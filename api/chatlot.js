@@ -59,18 +59,25 @@ async function handle(req, uid, message) {
   if (!/^(my\s+)?repos?(itories)?$/i.test(text) && !/^(define|search)\s/i.test(text) && !/[\w.-]+\/[\w.-]+/.test(text) && !/replace\s/i.test(text)) {
     try {
       const snap = await admin.firestore().collection(`users/${uid}/chatlot`).get();
-      let best = 0, ans = null;
+      let best = 0, bestAnswers = null;
       
       snap.forEach(doc => {
         const d = doc.data();
-        // Only check entries that have a 'q' (question) and 'a' (answer)
-        if (d.q && d.a) {
+        // Now checking for d.answers (array) or d.a (single string fallback)
+        if (d.q && (d.answers || d.a)) {
           const s = kScore(text, d.q);
-          if (s > best) { best = s; ans = d.a; }
+          if (s > best) { 
+            best = s; 
+            bestAnswers = d.answers || [d.a]; 
+          }
         }
       });
       
-      if (best >= 0.6 && ans) return { text: ans };
+      if (best >= 0.6 && bestAnswers && bestAnswers.length > 0) {
+        // Pick a random answer from the list
+        const randomAnswer = bestAnswers[Math.floor(Math.random() * bestAnswers.length)];
+        return { text: randomAnswer };
+      }
     } catch (e) {}
   }
 

@@ -208,7 +208,7 @@
     if (connectBtn) {
       connectBtn.onclick = function() { 
         connectBtn.textContent = '...';
-        fetch('/api/vercel-auth')
+        fetch('/api/vercel-callback?mode=auth')
           .then(function(r) { return r.json(); })
           .then(function(data) { window.location.href = data.url; })
           .catch(function() { toast('Connection failed', 'error'); connectBtn.textContent = 'Connect'; });

@@ -3,6 +3,11 @@ const crypto = require('crypto');
 
 module.exports = async (req, res) => {
   try {
+    if (req.query.mode === 'auth') {
+      const st = crypto.randomBytes(16).toString('hex');
+      res.setHeader('Set-Cookie', `v_state=${st}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
+      return res.status(200).json({ url: 'https://vercel.com/integrations/multi-bundle/new?state=' + st });
+    }
     const { code, state } = req.query;
     
     // 1. Verify CSRF state

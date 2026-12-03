@@ -515,7 +515,7 @@ async function runScan(){
       if(__q.length&&!S.scan){setNote('Checking GitHub\u2026')}
     }catch(eq){}
     var r=await __pr;
-    S.scan=r.scan;S.rows=r.rows;try{var __sk=JSON.parse(localStorage.getItem('mb_pb_skip_'+pid())||'[]');r.rows.forEach(function(x){if(__sk.indexOf(x.path)>-1)x.on=false})}catch(e){}renderRows();void 0;</parameter>
+    S.scan=r.scan;S.rows=r.rows;try{var __sk=JSON.parse(localStorage.getItem('mb_pb_skip_'+pid())||'[]');r.rows.forEach(function(x){if(__sk.indexOf(x.path)>-1)x.on=false})}catch(e){}renderRows();void 0;
     if(!r.rows.length){setNote('Everything here is already.','ok')}
     else{
       var warn=r.rows.filter(function(x){return x.conflict}).length;

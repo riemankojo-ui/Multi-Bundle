@@ -170,10 +170,10 @@
     var openRow = '<div class="vx-row"><div class="vx-k"><b>Environment variables</b><small>Manage secrets for your Vercel project</small></div><button id="vxOpen" class="vx-btn">Open</button></div>';
     if (pr) {
       return '<section class="card vx-card" id="vxCard" style="padding:22px 18px">' + head +
-        '<div id="vxProf" style="display:flex;align-items:center;gap:14px;margin:14px 0 18px;cursor:pointer">' + vAvatar(pr, 56) +
-        '<div style="min-width:0;flex:1"><b style="font-size:16px;display:block;overflow-wrap:anywhere">' + h(pr.name || pr.username) + '</b><small style="color:#8f919b;font-size:13px">@' + h(pr.username) + ' - Connected with token</small></div></div>' +
+        '<div id="vxProf" style="display:flex;align-items:center;gap:10px;margin:12px 0 14px;padding:0 14px;cursor:pointer">' + vAvatar(pr, 40) +
+        '<div style="min-width:0;flex:1"><b style="font-size:13px;display:block;overflow-wrap:anywhere">' + h(pr.name || pr.username) + '</b><small style="color:#8f919b;font-size:11px">@' + h(pr.username) + ' - Connected with token</small></div></div>' +
         openRow +
-        '<div style="font-size:12px;line-height:1.5;color:#8f919b;margin-top:12px">Tap your profile to change or clear the token.</div>' +
+        '<div style="font-size:11px;line-height:1.5;color:#8f919b;margin-top:12px;padding:0 14px 4px">Tap your profile to change or clear the token.</div>' +
         '</section>';
     }
     var top = has ? openRow : '<div class="vx-row"><div class="vx-k"><b>Connect to Vercel</b><small>Authorize Multi Bundle to manage your env vars</small></div><button id="vxConnect" class="vx-btn on">Connect</button></div>';
@@ -250,7 +250,7 @@
           '<button id="vxAddNew" style="background:#ededed;color:#0a0a0a;border:0;border-radius:8px;padding:10px 14px;font-weight:800;font-size:13px;cursor:pointer">+ Add</button>' +
           '<button id="vxClose" style="background:transparent;border:0;color:#8f919b;font-weight:700;font-size:14px;cursor:pointer;padding:10px 0 10px 10px">Close</button>' +
         '</div>' +
-        '<div id="vxList" style="flex:1;overflow-y:auto;margin:16px;border:1px solid #303139;border-radius:4px;background:#0b0c0f"></div>';
+        '<div style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch"><div id="vxList" style="margin:16px 16px 40px;border:1px solid #303139;border-radius:4px;background:#0b0c0f"></div></div>';
 
       ov.innerHTML = html;
       $('vxClose').onclick = function() { ov.remove(); };
@@ -301,6 +301,60 @@
           };
         });
       }
+      var openId = '';
+      function renderList(filter) {
+        var listEl = $('vxList');
+        var filtered = envs.filter(function(e) { return e.key.toLowerCase().indexOf(filter.toLowerCase()) > -1; });
+        if (!filtered.length) { listEl.innerHTML = '<div style="padding:30px;text-align:center;color:#8f919b;font-size:14px">No variables found.</div>'; return; }
+        var pen = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
+        var xic = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>';
+        listEl.innerHTML = filtered.map(function(e, i) {
+          var border = i === 0 ? '0' : '1px solid #303139';
+          var isOpen = openId === e.id;
+          var val = e.type === 'sensitive' ? '' : String(e.value || '');
+          var long = val.length > 120;
+          var row;
+          if (!isOpen) {
+            row = '<div style="display:flex;align-items:center;gap:12px;padding:14px 16px">' +
+              '<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;color:#fff;overflow-wrap:anywhere">' + h(e.key) + '</div>' +
+              '<div style="font-size:12px;color:#8f919b;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (e.type === 'sensitive' ? 'Hidden value' : h(val)) + '</div></div>' +
+              '<button data-k="' + h(e.id) + '" style="flex:none;background:transparent;border:0;padding:6px;cursor:pointer;color:#5b8def">' + pen + '</button></div>';
+          } else {
+            row = '<div style="padding:12px 16px 16px;background:#101116">' +
+              '<div style="display:flex;align-items:center;margin-bottom:8px"><div style="flex:1;min-width:0;font-size:11px;font-weight:800;letter-spacing:.5px;color:#8f919b;overflow-wrap:anywhere">' + h(e.key) + '</div>' +
+              '<button data-k="' + h(e.id) + '" style="flex:none;background:transparent;border:0;padding:4px;cursor:pointer;color:#8f919b">' + xic + '</button></div>' +
+              '<textarea id="vxVal" rows="3" placeholder="' + (e.type === 'sensitive' ? 'Hidden. Type a new value' : 'Value') + '" style="width:100%;box-sizing:border-box;background:#1c1d22;border:1px solid #303139;color:#fff;border-radius:8px;padding:10px;font-size:13px;font-family:inherit;outline:none;resize:none;' + (long ? 'height:72px;' : '') + '">' + h(val) + '</textarea>' +
+              '<div style="display:flex;align-items:center;margin-top:10px">' + (long ? '<button id="vxMore" style="background:transparent;border:0;color:#5b8def;font-weight:700;font-size:12px;padding:6px 0;cursor:pointer">View more</button>' : '') +
+              '<button id="vxSaveVal" style="margin-left:auto;background:#ededed;color:#0a0a0a;border:0;border-radius:8px;padding:9px 18px;font-weight:800;font-size:13px;cursor:pointer">Save</button></div></div>';
+          }
+          return '<div style="border-top:' + border + '">' + row + '</div>';
+        }).join('');
+
+        listEl.querySelectorAll('button[data-k]').forEach(function(btn) {
+          btn.onclick = function() { var id = btn.getAttribute('data-k'); openId = openId === id ? '' : id; renderList($('vxSearch').value); };
+        });
+        var sv = $('vxSaveVal');
+        if (sv) {
+          var cur = envs.filter(function(e) { return e.id === openId; })[0];
+          sv.onclick = function() {
+            var v = $('vxVal').value;
+            if (!v) { toast('Type a value first', 'error'); return; }
+            sv.innerHTML = '<span style="display:inline-block;width:14px;height:14px;border:2px solid #999;border-top-color:#000;border-radius:50%;animation:mb-spin .8s linear infinite"></span>';
+            vCall({ action: 'edit', teamId: team, project: proj, key: cur.key, value: v, sensitive: true, envId: cur.id }).then(function() {
+              toast('Updated ' + cur.key, 'success');
+              ov.remove();
+              openVercelManager(p);
+            }).catch(function(er) { toast(er.message, 'error'); sv.textContent = 'Save'; });
+          };
+        }
+        var mo = $('vxMore');
+        if (mo) mo.onclick = function() {
+          var ta = $('vxVal');
+          if (mo.textContent === 'View more') { ta.style.height = ta.scrollHeight + 'px'; mo.textContent = 'View less'; }
+          else { ta.style.height = '72px'; mo.textContent = 'View more'; }
+        };
+      }
+
       renderList('');
       $('vxSearch').oninput = function() { renderList(this.value); };
 

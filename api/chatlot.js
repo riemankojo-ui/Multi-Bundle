@@ -1,7 +1,6 @@
 const admin = require('firebase-admin');
 const { requireAuth } = require('./_auth');
 
-// --- Memory Helpers ---
 async function remember(uid, key, value) {
   try {
     const k = String(key).slice(0, 200);
@@ -18,7 +17,6 @@ async function recall(uid, key) {
   } catch (e) { return null; }
 }
 
-// --- The Gemini Brain ---
 async function askGemini(message, userName) {
   if (!process.env.GEMINI_API_KEY) {
     return "My AI brain isn't connected yet. Please add GEMINI_API_KEY to Vercel.";
@@ -44,28 +42,22 @@ User Message: ${message}`;
   }
 }
 
-// --- The Main Handler ---
 async function handle(req, uid, message) {
   const text = String(message || '').trim();
   if (!text) return { text: 'Say something!' };
 
-  // 1. Check if they are telling us their name (so Gemini remembers it)
   const nameMatch = text.match(/(?:my name is|call me)\s+([a-zA-Z]+)/i);
   if (nameMatch) {
     await remember(uid, 'name', nameMatch[1]);
     return { text: `Nice to meet you, ${nameMatch[1]}. I'll remember that.` };
   }
 
-  // 2. Get their name from memory
   const userName = await recall(uid, 'name');
-
-  // 3. Send EVERYTHING else to Gemini
   const aiReply = await askGemini(text, userName);
   
   return { text: aiReply };
 }
 
-// --- Serverless Function Export ---
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-api-key, x-api-secret');

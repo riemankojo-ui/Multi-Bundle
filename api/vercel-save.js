@@ -13,6 +13,27 @@ module.exports = async (req, res) => {
 
   try {
     const b = req.body || {};
+    const ref = admin.firestore().doc('users/' + uid + '/private/vercel');
+    if (b.action === 'clear') {
+      await ref.delete();
+      return res.status(200).json({ ok: true });
+    }
+    if (b.action === 'token') {
+      const tk = String(b.access || '').trim();
+      if (!tk) return res.status(400).json({ error: 'No token' });
+      const vr = await fetch('https://api.vercel.com/v2/user', { 
+  headers: { 
+    Authorization: 'Bearer ' + tk,
+    'User-Agent': 'MultiBundle-App'
+  } 
+});
+      const vj = await vr.json().catch(() => ({}));
+      if (!vr.ok || !vj.user) return res.status(400).json({ error: 'Vercel did not accept this token' });
+      const u = vj.user;
+      const profile = { name: u.name || u.username || '', username: u.username || '', avatar: u.username ? 'https://vercel.com/api/www/avatar/?u=' + encodeURIComponent(u.username) + '&s=96' : '' };
+      await ref.set({ accessToken: tk, refreshToken: null, teamId: null, mode: 'token', profile: profile, connectedAt: Date.now() });
+      return res.status(200).json({ ok: true, profile: profile });
+    }
     if (!b.access) return res.status(400).json({ error: 'No token' });
     await admin.firestore().doc('users/' + uid + '/private/vercel').set({
       accessToken: b.access,

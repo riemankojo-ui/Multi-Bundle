@@ -96,6 +96,61 @@
     } catch(e) { console.error(e); }
   }
 
+  function vProf() { try { var o = JSON.parse(localStorage.getItem('mb_vercel_prof') || 'null'); var cu = firebase.auth().currentUser; if (o && cu && o.uid === cu.uid) return o; } catch (e) {} return null; }
+
+  function vAvatar(o, size) {
+    var ini = h((o.name || o.username || '?').charAt(0).toUpperCase());
+    return '<div style="width:' + size + 'px;height:' + size + 'px;border-radius:50%;background:#2a2c34;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;position:relative"><span>' + ini + '</span>' + (o.avatar ? '<img src="' + h(o.avatar) + '" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" onerror="this.remove()">' : '') + '</div>';
+  }
+
+  function vSave(body) {
+    var cu = null; try { cu = firebase.auth().currentUser; } catch (e) {}
+    if (!cu) return Promise.reject(new Error('Sign in to Multi Bundle first'));
+    return cu.getIdToken().then(function (t) {
+      return fetch('/api/vercel-save', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(body) });
+    }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ('Error ' + r.status)); return j; }); });
+  }
+
+  function openVercelToken(p) {
+    var spin = '<span style="display:inline-block;width:16px;height:16px;border:2px solid #999;border-top-color:#000;border-radius:50%;animation:mb-spin .8s linear infinite"></span>';
+    var ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:10003;background:#15161a;display:flex;flex-direction:column;font-family:system-ui,sans-serif;color:#fff;padding:calc(env(safe-area-inset-top, 0px) + 10px) 0 calc(env(safe-area-inset-bottom, 0px) + 10px);';
+    ov.innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center"><div style="width:32px;height:32px;border:3px solid #2a2c34;border-top-color:var(--red);border-radius:50%;animation:mb-spin .8s linear infinite"></div></div>';
+    document.body.appendChild(ov);
+
+    function close() { ov.remove(); try { if (window.openProjectDetail) window.openProjectDetail(p.id); } catch (e) {} }
+
+    function draw() {
+      var pr = vProf();
+      var body = '<div style="display:flex;align-items:center;padding:0 16px 12px;border-bottom:2px solid #2a2c34"><b style="flex:1;font-size:16px">Connect with token</b><button id="vtBack" style="background:transparent;border:0;color:#8f919b;font-weight:700;font-size:14px;padding:10px 0 10px 10px;cursor:pointer">Back</button></div><div style="flex:1;overflow-y:auto;padding:20px 16px">';
+      if (pr) body += '<div style="display:flex;align-items:center;gap:14px;margin-bottom:20px">' + vAvatar(pr, 64) + '<div><b style="font-size:17px">' + h(pr.name || pr.username) + '</b><div style="color:#8f919b;font-size:13px;margin-top:2px">@' + h(pr.username) + ' - Connected</div></div></div>';
+      body += '<div style="color:#8f919b;font-size:13px;line-height:1.6;margin-bottom:12px">In Vercel open Account Settings, then Tokens, then Create Token. Pick your account as the scope and no expiration, then paste the token here.</div>' +
+        '<input id="vtInput" type="password" autocomplete="off" placeholder="Paste your Vercel token" style="width:100%;box-sizing:border-box;background:#1c1d22;border:1px solid #303139;color:#fff;border-radius:8px;padding:14px;font-size:14px;font-family:inherit;outline:none">' +
+        '<button id="vtSave" style="width:100%;margin-top:14px;background:#ededed;color:#0a0a0a;border:0;border-radius:8px;padding:14px;font-weight:800;font-size:14px;cursor:pointer">Save</button>';
+      if (pr) body += '<button id="vtClear" style="width:100%;margin-top:12px;background:transparent;color:#ff6b75;border:1px solid #3a2226;border-radius:8px;padding:14px;font-weight:700;font-size:14px;cursor:pointer">Clear token</button>';
+      body += '</div>';
+      ov.innerHTML = body;
+      $('vtBack').onclick = close;
+      $('vtSave').onclick = function () {
+        var tk = $('vtInput').value.trim();
+        if (!tk) { toast('Paste your token first', 'error'); return; }
+        var btn = this; btn.innerHTML = spin;
+        vSave({ action: 'token', access: tk }).then(function (r) {
+          var o = r.profile || {}; o.uid = firebase.auth().currentUser.uid;
+          try { localStorage.setItem('mb_vercel_prof', JSON.stringify(o)); localStorage.setItem(VT, 'connected'); localStorage.removeItem('mb_vercel_team'); } catch (e) {}
+          toast('Vercel connected', 'success'); draw();
+        }).catch(function (e) { toast(e.message, 'error'); btn.textContent = 'Save'; });
+      };
+      if ($('vtClear')) $('vtClear').onclick = function () {
+        vSave({ action: 'clear' }).then(function () {
+          try { localStorage.removeItem('mb_vercel_prof'); localStorage.removeItem(VT); } catch (e) {}
+          toast('Token cleared', 'success'); draw();
+        }).catch(function (e) { toast(e.message, 'error'); });
+      };
+    }
+    setTimeout(draw, 450);
+  }
+
   function vProj(p) {
     try { var s = localStorage.getItem('mb_vercel_proj_' + p.id); if (s) return s; } catch (e) {}
     return p.githubRepo ? p.githubRepo.split('/')[1] : (p.name || '');
@@ -110,6 +165,25 @@
   }
   
   function vercelCard(p) {
+    var pr = vProf(), has = !!vTok();
+    var head = '<div class="vx-head"><label class="eyebrow">VERCEL</label></div>';
+    var openRow = '<div class="vx-row"><div class="vx-k"><b>Environment variables</b><small>Manage secrets for your Vercel project</small></div><button id="vxOpen" class="vx-btn">Open</button></div>';
+    if (pr) {
+      return '<section class="card vx-card" id="vxCard" style="padding:22px 18px">' + head +
+        '<div id="vxProf" style="display:flex;align-items:center;gap:14px;margin:14px 0 18px;cursor:pointer">' + vAvatar(pr, 56) +
+        '<div style="min-width:0;flex:1"><b style="font-size:16px;display:block;overflow-wrap:anywhere">' + h(pr.name || pr.username) + '</b><small style="color:#8f919b;font-size:13px">@' + h(pr.username) + ' - Connected with token</small></div></div>' +
+        openRow +
+        '<div style="font-size:12px;line-height:1.5;color:#8f919b;margin-top:12px">Tap your profile to change or clear the token.</div>' +
+        '</section>';
+    }
+    var top = has ? openRow : '<div class="vx-row"><div class="vx-k"><b>Connect to Vercel</b><small>Authorize Multi Bundle to manage your env vars</small></div><button id="vxConnect" class="vx-btn on">Connect</button></div>';
+    var note = '<div style="font-size:12px;line-height:1.5;color:#8f919b;margin:14px 0">Variables you added yourself in Vercel cannot show here unless they were created in Multi Bundle. Connect with a token to see all of them.</div>';
+    return '<section class="card vx-card" id="vxCard" style="padding:22px 18px">' + head + top + note +
+      '<div class="vx-row"><div class="vx-k"><b>Connect with token</b><small>Use a Vercel token to see all your variables</small></div><button id="vxToken" class="vx-btn on">Connect</button></div>' +
+      '</section>';
+  }
+
+  function vercelCardOld(p) {
     var has = !!vTok();
     if (!has) {
       return '<section class="card vx-card" id="vxCard">' +
@@ -124,6 +198,12 @@
   }
   
   function bindVercel(p) {
+    var pf = $('vxProf'); if (pf) pf.onclick = function () { openVercelToken(p); };
+    var tb = $('vxToken'); if (tb) tb.onclick = function () { openVercelToken(p); };
+    bindVercelOld(p);
+  }
+
+  function bindVercelOld(p) {
     var connectBtn = $('vxConnect');
     if (connectBtn) {
       connectBtn.onclick = function() { 

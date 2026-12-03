@@ -142,20 +142,19 @@
 
   function uploadFile(file) {
     if (!file) return;
-    addMsg('system', 'Reading file: ' + file.name + '...');
+    addMsg('system', 'Reading file: ' + file.name + '... Please wait.');
     file.text().then(function (txt) {
       return authHeaders().then(function (h) {
-        return fetch('/api/chatlot-memory', {
+        return fetch('/api/train', {
           method: 'POST',
           headers: h,
-          body: JSON.stringify({
-            key: 'file_' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_'),
-            value: txt.slice(0, 50000)
-          })
+          body: JSON.stringify({ text: txt })
         });
       }).then(function (r) {
-        if (!r.ok) throw new Error('Memory save failed');
-        addMsg('bot', 'I memorized "' + file.name + '" (' + txt.length + ' chars).');
+        return r.json().then(function(data) {
+           if (!r.ok) throw new Error(data.error || 'Training failed');
+           addMsg('bot', '✅ Success! I learned ' + data.learned + ' new conversations from "' + file.name + '".');
+        });
       });
     }).catch(function (e) {
       addMsg('system', '⚠️ ' + (e && e.message ? e.message : e));

@@ -447,7 +447,7 @@ async function doZip() {
   var list = chosenFiles(), z = new JSZip();
   list.forEach(function (f) { z.file(f.path, f.blob || f.text || ''); });
   dlBlob(await z.generateAsync({ type: 'blob', compression: 'DEFLATE' }), projSafe() + '.zip');
-  toast('ZIP ready: ' + list.length + ' file' + (list.length === 1 ? '' : 's'), 'success');
+  toast('ZIP ready: ' + list.length + ' file' + (list.length === 1 ? '' : 's'));
 }
 function doCopyList() {
   var list = chosenFiles();
@@ -557,7 +557,7 @@ function doCreateTxt() {
   a.download = pn + (one ? '-' + one : '') + '.txt';
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
-  toast('TXT created with ' + pick.length + ' file' + (pick.length === 1 ? '' : 's'), 'success');
+  toast('TXT created with ' + pick.length + ' file' + (pick.length === 1 ? '' : 's'));
 }
   var bk = null, c = null, view = 'main';
   function close() { var mm = document.getElementById('fmMore'); if (mm) mm.remove(); mArr(false); if (bk) { bk.remove(); bk = null; c = null; } sel = {}; view = 'main'; selMode = false; openF = {}; fmDir = ''; }
@@ -741,7 +741,15 @@ c.style.cssText = 'width:100%;height:100dvh;display:flex;flex-direction:column;b
   var I_ZIP = svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M10 3v1.5M12 6v1.5M10 9v1.5"/><rect x="9.5" y="13" width="3" height="4" rx="1"/>');
   var I_TXT = '<span style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:20px;height:15px;border:1.5px solid ' + soft + ';border-radius:3px;font-size:8px;font-weight:800;letter-spacing:.4px;line-height:1;color:' + soft + '">TXT</span>';
   async function dlFolder() {
-    if (!window.showDirectoryPicker) { toast('This browser cannot save a folder. Use the ZIP button instead.', 'error'); return; }
+    if (!window.showDirectoryPicker) {
+      if (!window.JSZip) { toast('This browser cannot save a folder', 'error'); return; }
+      syncCurrent();
+      var nm0 = projSafe(), z0 = new JSZip(), fo0 = z0.folder(nm0);
+      files.forEach(function (f) { fo0.file(f.path, f.blob || f.text || ''); });
+      dlBlob(await z0.generateAsync({ type: 'blob', compression: 'DEFLATE' }), nm0 + '.zip');
+      toast('This browser cannot create folders, so your folder came inside ' + nm0 + '.zip');
+      return;
+    }
     syncCurrent();
     var root;
     try { root = await window.showDirectoryPicker({ mode: 'readwrite' }); } catch (e) { return; }
@@ -753,15 +761,15 @@ c.style.cssText = 'width:100%;height:100dvh;display:flex;flex-direction:column;b
         var fh = await dh.getFileHandle(parts[parts.length - 1], { create: true });
         var w = await fh.createWritable(); await w.write(f.blob || f.text || ''); await w.close(); n++;
       }
-      toast('Saved ' + n + ' file' + (n === 1 ? '' : 's') + ' in folder ' + nm, 'success');
-    } catch (e) { toast('Could not save the folder', 'error'); }
+      toast('Saved ' + n + ' file' + (n === 1 ? '' : 's') + ' in folder ' + nm);
+    } catch (e) { toast('Could not save the folder: ' + ((e && e.message) || e), 'error'); }
   }
   function dlCur() {
     syncCurrent();
     var p = curPath(), f = files.find(function (x) { return x.path === p; });
     if (!f) { toast('Open a file first', 'error'); return; }
     dlBlob(f.blob || new Blob([f.text || ''], { type: 'text/plain' }), base(p));
-    toast('Downloaded ' + base(p), 'success');
+    toast('Downloaded ' + base(p));
   }
   function openLP() {
     var old = document.getElementById('fmLP'); if (old) old.remove();
@@ -781,6 +789,7 @@ c.style.cssText = 'width:100%;height:100dvh;display:flex;flex-direction:column;b
       row.onclick = function () { if (rfired) return; shut(); try { var rv = it[2](); if (rv && rv.catch) rv.catch(function () {}); } catch (e) { toast('Failed', 'error'); } };
       if (i === 0) {
         row.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+        row.style.userSelect = 'none'; row.style.webkitUserSelect = 'none'; row.style.webkitTouchCallout = 'none'; row.style.touchAction = 'none';
         row.addEventListener('pointerdown', function () { rfired = false; clearTimeout(rlp); rlp = setTimeout(function () { rfired = true; row.style.background = '#34363d'; try { if (navigator.vibrate) navigator.vibrate(15); } catch (_) {} }, 500); });
         row.addEventListener('pointerup', function () { clearTimeout(rlp); if (rfired) { shut(); dlFolder(); } });
         ['pointercancel', 'pointerleave'].forEach(function (n) { row.addEventListener(n, function () { clearTimeout(rlp); rfired = false; }); });

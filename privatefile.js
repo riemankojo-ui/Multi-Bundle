@@ -16,8 +16,8 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   /* ---------- private list (per project) ---------- */
-  function getList() { try { return JSON.parse(localStorage.getItem('mb_private_' + pid()) || '[]'); } catch (e) { return []; } }
-  function setList(a) { try { localStorage.setItem('mb_private_' + pid(), JSON.stringify(a)); } catch (e) {} }
+  function getList() { try { var a = JSON.parse(localStorage.getItem('mb_private_' + pid()) || '[]'); if (!a.length) { var b = JSON.parse(localStorage.getItem('mb_private_bk_' + pid()) || '[]'); if (b.length) { localStorage.setItem('mb_private_' + pid(), JSON.stringify(b)); a = b; } } return a; } catch (e) { return []; } }
+  function setList(a) { try { localStorage.setItem('mb_private_' + pid(), JSON.stringify(a)); localStorage.setItem('mb_private_bk_' + pid(), JSON.stringify(a)); } catch (e) {} }
   function isPrivate(p) { return getList().indexOf(p) > -1; }
   function skipGet() { try { return JSON.parse(localStorage.getItem('mb_pb_skip_' + pid()) || '[]'); } catch (e) { return []; } }
   function skipSet(a) { try { localStorage.setItem('mb_pb_skip_' + pid(), JSON.stringify(a)); } catch (e) {} }

@@ -1172,6 +1172,20 @@ fileSelect.addEventListener('change',async function(e){
   loadFile(e.target.value);
 });
 $('editorSaveBtn').onclick=saveFile;
+(function(){
+  try{ta.setAttribute('autocomplete','off')}catch(_){}
+  try{if(!localStorage.getItem('mb_active_project'))ta.value=''}catch(_){}
+  function flush(){
+    try{
+      if(typeof currentProjectId==='undefined'||!currentProjectId||!currentPath)return;
+      if(ta.value===originalText)return;
+      localStorage.setItem('mb_draft_'+currentProjectId+'_'+currentPath,ta.value);
+    }catch(e){}
+  }
+  window.addEventListener('pagehide',flush);
+  window.addEventListener('beforeunload',flush);
+  document.addEventListener('visibilitychange',function(){if(document.hidden)flush()});
+})();
 $('editorNewBtn').onclick=async function(){const choice=window.__mbForceCreate?(window.__mbForceCreate=false,'create'):(window.__addChoice?await window.__addChoice():'create');if(choice==='folder'){window.__newFolderApp();return}if(choice==='import'){window.__importFromPhone();return}if(choice!=='create')return;
   const name=await window.__inlineFileName();
   if(!name||!name.trim())return;

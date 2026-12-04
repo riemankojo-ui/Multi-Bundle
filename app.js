@@ -1614,6 +1614,7 @@ async function restoreLastProjectInner() {
 render();
 renderProjectCards();
 try { var __n0 = JSON.parse(localStorage.getItem('mb_nav') || 'null'); if (__n0 && __n0.tab && ['home','projects','bundle','editor','backups','github','updates'].indexOf(__n0.tab) > -1) showTab(__n0.tab); } catch (e) {}
+(function(){var n=0;var iv=setInterval(async function(){n++;try{if(currentProjectId||!localStorage.getItem('mb_active_project')||n>20){clearInterval(iv);return}await restoreLastProjectInner();if(currentProjectId){clearInterval(iv);render();renderProjectCards();if(typeof window.__restoreEditor==='function')window.__restoreEditor()}}catch(e){}},700)})();
 restoreLastProject().then(() => {
   render(); renderProjectCards();
   if (typeof window.__restoreEditor === 'function') window.__restoreEditor();

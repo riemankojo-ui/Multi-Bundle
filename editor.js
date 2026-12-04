@@ -1025,6 +1025,37 @@ status.textContent=currentPath+' •';
   }
   if(typeof render==='function')render();
 }
+window.__inlineFileName=function(){return new Promise(function(res){
+  var sel=fileSelect,done=false;
+  var inp=document.createElement('input');
+  inp.type='text';inp.placeholder='File name, e.g. pages/about.html';inp.setAttribute('autocomplete','off');inp.setAttribute('autocapitalize','off');inp.spellcheck=false;
+  inp.className=sel.className.replace('ed-skel','');
+  inp.style.cssText='appearance:none;-webkit-appearance:none;background-image:none;color:inherit;font:inherit;padding:0 10px;opacity:0;transform:translateX(40%);transition:transform .22s ease,opacity .22s ease;';
+  sel.style.transition='transform .22s ease,opacity .22s ease';
+  sel.style.transform='translateX(-110%)';sel.style.opacity='0';
+  setTimeout(function(){
+    if(done)return;
+    sel.style.display='none';
+    sel.insertAdjacentElement('afterend',inp);
+    void inp.offsetWidth;
+    inp.style.opacity='1';inp.style.transform='none';
+    inp.focus();
+  },200);
+  function end(commit){
+    if(done)return;done=true;
+    document.removeEventListener('pointerdown',away,true);
+    var v=inp.value;
+    inp.style.opacity='0';inp.style.transform='translateX(40%)';
+    setTimeout(function(){
+      inp.remove();sel.style.display='';sel.style.transform='translateX(-110%)';void sel.offsetWidth;sel.style.transform='none';sel.style.opacity='1';
+      setTimeout(function(){sel.style.transition='';sel.style.transform='';sel.style.opacity=''},260);
+    },160);
+    res(commit?v:null);
+  }
+  function away(e){if(e.target!==inp)end(true)}
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();end(true)}else if(e.key==='Escape'){end(false)}});
+  setTimeout(function(){document.addEventListener('pointerdown',away,true)},350);
+})};
 fileSelect.addEventListener('change',async function(e){
   dirty=(ta.value!==originalText);
   if(dirty){
@@ -1035,7 +1066,7 @@ fileSelect.addEventListener('change',async function(e){
 });
 $('editorSaveBtn').onclick=saveFile;
 $('editorNewBtn').onclick=async function(){const choice=window.__addChoice?await window.__addChoice():'create';if(choice==='folder'){window.__newFolderApp();return}if(choice==='import'){window.__importFromPhone();return}if(choice!=='create')return;
-  const name=await promptFn('New file','',{message:'Enter a file path, e.g. pages/about.html'});
+  const name=await window.__inlineFileName();
   if(!name||!name.trim())return;
   const p=name.trim();
   if(files.find(function(f){return f.path===p})){toast('File already exists','error');return}

@@ -50,6 +50,13 @@
     '#clxClose{display:none!important}',
     '.clx-title{display:none!important}',
     '@keyframes clxIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}',
+    '.clx-tw{align-self:flex-start;width:min(86%,340px);background:#1b1c21;border:1px solid #2c2d34;border-radius:14px;overflow:hidden}',
+    '.clx-tt{margin:9px 12px 4px;font-size:12px;font-weight:700;letter-spacing:.3px;display:inline-block;background:linear-gradient(90deg,#6b6d78 25%,#fff 50%,#6b6d78 75%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:clxShim 1.4s linear infinite}',
+    '.clx-tf{padding:0 12px 6px;font-size:11px;color:#7d808c;font-family:monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.clx-tc{height:92px;overflow:hidden;position:relative;border-top:1px solid #25262d;-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent)}',
+    '.clx-tc div{padding:6px 12px;font-family:monospace;font-size:11px;line-height:16px;color:#8d90a0;white-space:pre;animation:clxScr 6s linear infinite}',
+    '@keyframes clxShim{from{background-position:120% 0}to{background-position:-120% 0}}',
+    '@keyframes clxScr{from{transform:translateY(0)}to{transform:translateY(-50%)}}',
     '.clx-row{animation:clxIn .28s ease-out both}',
     '#clxMsgs.clx-still .clx-row{animation:none}',
     '@media (prefers-reduced-motion:reduce){.clx-row{animation:none}}'
@@ -165,7 +172,29 @@
     msgs.scrollTop = msgs.scrollHeight;
   }
 
-  function showThinking() {
+  function showThinking(text) {
+    var cmd = String(text || '').trim();
+    if (!/^(read repo|read file|list commits|find|explain file|my repos|list repos|show my repos)\b/i.test(cmd)) { return showThinkingOld(); }
+    var parts = cmd.split(/\s+/);
+    var tgt = parts.slice(1).join(' ').replace(/^(repo|file|commits)\s+/i, '');
+    var lines = ['function load(repo) {', '  const files = tree(repo);', '  for (const f of files) {', '    if (f.name.match(term)) {', '      return read(f.path);', '    }', '  }', '}', 'export default async () => {', '  await fetch(url, opts);', '  return parse(data);', '};', 'const rows = list.map(x => x.id);', 'if (!found) next();'];
+    var code = lines.join('\n');
+    var row = el('div', 'clx-row');
+    row.id = 'clxThinking';
+    row.innerHTML = '<div class="clx-tw"><div class="clx-tt">Thinking</div><div class="clx-tf"></div><div class="clx-tc"><div></div></div></div>';
+    row.querySelector('.clx-tf').textContent = tgt;
+    var full = code + "\n// found it\nconst name = 'app.js';\nconst total = 42;";
+    var esc = function (s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+    var hl = esc(full).replace(/(\/\/[^\n]*)|('[^']*')|\b(function|const|for|of|if|return|export|default|async|await)\b|\b([a-zA-Z_]+)(?=\()|\b(repo|files|f|term|url|opts|data|list|x|rows|found|name|total)\b|\b(\d+)\b/g, function (m, c, s, k, fn, v) {
+      var col = c ? '#6a9955' : s ? '#ce9178' : k ? '#c586c0' : fn ? '#dcdcaa' : v ? '#9cdcfe' : '#b5cea8';
+      return '<span style="color:' + col + '">' + m + '</span>';
+    });
+    row.querySelector('.clx-tc div').innerHTML = hl + '\n' + hl + '\n';
+    msgs.appendChild(row);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function showThinkingOld() {
     var row = el('div', 'clx-row');
     row.id = 'clxThinking';
     row.innerHTML = '<div class="clx-dots"><i></i><i></i><i></i></div>';
@@ -204,7 +233,7 @@
     input.value = '';
     sending = true;
     sendBtn.disabled = true;
-    showThinking();
+    showThinking(text);
     authHeaders().then(function (h) {
       return fetch('/api/chatlot', { method: 'POST', headers: h, body: JSON.stringify({ message: text }) });
     }).then(function (r) {

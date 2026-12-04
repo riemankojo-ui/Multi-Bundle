@@ -1132,7 +1132,7 @@ ov.appendChild(old);ov.appendChild(inp);row.appendChild(ov);
     inp.style.opacity='0';inp.style.transform='translateX(40%)';
     setTimeout(function(){
       old.textContent=curText();
-      var __land=!!(commit&&v&&v.trim());
+      var __land=true;
       old.style.transition='none';old.style.transformOrigin='left center';old.style.transform=__land?'scale(1.7)':'translateX(-110%)';old.style.opacity=__land?'0':'1';void old.offsetWidth;
       old.style.transition=__land?'transform .26s cubic-bezier(.2,.8,.25,1),opacity .16s ease':'transform .14s ease,opacity .14s ease';old.style.transform='none';old.style.opacity='1';
       if(arr)arr.style.opacity='1';

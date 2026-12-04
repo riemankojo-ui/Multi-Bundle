@@ -185,7 +185,7 @@ window.__importFromPhone=function(){
     if(!added)return;
     files.sort(function(a,b){return a.path.localeCompare(b.path)});
     var __op=(list.find(function(f){return textExt.has(ext(f.name))})||{}).name;
-    refreshFileList();if(__op&&typeof window.__edOpenFile==='function')window.__edOpenFile(__op);if(typeof render==='function')render();
+    refreshFileList();if(__op&&typeof window.__edOpenFile==='function'){if(typeof window.__mbSwapName==='function')window.__mbSwapName(function(){window.__edOpenFile(__op)},__op);else window.__edOpenFile(__op)}if(typeof render==='function')render();
     if(typeof window.saveCurrentProject==='function')await window.saveCurrentProject();
     try{var all=await dbGetAll();var p=all.find(function(x){return x.id===currentProjectId});var lg=detectProjectLogo(files);if(p&&lg&&lg!==p.logo){p.logo=lg;await dbSetAll(all);if(typeof renderProjectCards==='function')renderProjectCards()}}catch(e0){}
     if(typeof window.logHistory==='function')window.logHistory({type:'new',path:list[0].name,note:'Imported '+added+' file'+(added===1?'':'s')+' from phone'});

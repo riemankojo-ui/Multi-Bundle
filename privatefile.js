@@ -2,7 +2,9 @@
    Long-press the editor Save button -> small popup (top right, under Save) with a
    "Private" switch and a "Delete" row.
    A private file is muted and unticked in the Publish list, and will not be
-   published until you turn Private off again. The card's Delete row deletes the file. */
+   published until you turn Private off again. The card's Delete row deletes the file.
+   Also: tapping anywhere while the new-file name box is open cancels it (keyboard closes, tap does not reach the code).
+   Also: window.__mbSwapName(open, newName) plays the name-swap animation when a file is imported. */
 (function () {
   var sv = document.getElementById('editorSaveBtn');
   if (!sv || window.__mbPrivate) return;
@@ -196,4 +198,57 @@
       toast('Deleted', 'success');
     } catch (err) { toast('Could not delete: ' + String(err && err.message || err), 'error'); }
   }
+
+  /* ---------- import swap: old file name slides left, imported name pulls in from the right ---------- */
+  window.__mbSwapName = function (open, newName) {
+    var sel = document.getElementById('editorFileSelect'), row = sel && sel.parentNode;
+    var oldName = (sel && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : '';
+    if (!sel || !row || !newName || newName === oldName) { open(); return; }
+    var cs = getComputedStyle(sel), arr = document.getElementById('mbSelArr');
+    var ov = document.createElement('div');
+    ov.style.cssText = 'position:absolute;z-index:2;overflow:hidden;pointer-events:none;box-sizing:border-box;border-radius:' + cs.borderRadius + ';left:' + sel.offsetLeft + 'px;top:' + sel.offsetTop + 'px;width:' + sel.offsetWidth + 'px;height:' + sel.offsetHeight + 'px;font-size:' + cs.fontSize + ';font-weight:' + cs.fontWeight + ';font-family:' + cs.fontFamily + ';color:' + cs.color;
+    function mk(t, css) {
+      var d = document.createElement('div'); d.textContent = t;
+      d.style.cssText = 'position:absolute;left:13px;right:34px;top:0;bottom:0;line-height:' + sel.offsetHeight + 'px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform .22s ease,opacity .22s ease;' + css;
+      return d;
+    }
+    var oldEl = mk(oldName, ''), neuEl = mk(newName, 'transform:translateX(100%);opacity:0');
+    ov.appendChild(oldEl); ov.appendChild(neuEl); row.appendChild(ov);
+    sel.style.color = 'transparent';
+    if (arr) { arr.style.transition = 'opacity .22s ease'; arr.style.opacity = '0'; }
+    try { open(); } finally {
+      void neuEl.offsetWidth;
+      requestAnimationFrame(function () {
+        oldEl.style.transform = 'translateX(-110%)'; oldEl.style.opacity = '0';
+        neuEl.style.transform = 'none'; neuEl.style.opacity = '1';
+      });
+      setTimeout(function () { ov.remove(); sel.style.color = ''; if (arr) { arr.style.opacity = '1'; setTimeout(function () { arr.style.transition = ''; arr.style.opacity = ''; }, 250); } }, 320);
+    }
+  };
+
+  /* ---------- create-file name box: any outside tap resets it, closes the keyboard, and never lands in the code ---------- */
+  var swallowUntil = 0;
+  function inCode(t) { return !!(t && t.closest && t.closest('.editor-body,.editor-pane,.editor-code,#editorTextarea,#editorHighlight,#editorGutter')); }
+  function cancelNewName(e) {
+    var inp = document.getElementById('mbNewFilePath');
+    if (!inp || e.target === inp || (inp.contains && inp.contains(e.target))) return;
+    try { inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } catch (x) {}
+    try { inp.blur(); } catch (x) {}
+    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (x) {}
+    if (inCode(e.target)) {
+      swallowUntil = Date.now() + 600;
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+    }
+  }
+  ['pointerdown', 'touchstart', 'mousedown'].forEach(function (n) { document.addEventListener(n, cancelNewName, { capture: true, passive: false }); });
+  ['click', 'focusin'].forEach(function (n) {
+    document.addEventListener(n, function (e) {
+      if (Date.now() < swallowUntil && inCode(e.target)) {
+        if (e.cancelable) e.preventDefault();
+        e.stopPropagation(); e.stopImmediatePropagation();
+        if (n === 'focusin') { try { e.target.blur(); } catch (x) {} }
+      }
+    }, true);
+  });
 })();

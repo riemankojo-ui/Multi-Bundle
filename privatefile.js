@@ -3,7 +3,7 @@
    "Private" switch and a "Delete" row.
    A private file is muted and unticked in the Publish list, and will not be
    published until you turn Private off again. The card's Delete row deletes the file.
-   Also: tapping anywhere while the new-file name box is open cancels it (keyboard closes, tap does not reach the code).
+   Also: tapping anywhere while the new-file name box is open creates the file if a name is typed, otherwise resets it (keyboard closes, tap does not reach the code).
    Also: window.__mbSwapName(open, newName) plays the name-swap animation when a file is imported. */
 (function () {
   var sv = document.getElementById('editorSaveBtn');
@@ -226,13 +226,14 @@
     }
   };
 
-  /* ---------- create-file name box: any outside tap resets it, closes the keyboard, and never lands in the code ---------- */
+  /* ---------- create-file name box: an outside tap creates the file if a name is typed (else resets), closes the keyboard, and never lands in the code ---------- */
   var swallowUntil = 0;
   function inCode(t) { return !!(t && t.closest && t.closest('.editor-body,.editor-pane,.editor-code,#editorTextarea,#editorHighlight,#editorGutter')); }
   function cancelNewName(e) {
     var inp = document.getElementById('mbNewFilePath');
     if (!inp || e.target === inp || (inp.contains && inp.contains(e.target))) return;
-    try { inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } catch (x) {}
+    /* name typed -> create the file; empty -> reset to the old file name */
+    try { inp.dispatchEvent(new KeyboardEvent('keydown', { key: (inp.value || '').trim() ? 'Enter' : 'Escape', bubbles: true, cancelable: true })); } catch (x) {}
     try { inp.blur(); } catch (x) {}
     try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (x) {}
     if (inCode(e.target)) {

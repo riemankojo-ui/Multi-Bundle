@@ -199,7 +199,7 @@
     } catch (err) { toast('Could not delete: ' + String(err && err.message || err), 'error'); }
   }
 
-  /* ---------- import swap: old file name slides left, imported name drops in from the top into place ---------- */
+  /* ---------- import swap: old file name slides left, imported name lands in place (starts big, shrinks) ---------- */
   window.__mbSwapName = function (open, newName) {
     var sel = document.getElementById('editorFileSelect'), row = sel && sel.parentNode;
     var oldName = (sel && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : '';
@@ -212,7 +212,7 @@
       d.style.cssText = 'position:absolute;left:13px;right:34px;top:0;bottom:0;line-height:' + sel.offsetHeight + 'px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform .22s ease,opacity .22s ease;' + css;
       return d;
     }
-    var oldEl = mk(oldName, ''), neuEl = mk(newName, 'transform:translateY(-100%);opacity:0;transition:transform .26s cubic-bezier(.2,.8,.25,1),opacity .2s ease');
+    var oldEl = mk(oldName, ''), neuEl = mk(newName, 'transform-origin:left center;transform:scale(1.7);opacity:0;transition:transform .26s cubic-bezier(.2,.8,.25,1),opacity .16s ease');
     ov.appendChild(oldEl); ov.appendChild(neuEl); row.appendChild(ov);
     sel.style.color = 'transparent';
     if (arr) { arr.style.transition = 'opacity .22s ease'; arr.style.opacity = '0'; }

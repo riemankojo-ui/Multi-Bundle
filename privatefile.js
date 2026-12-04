@@ -199,30 +199,28 @@
     } catch (err) { toast('Could not delete: ' + String(err && err.message || err), 'error'); }
   }
 
-  /* ---------- import swap: old file name slides left, imported name lands in place (starts big, shrinks) ---------- */
+  /* ---------- import swap: old file name slides left, imported name lands in place (starts big, shrinks, no handoff) ---------- */
   window.__mbSwapName = function (open, newName) {
     var sel = document.getElementById('editorFileSelect'), row = sel && sel.parentNode;
     var oldName = (sel && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : '';
     if (!sel || !row || !newName || newName === oldName) { open(); return; }
     var cs = getComputedStyle(sel), arr = document.getElementById('mbSelArr');
+    var fs = parseFloat(cs.fontSize) || 13, h = sel.offsetHeight;
     var ov = document.createElement('div');
-    ov.style.cssText = 'position:absolute;z-index:2;overflow:hidden;pointer-events:none;box-sizing:border-box;border-radius:' + cs.borderRadius + ';left:' + sel.offsetLeft + 'px;top:' + sel.offsetTop + 'px;width:' + sel.offsetWidth + 'px;height:' + sel.offsetHeight + 'px;font-size:' + cs.fontSize + ';font-weight:' + cs.fontWeight + ';font-family:' + cs.fontFamily + ';color:' + cs.color;
-    function mk(t, css) {
-      var d = document.createElement('div'); d.textContent = t;
-      d.style.cssText = 'position:absolute;left:13px;right:34px;top:0;bottom:0;line-height:' + sel.offsetHeight + 'px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform .22s ease,opacity .22s ease;' + css;
-      return d;
-    }
-    var oldEl = mk(oldName, ''), neuEl = mk(newName, 'transform-origin:left center;transform:scale(1.7);opacity:0;transition:transform .26s cubic-bezier(.2,.8,.25,1),opacity .16s ease');
-    ov.appendChild(oldEl); ov.appendChild(neuEl); row.appendChild(ov);
+    ov.style.cssText = 'position:absolute;z-index:2;overflow:hidden;pointer-events:none;box-sizing:border-box;border-radius:' + cs.borderRadius + ';left:' + sel.offsetLeft + 'px;top:' + sel.offsetTop + 'px;width:' + sel.offsetWidth + 'px;height:' + h + 'px;font-size:' + cs.fontSize + ';font-weight:' + cs.fontWeight + ';font-family:' + cs.fontFamily + ';color:' + cs.color;
+    var oldEl = document.createElement('div'); oldEl.textContent = oldName;
+    oldEl.style.cssText = 'position:absolute;left:13px;right:34px;top:0;bottom:0;line-height:' + h + 'px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform .22s ease,opacity .22s ease';
+    ov.appendChild(oldEl); row.appendChild(ov);
     sel.style.color = 'transparent';
     if (arr) { arr.style.transition = 'opacity .22s ease'; arr.style.opacity = '0'; }
     try { open(); } finally {
-      void neuEl.offsetWidth;
-      requestAnimationFrame(function () {
-        oldEl.style.transform = 'translateX(-110%)'; oldEl.style.opacity = '0';
-        neuEl.style.transform = 'none'; neuEl.style.opacity = '1';
-      });
-      setTimeout(function () { ov.remove(); sel.style.color = ''; if (arr) { arr.style.opacity = '1'; setTimeout(function () { arr.style.transition = ''; arr.style.opacity = ''; }, 250); } }, 320);
+      requestAnimationFrame(function () { oldEl.style.transform = 'translateX(-110%)'; oldEl.style.opacity = '0'; });
+      /* the real select text lands big and shrinks, so nothing swaps at the end */
+      sel.style.transition = 'none'; sel.style.height = h + 'px'; sel.style.fontSize = (fs * 1.7) + 'px'; void sel.offsetWidth;
+      sel.style.transition = 'font-size .26s cubic-bezier(.2,.8,.25,1),color .16s ease';
+      sel.style.fontSize = fs + 'px'; sel.style.color = '';
+      if (arr) arr.style.opacity = '1';
+      setTimeout(function () { ov.remove(); sel.style.transition = ''; sel.style.height = ''; sel.style.fontSize = ''; sel.style.color = ''; if (arr) { arr.style.transition = ''; arr.style.opacity = ''; } }, 300);
     }
   };
 

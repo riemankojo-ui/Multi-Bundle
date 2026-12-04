@@ -733,5 +733,74 @@ c.style.cssText = 'width:100%;height:100dvh;display:flex;flex-direction:column;b
   b.id = 'editorFilesBtn'; b.className = 'editor-btn'; b.title = 'Files'; b.setAttribute('aria-label', 'Files');
   b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>';
   b.onclick = openCard;
+(function () {
+  var soft = '#e8e8e3', t = null, sx = 0, sy = 0, swallow = false, fired = false;
+  b.style.userSelect = 'none'; b.style.webkitUserSelect = 'none'; b.style.webkitTouchCallout = 'none';
+  function svg(d) { return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="' + soft + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; }
+  var I_DL = svg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>');
+  var I_ZIP = svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M10 3v1.5M12 6v1.5M10 9v1.5"/><rect x="9.5" y="13" width="3" height="4" rx="1"/>');
+  var I_TXT = '<span style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:20px;height:15px;border:1.5px solid ' + soft + ';border-radius:3px;font-size:8px;font-weight:800;letter-spacing:.4px;line-height:1;color:' + soft + '">TXT</span>';
+  async function dlFolder() {
+    if (!window.showDirectoryPicker) { toast('This browser cannot save a folder. Use the ZIP button instead.', 'error'); return; }
+    syncCurrent();
+    var root;
+    try { root = await window.showDirectoryPicker({ mode: 'readwrite' }); } catch (e) { return; }
+    try {
+      var nm = projSafe(), top = await root.getDirectoryHandle(nm, { create: true }), n = 0;
+      for (var i = 0; i < files.length; i++) {
+        var f = files[i], parts = f.path.split('/'), dh = top;
+        for (var j = 0; j < parts.length - 1; j++) dh = await dh.getDirectoryHandle(parts[j], { create: true });
+        var fh = await dh.getFileHandle(parts[parts.length - 1], { create: true });
+        var w = await fh.createWritable(); await w.write(f.blob || f.text || ''); await w.close(); n++;
+      }
+      toast('Saved ' + n + ' file' + (n === 1 ? '' : 's') + ' in folder ' + nm, 'success');
+    } catch (e) { toast('Could not save the folder', 'error'); }
+  }
+  function dlCur() {
+    syncCurrent();
+    var p = curPath(), f = files.find(function (x) { return x.path === p; });
+    if (!f) { toast('Open a file first', 'error'); return; }
+    dlBlob(f.blob || new Blob([f.text || ''], { type: 'text/plain' }), base(p));
+    toast('Downloaded ' + base(p), 'success');
+  }
+  function openLP() {
+    var old = document.getElementById('fmLP'); if (old) old.remove();
+    var bd = document.createElement('div'); bd.id = 'fmLP';
+    bd.style.cssText = 'position:fixed;inset:0;z-index:10010;background:transparent;pointer-events:none';
+    var cd = document.createElement('div');
+    var r = b.getBoundingClientRect();
+    cd.style.cssText = 'position:absolute;min-width:150px;background:#202226;border:1px solid #34363d;border-radius:2px;box-shadow:0 8px 24px rgba(0,0,0,.55);overflow:hidden;opacity:0;transform:translateY(-4px);transition:opacity .12s ease,transform .12s ease;left:' + Math.max(8, Math.min(r.left, window.innerWidth - 168)) + 'px;top:' + (r.bottom + 6) + 'px';
+    function shut() { bd.remove(); }
+    [['Download', I_DL, dlCur], ['ZIP', I_ZIP, doZip], ['TXT', I_TXT, doCreateTxt]].forEach(function (it, i, arr) {
+      var row = document.createElement('button'); row.type = 'button';
+      row.style.cssText = 'display:flex;align-items:center;gap:14px;width:100%;margin:0;padding:13px 16px;background:transparent;border:0;' + (i < arr.length - 1 ? 'border-bottom:1px solid #2e3036;' : '') + 'border-radius:0;color:' + soft + ';font:600 14px system-ui,sans-serif;text-align:left;cursor:pointer;white-space:nowrap';
+      row.innerHTML = '<span style="width:22px;display:flex;justify-content:center">' + it[1] + '</span><span>' + it[0] + '</span>';
+      row.onpointerdown = function () { row.style.background = '#2a2c32'; };
+      row.onpointerup = row.onpointerleave = row.onpointercancel = function () { row.style.background = 'transparent'; };
+      var rlp = null, rfired = false;
+      row.onclick = function () { if (rfired) return; shut(); try { var rv = it[2](); if (rv && rv.catch) rv.catch(function () {}); } catch (e) { toast('Failed', 'error'); } };
+      if (i === 0) {
+        row.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+        row.addEventListener('pointerdown', function () { rfired = false; clearTimeout(rlp); rlp = setTimeout(function () { rfired = true; row.style.background = '#34363d'; try { if (navigator.vibrate) navigator.vibrate(15); } catch (_) {} }, 500); });
+        row.addEventListener('pointerup', function () { clearTimeout(rlp); if (rfired) { shut(); dlFolder(); } });
+        ['pointercancel', 'pointerleave'].forEach(function (n) { row.addEventListener(n, function () { clearTimeout(rlp); rfired = false; }); });
+      }
+      cd.appendChild(row);
+    });
+    bd.appendChild(cd); document.body.appendChild(bd);
+    bd.addEventListener('pointerdown', function (e) { if (e.target === bd) { e.preventDefault(); shut(); } });
+    requestAnimationFrame(function () { cd.style.opacity = '1'; cd.style.transform = 'none'; });
+    setTimeout(function () { bd.style.pointerEvents = 'auto'; }, 350);
+  }
+  function clr() { if (t) { clearTimeout(t); t = null; } }
+  b.addEventListener('click', function (e) { if (swallow) { swallow = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  b.addEventListener('pointerdown', function (e) {
+    clr(); swallow = false; sx = e.clientX; sy = e.clientY;
+    t = setTimeout(function () { t = null; swallow = true; try { if (navigator.vibrate) navigator.vibrate(15); } catch (_) {} openLP(); }, 500);
+  });
+  b.addEventListener('pointermove', function (e) { if (t && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 10) clr(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { b.addEventListener(n, clr); });
+  b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+})();
   newBtn.insertAdjacentElement('afterend', b);
 })();

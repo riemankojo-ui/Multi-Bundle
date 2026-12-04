@@ -1025,6 +1025,14 @@ status.textContent=currentPath+' •';
   }
   if(typeof render==='function')render();
 }
+(function(){var nb=$('editorNewBtn'),t=null,sx=0,sy=0;if(!nb)return;
+function clr(){if(t){clearTimeout(t);t=null}}
+nb.addEventListener('click',function(e){if(nb.__lpFire)return;if(nb.__swallow){nb.__swallow=false;e.stopImmediatePropagation();e.preventDefault()}},true);
+nb.addEventListener('pointerdown',function(e){clr();nb.__swallow=false;sx=e.clientX;sy=e.clientY;t=setTimeout(function(){t=null;try{if(navigator.vibrate)navigator.vibrate(15)}catch(_){}window.__mbForceCreate=true;nb.__lpFire=true;nb.click();nb.__lpFire=false;nb.__swallow=true},500)});
+nb.addEventListener('pointermove',function(e){if(t&&Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>10)clr()});
+['pointerup','pointercancel','pointerleave'].forEach(function(n){nb.addEventListener(n,clr)});
+nb.addEventListener('contextmenu',function(e){e.preventDefault()});
+})();
 window.__inlineFileName=function(){return new Promise(function(res){
   var sel=fileSelect,done=false,row=sel.parentNode,arr=document.getElementById('mbSelArr');
   var cs=getComputedStyle(sel);var setTimeout=function(f,t){return window.setTimeout(f,t===160?0:t)};
@@ -1037,7 +1045,8 @@ window.__inlineFileName=function(){return new Promise(function(res){
   var inp=document.createElement('input');
   inp.type='text';inp.placeholder='File name, e.g. pages/about.html';inp.setAttribute('autocomplete','off');inp.setAttribute('autocapitalize','off');inp.spellcheck=false;
   inp.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;margin:0;background:transparent;border:0;outline:0;box-shadow:none;appearance:none;-webkit-appearance:none;color:inherit;font:inherit;padding:0 12px 0 13px;opacity:0;transform:translateX(100%);transition:transform .22s ease,opacity .22s ease;';
-  ov.appendChild(old);ov.appendChild(inp);row.appendChild(ov);
+  inp.name='mb_new_file_path';inp.id='mbNewFilePath';inp.setAttribute('autocomplete','nope');inp.setAttribute('aria-autocomplete','none');inp.setAttribute('data-lpignore','true');inp.setAttribute('data-form-type','other');inp.setAttribute('enterkeyhint','done');
+ov.appendChild(old);ov.appendChild(inp);row.appendChild(ov);
   sel.style.color='transparent';
   if(arr){arr.style.transition='transform .2s ease,opacity .22s ease';arr.style.opacity='0'}
   void old.offsetWidth;
@@ -1095,7 +1104,7 @@ fileSelect.addEventListener('change',async function(e){
   loadFile(e.target.value);
 });
 $('editorSaveBtn').onclick=saveFile;
-$('editorNewBtn').onclick=async function(){const choice=window.__addChoice?await window.__addChoice():'create';if(choice==='folder'){window.__newFolderApp();return}if(choice==='import'){window.__importFromPhone();return}if(choice!=='create')return;
+$('editorNewBtn').onclick=async function(){const choice=window.__mbForceCreate?(window.__mbForceCreate=false,'create'):(window.__addChoice?await window.__addChoice():'create');if(choice==='folder'){window.__newFolderApp();return}if(choice==='import'){window.__importFromPhone();return}if(choice!=='create')return;
   const name=await window.__inlineFileName();
   if(!name||!name.trim())return;
   const p=name.trim();

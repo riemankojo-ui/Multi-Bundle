@@ -472,6 +472,26 @@ function highlightAll(code){
   return highlightLang(code,__LANGS.gen);
   return escHtml(code);
 }
+function __addColorSwatches(root){
+  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[],text='',n;
+  while((n=w.nextNode())){nodes.push({n:n,s:text.length});text+=n.nodeValue}
+  var re=/(?<![\w&#])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?!\w)|\b(?:rgba?|hsla?)\([^()\n]{5,60}\)/g;
+  var hits=[],m;
+  while((m=re.exec(text))&&hits.length<400){
+    if(window.CSS&&CSS.supports&&!CSS.supports('color',m[0]))continue;
+    hits.push({e:m.index+m[0].length,c:m[0]});
+  }
+  for(var k=hits.length-1;k>=0;k--){
+    var h=hits[k],lo=0,hi=nodes.length-1;
+    while(lo<hi){var mid=(lo+hi+1)>>1;if(nodes[mid].s<=h.e-1)lo=mid;else hi=mid-1}
+    var nd=nodes[lo],off=h.e-nd.s;
+    if(off<nd.n.nodeValue.length)nd.n.splitText(off);
+    var i=document.createElement('i');
+    i.className='tk-sw';
+    i.style.setProperty('--c',h.c);
+    nd.n.parentNode.insertBefore(i,nd.n.nextSibling);
+  }
+}
 var __lastHlText=null;
 function __plainMode(on){
   if(on){
@@ -499,6 +519,7 @@ function __refreshHighlightCore(){
   if(!hl)return;
   const v=ta.value;
   hl.innerHTML=(v.length>100000?escHtml(v):highlightAll(v))+(v.endsWith('\n')?' ':'');
+  if(v.length<=100000){try{__addColorSwatches(hl)}catch(e){}}
   hl.scrollTop=ta.scrollTop;hl.scrollLeft=ta.scrollLeft;
 }
 

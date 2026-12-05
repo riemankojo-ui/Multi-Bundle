@@ -409,7 +409,7 @@ if($('drawerBackdrop'))$('drawerBackdrop').onclick=closeDrawer;
 if($('drawerNewProject'))$('drawerNewProject').onclick=function(){closeDrawer();if($('folderInput'))$('folderInput').click()};
 if($('drawerImportZip'))$('drawerImportZip').onclick=function(){closeDrawer();if($('zipInput'))$('zipInput').click()};
 if($('drawerGithub'))$('drawerGithub').onclick=function(){closeDrawer();setTimeout(function(){showTab('github')},50)};
-if($('drawerClear'))$('drawerClear').onclick=function(){closeDrawer();if($('clearBtn'))$('clearBtn').click()};
+if($('drawerClear'))$('drawerClear').onclick=function(){closeDrawer();if(window.__clearProject)window.__clearProject()};
 
 var __projShown=6;
 async function renderProjectCards(){
@@ -1535,7 +1535,7 @@ if($('openPageBtn'))$('openPageBtn').onclick=function(){if($('pageSelect').value
 if($('pageSelect'))$('pageSelect').onchange=function(e){currentPagePath=e.target.value};
 if($('refreshBtn'))$('refreshBtn').onclick=function(){if(currentPagePath)openPage(currentPagePath)};
 if($('fullScreenBtn'))$('fullScreenBtn').onclick=function(){const f=$('frame');if(f.requestFullscreen)f.requestFullscreen();else if(f.webkitRequestFullscreen)f.webkitRequestFullscreen()};
-if($('clearBtn'))$('clearBtn').onclick=async function(){
+window.__clearProject=async function(){
   if(!files.length)return;
   const ok=await showConfirm('Clear the current project from memory? Saved projects stay under Projects tab.',{title:'Clear project',confirmText:'Clear',cancelText:'Cancel'});
   if(!ok)return;

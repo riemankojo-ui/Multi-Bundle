@@ -98,7 +98,7 @@
       '#mbFileSheet .mbfp-selbar .mbfp-ib:active{background:#2a2c34!important}' +
       '#mbFileSheet .mbfp-selbar .mbfp-ib.del{color:#a9abb5!important}' +
       '#mbFileSheet .mbfp-selbar .mbfp-cnt2{flex:1;text-align:center;font-size:14px;font-weight:800;color:#f5d76e}' +
-      '#mbFileSheet .mbfp-ck{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #4a4c56;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800}' +
+      '#mbFileSheet .mbfp-ck{flex:none;width:16px;height:16px;border-radius:50%;border:1.5px solid #4a4c56;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:800}' +
       '#mbFileSheet .mbfp-ck.on{background:transparent;border-color:#a9abb5;color:#e6e6e8}' +
       '#mbFileSheet .mbfp-selbar .mbfp-ib.del{order:1}' +
       '#mbFileSheet .mbfp-selbar .mbfp-ib.hd{order:2}' +

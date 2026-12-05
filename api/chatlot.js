@@ -160,7 +160,7 @@ async function guardApi(uid, b) {
     return { guard: Object.assign({}, v, { on: true }) };
   }
   if (b.op === 'off') {
-    if (v.locked) return { error: 'Locked for ' + v.lockSeconds + ' seconds. Try again later.', guard: v };
+    if (v.locked) { await attackStrike(uid, 'guard off while locked'); return { error: 'Locked for ' + v.lockSeconds + ' seconds. Try again later.', guard: v }; }
     await ref.set({ on: false, openedAt: 0, closedAt: 0, lockUntil: 0 }, { merge: true });
     return { guard: { on: false, open: false, locked: false, secondsLeft: 0, lockSeconds: 0 } };
   }

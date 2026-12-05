@@ -220,9 +220,10 @@
     '<button type="button" class="gd-row" data-g="file"><span class="gd-txt"><b>Block ChatLot in this file</b><small class="gd-fn">No file open</small></span><i class="gd-sw"></i></button>' +
     '<button type="button" class="gd-row" data-g="repo"><span class="gd-txt"><b>Block ChatLot in this repo</b><small class="gd-rn">No GitHub repo</small></span><i class="gd-sw"></i></button>' +
     '<button type="button" class="gd-row" data-g="guard"><span class="gd-txt"><b>Auto guard secret</b><small class="gd-gs">When on, ChatLot cannot read your repos. GitHub opens for 1 minute only when you tap Publish. If you do not send in that minute, GitHub stays locked for 3 more minutes.</small></span><i class="gd-sw"></i></button>' +
+    '<button type="button" class="gd-row" data-g="attack"><span class="gd-txt"><b>Auto block attack</b><small class="gd-as">When on, 5 bad attempts in 10 minutes lock GitHub and ChatLot access for 15 minutes. The next lock within a day is 1 hour, then 24 hours.</small></span><i class="gd-sw"></i></button>' +
     '</div><div class="gd-ft"><button type="button" class="gd-close">Close</button></div></div>';
   document.body.appendChild(gBack);
-  var gRepo = '', gFile = '', gBl = { repos: [], files: [] }, gGd = { on: false, locked: false, lockSeconds: 0 };
+  var gRepo = '', gFile = '', gBl = { repos: [], files: [] }, gGd = { on: false, locked: false, lockSeconds: 0 }, gAt = { on: false, locked: false, lockSeconds: 0 };
   function gCall(body) {
     var cu = null; try { cu = firebase.auth().currentUser; } catch (e) {}
     if (!cu) return Promise.reject(new Error('Sign in to Multi Bundle first'));
@@ -239,6 +240,8 @@
     rr.classList.toggle('off', !gRepo);
     fr.classList.toggle('off', !gRepo || !gFile);
     gBack.querySelector('[data-g="guard"]').classList.toggle('on', !!gGd.on);
+    gBack.querySelector('[data-g="attack"]').classList.toggle('on', !!gAt.on);
+    gBack.querySelector('.gd-as').textContent = gAt.locked ? ('Locked for ' + Math.ceil(gAt.lockSeconds / 60) + ' more minutes because of bad attempts.') : 'When on, 5 bad attempts in 10 minutes lock GitHub and ChatLot access for 15 minutes. The next lock within a day is 1 hour, then 24 hours.';
   }
   function gOpen() {
     closeCard();
@@ -252,10 +255,16 @@
     }).catch(function () {});
     gCall({ op: 'get' }).then(function (j) { gBl = j.blocks || gBl; gPaint(); }).catch(function (e) { toast(e.message, 'error'); });
     gCall({ action: 'guard', op: 'status' }).then(function (j) { gGd = j.guard || gGd; gPaint(); }).catch(function () {});
+    gCall({ action: 'attack', op: 'status' }).then(function (j) { gAt = j.attack || gAt; gPaint(); }).catch(function () {});
   }
   gBack.addEventListener('click', function (e) {
     if (e.target === gBack || e.target.closest('.gd-close')) { gBack.classList.remove('open'); return; }
     var b = e.target.closest('.gd-row'); if (!b) return;
+    if (b.getAttribute('data-g') === 'attack') {
+      var aon = !gAt.on;
+      gCall({ action: 'attack', op: aon ? 'on' : 'off' }).then(function (j) { gAt = j.attack || gAt; gPaint(); toast(aon ? 'Auto block attack on' : 'Auto block attack off', 'success'); }).catch(function (e4) { toast(e4.message, 'error'); });
+      return;
+    }
     if (b.getAttribute('data-g') === 'guard') {
       var gon = !gGd.on;
       gCall({ action: 'guard', op: gon ? 'on' : 'off' }).then(function (j) { gGd = j.guard || gGd; gPaint(); toast(gon ? 'Auto guard secret on' : 'Auto guard secret off', 'success'); }).catch(function (e3) { toast(e3.message, 'error'); });

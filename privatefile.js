@@ -25,6 +25,7 @@
     var l = getList().filter(function (x) { return x !== path; });
     if (on) l.push(path);
     setList(l);
+    try { if (window.__mbBlockSync) window.__mbBlockSync([path], on); } catch (e) {}
     var sk = skipGet().filter(function (x) { return x !== path; });
     if (on) sk.push(path);          /* keeps it unticked in the Publish list */
     skipSet(sk);

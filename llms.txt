@@ -1,0 +1,12 @@
+# Multi Bundle
+
+> Multi Bundle is a free web and Android app for previewing websites and editing code on a phone. You import a website folder or ZIP, preview it, edit the files, and export everything as a TXT bundle.
+
+## Pages
+
+- [Home](https://multibundle.vercel.app/): open the app, import a project, preview and edit
+- [About](https://multibundle.vercel.app/about.html): what Multi Bundle is and who it is for
+- [Services](https://multibundle.vercel.app/services.html): features and what you can do with it
+- [Android app](https://multibundle.vercel.app/store-android.html): download the Android app
+- [iOS app](https://multibundle.vercel.app/store-ios.html): iOS information
+- [Privacy](https://multibundle.vercel.app/privacy.html): privacy policy

@@ -257,7 +257,7 @@
       ov.innerHTML = html;
       $('vxClose').onclick = function() { ov.remove(); };
       
-      $('vxAddNew').onclick = function() {
+      $('vxAddNew').onclick = function() { vxAddSheet(); return;
         var k = prompt('Variable Name (e.g., API_KEY):');
         if (!k) return;
         var v = prompt('Variable Value:');
@@ -302,6 +302,70 @@
             }).catch(function(e) { toast(e.message, 'error'); });
           };
         });
+      }
+      function vxAddSheet() {
+        var saved = false;
+        var bk = document.createElement('div');
+        bk.style.cssText = 'position:fixed;inset:0;z-index:10004;background:rgba(0,0,0,.55);opacity:0;transition:opacity .2s ease';
+        var sh = document.createElement('div');
+        sh.style.cssText = 'position:absolute;left:0;right:0;bottom:0;height:88%;background:#15161a;border-top:1px solid #303139;border-radius:16px 16px 0 0;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .24s cubic-bezier(.2,.8,.25,1);color:#fff;font-family:system-ui,sans-serif';
+        var fld = 'width:100%;box-sizing:border-box;background:#1c1d22;border:1px solid #303139;color:#fff;border-radius:8px;padding:12px;font-size:14px;font-family:inherit;outline:none';
+        var lbl = 'font-size:11px;font-weight:800;letter-spacing:.5px;color:#8f919b;margin-bottom:6px';
+        var err = 'display:none;color:#ff6b75;font-size:12px;margin-top:6px';
+        var spin = '<span style="display:inline-block;width:16px;height:16px;border:2px solid #999;border-top-color:#000;border-radius:50%;animation:mb-spin .8s linear infinite"></span>';
+        var foot = 'padding:12px 16px calc(env(safe-area-inset-bottom, 0px) + 12px);border-top:1px solid #2a2c34';
+        var pri = 'width:100%;background:#ededed;color:#0a0a0a;border:0;border-radius:10px;padding:14px;font-weight:800;font-size:15px;cursor:pointer';
+        sh.innerHTML =
+          '<div style="display:flex;align-items:center;padding:16px 16px 12px"><div style="flex:1;font-weight:800;font-size:16px">Add variable</div><button class="vxAX" style="background:transparent;border:0;color:#8f919b;font-weight:700;font-size:14px;padding:6px 0 6px 10px;cursor:pointer">Close</button></div>' +
+          '<div style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 16px 16px">' +
+            '<div style="' + lbl + '">NAME</div>' +
+            '<input class="vxAK" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="API_KEY" style="' + fld + '">' +
+            '<div class="vxAKe" style="' + err + '"></div>' +
+            '<div style="' + lbl + ';margin-top:18px">VALUE</div>' +
+            '<textarea class="vxAV" rows="6" autocomplete="off" spellcheck="false" placeholder="Value" style="' + fld + ';resize:none"></textarea>' +
+            '<div class="vxAVe" style="' + err + '"></div>' +
+            '<div class="vxAVw" style="display:none;margin-top:8px;background:#2a2412;border:1px solid #6b5a1e;color:#f5c542;border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.5">Extra space at the start or end of the value. Tap Remove spaces, or tap Save again to keep it. <button class="vxAT" style="background:transparent;border:0;color:#fff;font-weight:800;font-size:12px;padding:0 0 0 4px;cursor:pointer;text-decoration:underline">Remove spaces</button></div>' +
+            '<div class="vxAE" style="' + err + ';margin-top:12px"></div>' +
+          '</div>' +
+          '<div style="' + foot + '"><button class="vxAS" style="' + pri + '">Save</button></div>';
+        bk.appendChild(sh);
+        document.body.appendChild(bk);
+        window.setTimeout(function() { bk.style.opacity = '1'; sh.style.transform = 'none'; }, 20);
+        function q(c) { return sh.querySelector('.' + c); }
+        function show(el, m) { el.textContent = m; el.style.display = m ? 'block' : 'none'; }
+        function close() { bk.style.opacity = '0'; sh.style.transform = 'translateY(100%)'; window.setTimeout(function() { bk.remove(); if (saved) { ov.remove(); openVercelManager(p); } }, 240); }
+        bk.onclick = function(e) { if (e.target === bk) close(); };
+        q('vxAX').onclick = close;
+        var kEl = q('vxAK'), vEl = q('vxAV'), wEl = q('vxAVw'), warned = false;
+        function spaced() { var bad = vEl.value !== vEl.value.trim(); wEl.style.display = bad ? 'block' : 'none'; if (!bad) warned = false; return bad; }
+        kEl.oninput = function() { show(q('vxAKe'), ''); show(q('vxAE'), ''); };
+        vEl.oninput = function() { show(q('vxAVe'), ''); show(q('vxAE'), ''); spaced(); };
+        q('vxAT').onclick = function() { vEl.value = vEl.value.trim(); spaced(); };
+        var sb = q('vxAS');
+        sb.onclick = function() {
+          var k = kEl.value.trim(), v = vEl.value, bad = false;
+          show(q('vxAE'), '');
+          if (!k) { show(q('vxAKe'), 'Type a name first'); bad = true; }
+          else if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(k)) { show(q('vxAKe'), 'Name can only use letters, numbers and _ (no spaces)'); bad = true; }
+          if (!v.trim()) { show(q('vxAVe'), 'Type a value first'); bad = true; }
+          if (bad) return;
+          if (spaced() && !warned) { warned = true; return; }
+          sb.disabled = true; sb.innerHTML = spin;
+          vCall({ action: 'add', teamId: team, project: proj, key: k, value: v, sensitive: true }).then(function() {
+            saved = true;
+            sh.innerHTML =
+              '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center"><div style="width:52px;height:52px;border-radius:50%;background:#16301f;color:#4ade80;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800">✓</div><div style="font-weight:800;font-size:17px;margin-top:16px;overflow-wrap:anywhere">' + h(k) + ' saved</div><div style="color:#8f919b;font-size:13px;margin-top:8px;max-width:280px">Redeploy so your site starts using it.</div><div class="vxRE" style="' + err + ';margin-top:12px"></div></div>' +
+              '<div style="' + foot + '"><button class="vxRD" style="' + pri + '">Redeploy</button><button class="vxLT" style="width:100%;background:transparent;border:0;color:#8f919b;font-weight:700;font-size:14px;padding:12px;margin-top:4px;cursor:pointer">Later</button></div>';
+            q('vxLT').onclick = close;
+            var rd = q('vxRD');
+            rd.onclick = function() {
+              rd.disabled = true; rd.innerHTML = spin; show(q('vxRE'), '');
+              vCall({ action: 'redeploy', teamId: team, project: proj }).then(function() {
+                toast('Redeploy started', 'success'); close();
+              }).catch(function(e) { rd.disabled = false; rd.textContent = 'Redeploy'; show(q('vxRE'), (e && e.message) || 'Redeploy failed. Try again.'); });
+            };
+          }).catch(function(e) { sb.disabled = false; sb.textContent = 'Save'; show(q('vxAE'), (e && e.message) || 'Could not save. Try again.'); });
+        };
       }
       var openId = '';
       function renderList(filter) {

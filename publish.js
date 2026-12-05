@@ -577,6 +577,7 @@ async function initLive(){
 async function runPublish(){
   if(S.busy||!S.scan)return;
   var n=S.rows.filter(function(r){return r.on}).length;if(!n)return;
+  if(window.__mbGuardUntil&&Date.now()>window.__mbGuardUntil){window.__mbGuardUntil=0;setNote('Time is up. GitHub is locked for 3 minutes. Close this and try again after that.','bad');return}
   S.busy=true;updateGo();
   var msg=($('pbMsg').value||'').trim()||'Update from Multi Bundle';var __pr0=document.getElementById('pbRing');if(__pr0)__pr0.style.display='none';
   if(window.mbBar)window.mbBar.start();
@@ -594,7 +595,7 @@ async function runPublish(){
       '<button class="pb-go" id="pbDone">Done</button></div>';
     var d=$('pbDone');if(d)d.onclick=closeSheet;
     initLive();
-    toast('Published to GitHub','success');if(window.mbBar&&window.mbBar.refresh)window.mbBar.refresh();
+    toast('Published to GitHub','success');if(window.__mbGuard&&window.__mbGuardUntil){window.__mbGuard('done').catch(function(){});window.__mbGuardUntil=0}if(window.mbBar&&window.mbBar.refresh)window.mbBar.refresh();
     if(window.mbBar)window.mbBar.done();
     /* reload only when Done is tapped */
     S.busy=false;
@@ -613,6 +614,7 @@ function logoBox(p){
 async function openSheet(opts){
   window.__pbOv=(opts&&opts.files)?{pid:opts.pid,files:opts.files}:null;
   if(!pid()||!curFiles().length){toast('Open a project first','error');return}
+  if(window.__mbGuard){try{var __g=await window.__mbGuard('open');window.__mbGuardUntil=(__g&&__g.on&&__g.open)?Date.now()+__g.secondsLeft*1000:0}catch(e){window.__mbGuardUntil=0;if(/locked/i.test((e&&e.message)||'')){toast(e.message,'error');return}}}
   closeSheet();
   var recs=await dbGetAll();var p=recs.find(function(x){return x.id===pid()})||{};
   var st=settingsRepo();

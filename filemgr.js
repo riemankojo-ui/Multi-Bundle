@@ -618,22 +618,34 @@ function doCreateTxt() {
       '';
     paintList();
   }
-  function paintDest() {
+  function paintDest() { return paintDestNew(); }
+function paintDestNew() {
     var fk = selFolders();
     var dests = allFolders().filter(function (d) { return !fk.some(function (k) { return (d + '/').indexOf(k) === 0; }); });
-    function btn(attr, label, col) {
-      return '<button ' + attr + ' style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:13px 12px;border:0;border-bottom:1px solid #1d1e24;background:transparent;color:' + col + ';font-family:inherit;font-size:13px;cursor:pointer;overflow-wrap:anywhere">' + label + '</button>';
+    dests.sort(function (a, b) { var x = a.replace(/\//g, '\u0001'), y = b.replace(/\//g, '\u0001'); return x < y ? -1 : x > y ? 1 : 0; });
+    function fic(col) { return ic(IC_DIR, col).replace('fill="none"', 'fill="' + col + '"'); }
+    function dirOf(p) { var i = p.lastIndexOf('/'); return i < 0 ? '' : p.slice(0, i); }
+    var rowCss = 'display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;text-align:left;border:0;border-bottom:1px solid #1d1e24;background:transparent;font-family:inherit;font-size:13px;overflow-wrap:anywhere;';
+    function dirRow(attr, icon, label, col, d) {
+      return '<button ' + attr + ' style="' + rowCss + 'padding:13px 12px 13px ' + (12 + d * 18) + 'px;color:' + col + ';cursor:pointer">' + icon + '<span style="flex:1;min-width:0">' + label + '</span></button>';
     }
+    function fileRow(p, d) {
+      return '<div style="' + rowCss + 'padding:9px 12px 9px ' + (12 + d * 18) + 'px;background:#111216;color:#8b8c96;font-size:12px;cursor:default">' + ic(IC_FIL, '#6b6d77') + '<span style="flex:1;min-width:0">' + esc(base(p)) + '</span></div>';
+    }
+    var html = dirRow('data-dest=""', fic('#c4c1ba'), 'Project root', '#fff', 0);
+    dests.forEach(function (d) {
+      var depth = d.split('/').length - 1;
+      var kids = files.filter(function (f) { return dirOf(f.path) === d; })
+        .sort(function (a, b) { return base(a.path).toLowerCase().localeCompare(base(b.path).toLowerCase(), undefined, { numeric: true }); });
+      var opened = !!(window.__fmDO && window.__fmDO[d]);
+      html += '<div style="display:flex;align-items:center;border-bottom:1px solid #1d1e24"><button data-dest="' + esc(d) + '/" style="' + rowCss + 'border-bottom:0;flex:1;min-width:0;padding:13px 12px 13px ' + (12 + depth * 18) + 'px;color:#7ec8ff;cursor:pointer">' + fic('#c4c1ba') + '<span style="flex:1;min-width:0">' + esc(base(d)) + '/</span></button>' +
+        (kids.length ? '<button data-fexp="' + esc(d) + '" aria-label="Show files" style="flex:none;border:0;background:transparent;color:#a2a3ad;padding:13px 14px;cursor:pointer;display:flex;align-items:center;gap:6px;font-family:inherit;font-size:11px"><span>' + kids.length + '</span><span style="display:flex;transition:transform .2s;transform:rotate(' + (opened ? 90 : 0) + 'deg)">' + ic('<polyline points="9 6 15 12 9 18"/>', '#a2a3ad') + '</span></button>' : '') + '</div>';
+      if (opened) kids.forEach(function (f) { html += fileRow(f.path, depth + 1); });
+    });
+    html += dirRow('data-act="newdest"', ic(ICONS.folder, '#7dd68e'), 'New folder', '#7dd68e', 0);
     c.innerHTML =
-      '<div style="font-size:11px;font-weight:800;letter-spacing:2px;color:#f01424">' + (destMode === 'copy' ? 'COPY' : 'MOVE') + '</div>' +
-      '<div style="font-size:18px;font-weight:800;margin:4px 0 2px">' + (destMode === 'copy' ? 'Copy' : 'Move') + ' to which folder?</div>' +
-      '<div style="font-size:12px;color:#a2a3ad;margin-bottom:10px">Tap the destination folder.</div>' +
-      '<div style="flex:1;min-height:0;overflow-y:auto;border:1px solid #25262c;border-radius:12px;background:#101115">' +
-        btn('data-dest=""', 'Project root', '#fff') +
-        dests.map(function (d) { return btn('data-dest="' + esc(d) + '/"', esc(d) + '/', '#7ec8ff'); }).join('') +
-        btn('data-act="newdest"', '+ New folder…', '#7dd68e') +
-      '</div>' +
-      '<button data-act="back" style="display:block;width:100%;margin-top:10px;padding:14px;border-radius:12px;font-size:14px;font-weight:800;font-family:inherit;cursor:pointer;border:1px solid #303139;background:transparent;color:#a2a3ad">Back</button>';
+      '<div style="flex:none;margin:calc(-12px - env(safe-area-inset-top, 0px)) -14px 0;padding:calc(12px + env(safe-area-inset-top, 0px)) 14px 12px;display:flex;align-items:center;justify-content:space-between;background:#1e2026;border-bottom:3px solid #3a3c46"><div style="font-size:11px;font-weight:800;letter-spacing:2px;color:#f01424">' + (destMode === 'copy' ? 'COPY' : 'MOVE') + '</div><button data-act="back" aria-label="Back" style="border:0;background:transparent;color:#d4d4d9;width:36px;height:30px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;margin-right:-8px"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg></button></div>' +
+      '<div style="flex:1;min-height:0;overflow-y:auto;margin:0 -14px">' + html + '</div>';
   }
   async function onTap(e) {
     var t = e.target, o = t.closest('[data-open]');
@@ -642,6 +654,8 @@ function doCreateTxt() {
       var s = $('editorFileSelect'); if (s) { s.value = p; s.dispatchEvent(new Event('change')); }
       return;
     }
+    var fx = t.closest('[data-fexp]');
+    if (fx) { var fp = fx.getAttribute('data-fexp'); window.__fmDO = window.__fmDO || {}; window.__fmDO[fp] = !window.__fmDO[fp]; var ls = c.querySelector('div[style*="overflow-y:auto"]'); var st0 = ls ? ls.scrollTop : 0; paintDest(); ls = c.querySelector('div[style*="overflow-y:auto"]'); if (ls) ls.scrollTop = st0; return; }
     var d = t.closest('[data-dest]');
     if (d) { var dv = d.getAttribute('data-dest'); if (destMode === 'copy') doCopy(dv); else doMove(dv); return; }
     var a = t.closest('[data-act]');
@@ -772,10 +786,12 @@ c.style.cssText = 'width:100%;height:100dvh;display:flex;flex-direction:column;b
     } catch (e) { toast('Could not save the folder: ' + ((e && e.message) || e), 'error'); }
   }
   function dlCur() {
+    var p = curPath();
+    if (!p) { toast('Open a file first', 'error'); return; }
     syncCurrent();
-    var p = curPath(), f = files.find(function (x) { return x.path === p; });
-    if (!f) { toast('Open a file first', 'error'); return; }
-    dlBlob(f.blob || new Blob([f.text || ''], { type: 'text/plain' }), base(p));
+    var f = files.find(function (x) { return x.path === p; });
+    var blob = (f && f.blob && f.text == null) ? f.blob : new Blob([ta.value], { type: 'text/plain' });
+    dlBlob(blob, base(p));
     toast('Downloaded ' + base(p));
   }
   function openLP() {

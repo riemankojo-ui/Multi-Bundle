@@ -460,6 +460,7 @@ html.mb-noln #editorShell .editor-gutter{display:none}
 .editor-hl .tk-tag{color:var(--tag)}
 .editor-hl .tk-attr{color:var(--attr)}
 .editor-hl .tk-sw{position:relative;display:inline-block;width:0;height:0;font-style:normal;pointer-events:none}
+.editor-hl .tk-sw::after{left:2px!important;top:-10px!important}
 .editor-hl .tk-sw::after{content:"";position:absolute;left:-8px;top:2px;width:9px;height:9px;border-radius:0;background:var(--c);box-shadow:0 0 0 1px rgba(255,255,255,.55);opacity:1}
 ::highlight(srch-all){background:rgba(255,200,50,0.24)}
 ::highlight(srch){background:rgba(255,200,50,0.52)}

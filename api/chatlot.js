@@ -144,6 +144,23 @@ async function repoContext(req, uid, text) {
   return out;
 }
 
+async function rebuildCard(uid) {
+  const v = await recall(uid, 'lastcard'); if (!v) return null;
+  let lc; try { lc = JSON.parse(v); } catch (e) { return null; }
+  if (!lc || !lc.repo || !lc.path || !Array.isArray(lc.changes)) return null;
+  const bl = await getBlocks(uid);
+  if (isBlocked(bl, lc.repo, lc.path)) return { text: 'You blocked ChatLot from this file or repo.' };
+  if (await guardOn(uid)) return { text: 'Auto guard secret is on, so I cannot open your repos.' };
+  const tk = await getGithubToken(uid);
+  const r = await gh(tk, '/repos/' + lc.repo + '/contents/' + lc.path.split('/').map(encodeURIComponent).join('/'));
+  if (!r.ok || !r.data || !r.data.content || r.data.size > 150000) return { text: 'I could not open ' + lc.path + ' again.' };
+  const raw = Buffer.from(r.data.content, 'base64').toString('utf8');
+  let cur = raw, miss = 0;
+  lc.changes.forEach(function (c) { if (cur.split(c.find).length - 1 === 1) cur = cur.replace(c.find, function () { return c.rep; }); else miss++; });
+  if (cur === raw) return { text: 'That change is already on GitHub, or the file changed, so I cannot show the card again.' };
+  return { text: 'Here is the card again for ' + lc.path + '.' + (miss ? ' (' + miss + ' change' + (miss > 1 ? 's' : '') + ' no longer matched, so I skipped ' + (miss > 1 ? 'them' : 'it') + '.)' : ''), file: { repo: lc.repo, path: lc.path, original: raw, content: cur, changes: lc.changes } };
+}
+
 async function previewApi(uid, b) {
   const repo = String(b.repo || ''), path = String(b.path || '');
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !path || path.indexOf('..') > -1) return { error: 'Bad repo or file' };
@@ -308,6 +325,7 @@ async function applyEdits(uid, req, reply) {
   const files = Object.keys(out).map(function (k) { return out[k]; }).filter(function (o) { return o.content !== o.original; });
   if (!files.length) return { text: (say ? say + '\n\n' : '') + 'I could not apply that change safely, because the lines I found did not match your file exactly. Try asking again with a smaller change.' };
   const note = (fail ? '\n\n(' + fail + ' change' + (fail > 1 ? 's' : '') + ' could not be matched, so I skipped ' + (fail > 1 ? 'them' : 'it') + '.)' : '') + (files.length > 1 ? '\n\n(You changed more than one file. Showing the first one. Ask again for the others.)' : '');
+  await remember(uid, 'lastcard', { repo: files[0].repo, path: files[0].path, changes: files[0].changes.slice(0, 40) });
   return { text: (say || 'Here is the updated file.') + note, file: files[0] };
 }
 
@@ -326,9 +344,11 @@ async function handle(req, uid, message) {
   let userName = null;
   try { const au = await admin.auth().getUser(uid); userName = au.displayName || null; } catch (e) {}
   if (!userName) userName = await recall(uid, 'name');
+  if (/\b(resend|send (it|that|the file|the card) again|show (it|that|the card) again|missed up)\b/i.test(text)) { try { const rc = await rebuildCard(uid); if (rc) return rc; } catch (e) {} }
   const hist = histOf(req); const histUser = hist.filter(function (x) { return x.role === 'user'; }).slice(-3).map(function (x) { return x.text; }).join(' ');
   let extra = ''; try { extra = await repoContext(req, uid, histUser + ' ' + text); } catch (e) {} if (req.__emit && extra) req.__emit({ label: 'Thinking it through' });
   const editing = !!(req.__files && req.__files.length && /\b(edit|change|fix|update|add|remove|delete|replace|rename|rewrite|improve|modify|make|turn|move|increase|decrease|hide|show)\b/i.test(text));
+  if (req.__files && req.__files.length && /\b(full|whole|entire)\s+(file|code)\b|\b(give|send)\s+me\s+(the\s+)?file\b/i.test(text)) { try { const f0 = req.__files[0]; const tk0 = await getGithubToken(uid); const r0 = await gh(tk0, '/repos/' + f0.repo + '/contents/' + f0.path.split('/').map(encodeURIComponent).join('/')); if (r0.ok && r0.data && r0.data.content && r0.data.size <= 150000) { const raw0 = Buffer.from(r0.data.content, 'base64').toString('utf8'); return { text: 'Here is the full file ' + f0.path + '.', file: { repo: f0.repo, path: f0.path, original: raw0, content: raw0, changes: [] } }; } } catch (e) {} }
   const hp = hist.length ? 'Earlier in this chat:\n' + hist.map(function (x) { return (x.role === 'user' ? 'User: ' : 'ChatLot: ') + x.text; }).join('\n') + '\n\nNew message from the user:\n' : '';
   const aiReply = await askGemini(hp + (editing ? text + EDIT_RULES : text), userName, extra);
   if (editing) { try { const ed = await applyEdits(uid, req, aiReply); if (ed) return ed; } catch (e) {} }

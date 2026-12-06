@@ -404,6 +404,78 @@
       });
     };
   }
+  var cs = { busy: 0, timer: 0 };
+  function csJ(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+  function csS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function csTitle(list) { for (var i = 0; i < list.length; i++) if (list[i].w === 'user' && list[i].t) return list[i].t.slice(0, 40); return ''; }
+  function csPlain(list) { return (list || []).map(function (x) { return { w: x.w, t: String(x.t || '').slice(0, 8000) }; }).slice(-150); }
+  function csApi(body) {
+    return Promise.resolve(authHeaders()).then(function (h) {
+      return fetch('/api/chatlot', { method: 'POST', headers: h, body: JSON.stringify(Object.assign({ action: 'chats' }, body)) });
+    }).then(function (r) { return r.json(); });
+  }
+  window.clxMarkDel = function (id) { var d = csJ('clx_del', []); if (d.indexOf(id) < 0) d.push(id); csS('clx_del', d); };
+  function csPush() {
+    var sig = csJ('clx_sig', {}), del = csJ('clx_del', []), jobs = [];
+    var cur = csJ('clx_chat', []), curT = csJ('clx_cur_t', 0);
+    if (!curT && csTitle(cur)) { curT = Date.now(); csS('clx_cur_t', curT); }
+    var docs = [{ id: 'cur', title: csTitle(cur), t: curT, msgs: cur }];
+    csJ('clx_chats', []).forEach(function (c) { docs.push({ id: c.id, title: c.title, t: c.t || 0, msgs: c.msgs }); });
+    docs.forEach(function (d) {
+      if (!d.msgs || !d.msgs.length) return;
+      if (d.id === 'cur' && !csTitle(cur)) return;
+      var s = d.t + ':' + d.msgs.length;
+      if (sig[d.id] === s) return;
+      jobs.push(csApi({ op: 'put', id: d.id, title: d.title || '', t: d.t, msgs: csPlain(d.msgs) }).then(function (r) { if (r && !r.error) { sig[d.id] = s; if (d.id === 'cur') csS('clx_cur_base', d.t); } }));
+    });
+    if (!csTitle(cur) && sig.cur) jobs.push(csApi({ op: 'del', id: 'cur' }).then(function (r) { if (r && !r.error) { delete sig.cur; csS('clx_cur_base', csJ('clx_cur_t', 0)); } }));
+    del.slice().forEach(function (id) { jobs.push(csApi({ op: 'del', id: id }).then(function (r) { if (r && !r.error) del = del.filter(function (x) { return x !== id; }); })); });
+    return Promise.all(jobs).then(function () { csS('clx_sig', sig); csS('clx_del', del); });
+  }
+  function csReload() {
+    if (typeof msgs === 'undefined' || !msgs || sending) return;
+    window.__clxLoading = true;
+    msgs.innerHTML = '';
+    var list = csJ('clx_chat', []);
+    if (!list.length) addMsg('bot', WELCOME);
+    else list.forEach(function (x) { addMsg(x.w, x.t, x.i, x.f); });
+    msgs.querySelectorAll('.clx-row').forEach(function (r) { r.style.animation = 'none'; });
+    setTimeout(function () { window.__clxLoading = false; }, 50);
+  }
+  function csPull() {
+    if (cs.busy) return Promise.resolve();
+    cs.busy = 1;
+    return csApi({ op: 'list' }).then(function (r) {
+      if (!r || !Array.isArray(r.chats)) return;
+      var sig = csJ('clx_sig', {}), delq = csJ('clx_del', []), arch = csJ('clx_chats', []);
+      var cur = csJ('clx_chat', []), curT = csJ('clx_cur_t', 0), base = csJ('clx_cur_base', 0), reload = false;
+      r.chats.forEach(function (d) {
+        if (d.id === 'cur') {
+          if (d.t > curT && !sending) {
+            if (csTitle(cur) && (curT !== base || curT === 0)) arch.unshift({ id: 'l' + Date.now(), title: csTitle(cur), msgs: cur, t: Date.now() });
+            cur = d.del ? [] : (d.msgs || []);
+            curT = d.t; base = d.t; reload = true;
+            if (d.del) delete sig.cur; else sig.cur = d.t + ':' + (d.msgs || []).length;
+            csS('clx_chat', cur); csS('clx_cur_t', curT); csS('clx_cur_base', base);
+          }
+          return;
+        }
+        var i = -1; arch.forEach(function (c, k) { if (c.id === d.id) i = k; });
+        if (d.del) { if (i > -1) arch.splice(i, 1); delete sig[d.id]; return; }
+        if (delq.indexOf(d.id) > -1) return;
+        var item = { id: d.id, title: d.title || 'Chat', msgs: d.msgs || [], t: d.t };
+        if (i < 0) { arch.push(item); sig[d.id] = d.t + ':' + item.msgs.length; }
+        else if (d.t > (arch[i].t || 0)) { arch[i] = item; sig[d.id] = d.t + ':' + item.msgs.length; }
+      });
+      arch.sort(function (a, b) { return (b.t || 0) - (a.t || 0); });
+      csS('clx_chats', arch.slice(0, 30)); csS('clx_sig', sig);
+      if (reload) csReload();
+    }).catch(function () {}).then(function () { cs.busy = 0; return csPush().catch(function () {}); });
+  }
+  window.clxSyncSoon = function () { clearTimeout(cs.timer); cs.timer = setTimeout(function () { csPush().catch(function () {}); }, 2500); };
+  window.clxSyncPull = function () { return csPull(); };
+  setInterval(function () { if (root && root.classList.contains('open') && !sending && document.visibilityState === 'visible') csPull(); }, 25000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && root && root.classList.contains('open') && !sending) csPull(); });
   function showThinkingOld() {
     var row = el('div', 'clx-row');
     row.id = 'clxThinking';
@@ -446,7 +518,7 @@
     showThinking(text);
     authHeaders().then(function (h) {
       h['x-stream'] = '1';
-      var hist = Array.prototype.slice.call(msgs.querySelectorAll('.clx-msg')).slice(-9, -1).map(function (n) { return { role: n.classList.contains('user') ? 'user' : 'bot', text: n.textContent || '' }; });
+      var hist = Array.prototype.slice.call(msgs.querySelectorAll('.clx-msg')).slice(-61, -1).map(function (n) { return { role: n.classList.contains('user') ? 'user' : 'bot', text: (n.textContent || '').slice(0, 2000) }; });
       return fetch('/api/chatlot', { method: 'POST', headers: h, body: JSON.stringify({ message: text, history: hist }) });
     }).then(function (r) {
       return readStream(r).then(function (d) {
@@ -622,7 +694,7 @@
 
       /* chat storage: current chat = clx_chat (saved automatically), older chats = clx_chats */
       function getArch() { try { return JSON.parse(localStorage.getItem('clx_chats') || '[]'); } catch (e) { return []; } }
-      function setArch(a) { try { localStorage.setItem('clx_chats', JSON.stringify(a.slice(0, 30))); } catch (e) {} }
+      function setArch(a) { try { localStorage.setItem('clx_chats', JSON.stringify(a.slice(0, 30))); } catch (e) {} if (window.clxSyncSoon) window.clxSyncSoon(); }
       function snapshot() {
         var out = [];
         msgs.querySelectorAll('.clx-row').forEach(function (r) {
@@ -660,13 +732,14 @@
         for (var i = 0; i < arch.length; i++) if (arch[i].id === id) idx = i;
         if (idx < 0) return;
         var chat = arch.splice(idx, 1)[0];
+        if (window.clxMarkDel) window.clxMarkDel(id);
         setArch(archiveCurrent(arch));
         loadMsgs(chat.msgs || []);
         closeDrawer();
       }
       function deleteChat(id) {
         if (id === 'cur') { if (sending) return; loadMsgs([]); }
-        else setArch(getArch().filter(function (c) { return c.id !== id; }));
+        else { if (window.clxMarkDel) window.clxMarkDel(id); setArch(getArch().filter(function (c) { return c.id !== id; })); }
         renderList();
       }
       function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -743,6 +816,7 @@
         var oi = 0; msgs.querySelectorAll('.clx-row').forEach(function (r) { if (!r.querySelector('.clx-msg')) return; if (r.__fd && out[oi]) out[oi].f = r.__fd; oi++; });
         var fi = 0; for (var q = out.length - 1; q >= 0; q--) { if (out[q].f) { fi++; if (fi > 2) delete out[q].f; } }
         localStorage.setItem('clx_chat', JSON.stringify(out.slice(-100)));
+        if (!window.__clxLoading) { localStorage.setItem('clx_cur_t', String(Date.now())); if (window.clxSyncSoon) window.clxSyncSoon(); }
       } catch (e) {}
     }).observe(msgs, { childList: true });
     input = document.getElementById('clxInput');
@@ -791,6 +865,7 @@
         }
       } catch (e) {}
     }
+    if (window.clxSyncPull) window.clxSyncPull();
     try { localStorage.setItem('clx_open', '1'); } catch (e) {}
     try { if (!(history.state && history.state.clx)) history.pushState({ clx: 1 }, ''); pushed = true; } catch (e) {}
     setTimeout(function () { input.focus(); }, 100);

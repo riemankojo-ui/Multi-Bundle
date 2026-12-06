@@ -59,7 +59,15 @@
     '@keyframes clxScr{from{transform:translateY(0)}to{transform:translateY(-50%)}}',
     '.clx-row{animation:clxIn .28s ease-out both}',
     '#clxMsgs.clx-still .clx-row{animation:none}',
-    '@media (prefers-reduced-motion:reduce){.clx-row{animation:none}}'
+    '@media (prefers-reduced-motion:reduce){.clx-row{animation:none}}',
+    '@media(min-width:850px){#clxRoot{left:290px}body.menu-closed #clxRoot{left:0}}',
+    '.clx-rt{align-self:center;width:min(94%,560px);background:#14151a;border:1px solid #2c2d34;border-radius:14px;overflow:hidden;margin:6px auto}',
+    '.clx-rt .clx-tt{margin:12px 14px 2px}',
+    '.clx-rt .clx-tf{padding:0 14px 8px;font-size:12px}',
+    '.clx-rb{height:240px;overflow:hidden;border-top:1px solid #25262d;padding:8px 14px;font-family:monospace;font-size:12px;line-height:18px;color:#9aa0b4;white-space:pre}',
+    '#clxThinking{animation:none!important}',
+    '.clx-rt .clx-tt{animation:none!important;background:none!important;-webkit-text-fill-color:#9aa0b4!important;color:#9aa0b4!important}',
+    '.clx-rb div{white-space:pre;overflow:hidden;text-overflow:ellipsis}'
   ].join('\n');
 
   var WELCOME = "Hello! I'm ChatLot, running inside Multi Bundle.\n\nTry:\n• my repos\n• read repo owner/name\n• list commits owner/name\n• read file owner/name src/index.js\n• define ai";
@@ -73,7 +81,15 @@
     function addMsg(who, text, images, fileData) {
     var row = el('div', 'clx-row');
     var m = el('div', 'clx-msg ' + who);
-    m.textContent = text;
+    if (who === 'bot' && /\n/.test(String(text)) && !((document.getElementById('clxMsgs') || {}).classList || { contains: function () { return false; } }).contains('clx-still')) {
+      String(text).split('\n').forEach(function (ln, i, all) {
+        var s = document.createElement('span');
+        s.textContent = ln;
+        s.style.cssText = 'display:inline-block;width:100%;vertical-align:top;min-height:1.6em;animation:clxIn .28s ease-out both;animation-delay:' + Math.min(i * 70, 1400) + 'ms';
+        m.appendChild(s);
+        if (i < all.length - 1) m.appendChild(document.createTextNode('\n'));
+      });
+    } else { m.textContent = text; }
     row.appendChild(m);
 
     if (images && images.length) {
@@ -172,7 +188,7 @@
     msgs.scrollTop = msgs.scrollHeight;
   }
 
-  function showThinking(text) {
+  function showThinking(text) { return showThinkingOld();
     var cmd = String(text || '').trim();
     if (!/^(read repo|read file|list commits|find|explain file|my repos|list repos|show my repos)\b/i.test(cmd)) { return showThinkingOld(); }
     var parts = cmd.split(/\s+/);
@@ -194,6 +210,61 @@
     msgs.scrollTop = msgs.scrollHeight;
   }
 
+  var clxQ = [], clxTimer = 0, clxWin = null, clxBody = null, clxLbl = null, clxWaiters = [];
+  function clxHl(line) {
+    var s = line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return s.replace(/(\/\/[^\n]*)|('[^']*'|"[^"]*")|\b(function|const|let|var|for|of|if|else|return|export|default|async|await|import|from|class|new)\b|\b(\d+)\b/g, function (m, c, st, k, n) {
+      var col = c ? '#6a9955' : st ? '#ce9178' : k ? '#c586c0' : '#9cdcfe';
+      return '<span style="color:' + col + '">' + m + '</span>';
+    });
+  }
+  function clxEnsureWin() {
+    if (clxWin && clxWin.parentNode) return;
+    hideThinking();
+    clxWin = el('div', 'clx-row'); clxWin.id = 'clxThinking';
+    clxWin.innerHTML = '<div class="clx-tw clx-rt"><div class="clx-tt">Thinking</div><div class="clx-tf"></div><div class="clx-rb"></div></div>';
+    clxLbl = clxWin.querySelector('.clx-tf'); clxBody = clxWin.querySelector('.clx-rb');
+    msgs.appendChild(clxWin); msgs.scrollTop = msgs.scrollHeight;
+  }
+  function clxTick() {
+    var it = clxQ.shift();
+    if (!it) { clearInterval(clxTimer); clxTimer = 0; clxWaiters.splice(0).forEach(function (f) { f(); }); return; }
+    if (it.label !== undefined) { if (clxLbl) clxLbl.textContent = it.label; return; }
+    if (!clxBody) return;
+    var d = document.createElement('div');
+    if (it.code) d.innerHTML = clxHl(it.line || ' '); else d.textContent = it.line || ' ';
+    clxBody.appendChild(d);
+    while (clxBody.children.length > 60) clxBody.removeChild(clxBody.firstChild);
+    clxBody.scrollTop = clxBody.scrollHeight;
+  }
+  function clxStep(s) {
+    clxEnsureWin();
+    var code = /\.[A-Za-z0-9]{1,5}$/.test(String(s.label || ''));
+    clxQ.push({ label: s.label || '' });
+    (s.lines || []).forEach(function (ln) { clxQ.push({ line: String(ln).slice(0, 160), code: code }); });
+    if (!clxTimer) clxTimer = setInterval(clxTick, 28);
+  }
+  function clxIdle() { return new Promise(function (res) { if (!clxQ.length && !clxTimer) res(); else clxWaiters.push(res); }); }
+  function readStream(r) {
+    clxQ = []; clxWin = null;
+    if (!r.body || !r.body.getReader || !/ndjson/i.test(r.headers.get('content-type') || '')) return r.json().catch(function () { return {}; });
+    var rd = r.body.getReader(), dec = new TextDecoder(), buf = '', last = {};
+    function take(line) {
+      line = line.trim(); if (!line) return;
+      var o; try { o = JSON.parse(line); } catch (e) { return; }
+      if (o.t === 'step') clxStep(o); else last = o;
+    }
+    function pump() {
+      return rd.read().then(function (x) {
+        if (x.done) { buf.split('\n').forEach(take); return Promise.race([clxIdle(), new Promise(function (res) { setTimeout(res, 2500); })]).then(function () { clxQ = []; return last; }); }
+        buf += dec.decode(x.value, { stream: true });
+        var parts = buf.split('\n'); buf = parts.pop();
+        parts.forEach(take);
+        return pump();
+      });
+    }
+    return pump();
+  }
   function showThinkingOld() {
     var row = el('div', 'clx-row');
     row.id = 'clxThinking';
@@ -235,10 +306,11 @@
     sendBtn.disabled = true;
     showThinking(text);
     authHeaders().then(function (h) {
+      h['x-stream'] = '1';
       return fetch('/api/chatlot', { method: 'POST', headers: h, body: JSON.stringify({ message: text }) });
     }).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (d) {
-        return { ok: r.ok, status: r.status, data: d };
+      return readStream(r).then(function (d) {
+        return { ok: r.ok && d.ok !== false, status: r.status, data: d };
       });
     }).then(function (x) {
       hideThinking();

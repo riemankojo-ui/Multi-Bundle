@@ -104,7 +104,8 @@
     }
 
     // --- NEW: File Editor Card ---
-    if (fileData) {
+    if (fileData && fileData.original !== undefined) { clxFileCard(row, fileData); }
+    if (fileData && fileData.original === undefined) {
       var card = el('div');
       card.style.cssText = "margin-top:10px; background:#1e1e1e; border:1px solid #333; border-radius:8px; overflow:hidden; display:flex; flex-direction:column; width:100%;";
       
@@ -264,6 +265,88 @@
       });
     }
     return pump();
+  }
+  function clxFileCard(row, fd) {
+    var BTN = 'background:#22242b;color:#e5e6ea;border:0;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit';
+    var isHtml = /\.(html?|svg)$/i.test(fd.path);
+    var added = 0, removed = 0;
+    (fd.changes || []).forEach(function (c) { removed += c.find ? c.find.split('\n').length : 0; added += c.rep ? c.rep.split('\n').length : 0; });
+    var card = document.createElement('div');
+    card.style.cssText = 'margin-top:10px;width:100%;max-width:560px;background:#14151a;border:1px solid #2c2d34;border-radius:14px;overflow:hidden';
+    card.innerHTML =
+      '<div style="padding:12px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #25262d"><div style="flex:1;min-width:0"><div class="fc-path" style="font:700 13px monospace;overflow-wrap:anywhere"></div><div class="fc-repo" style="font-size:11px;color:#8f919b;margin-top:2px"></div></div><div style="font:700 12px monospace;white-space:nowrap"><span style="color:#4ade80">+' + added + '</span> <span style="color:#f87171">-' + removed + '</span></div></div>' +
+      '<div class="fc-tabs" style="display:flex;gap:8px;padding:10px 14px;flex-wrap:wrap"></div>' +
+      '<div class="fc-panel" style="display:none;border-top:1px solid #25262d"></div>' +
+      '<div class="fc-acts" style="display:flex;gap:8px;padding:10px 14px;flex-wrap:wrap;border-top:1px solid #25262d"></div>' +
+      '<div class="fc-msg" style="display:none;padding:0 14px 12px;font-size:12px"></div>';
+    card.querySelector('.fc-path').textContent = fd.path;
+    card.querySelector('.fc-repo').textContent = fd.repo;
+    var panel = card.querySelector('.fc-panel'), tabs = card.querySelector('.fc-tabs'), acts = card.querySelector('.fc-acts'), msg = card.querySelector('.fc-msg');
+    var editor = document.createElement('textarea');
+    editor.value = fd.content; editor.spellcheck = false;
+    editor.style.cssText = 'display:block;width:100%;box-sizing:border-box;height:300px;background:#0f1013;color:#d4d4d4;border:0;padding:12px 14px;font:12px/18px monospace;resize:vertical;outline:none;white-space:pre;overflow:auto';
+    var view = '';
+    function say(t, bad) { msg.style.display = t ? 'block' : 'none'; msg.style.color = bad ? '#f87171' : '#4ade80'; msg.textContent = t || ''; }
+    function show(name) {
+      if (view === name) { panel.style.display = 'none'; view = ''; return; }
+      view = name; panel.style.cssText = 'display:block;border-top:1px solid #25262d'; panel.innerHTML = '';
+      if (name === 'edit') { panel.appendChild(editor); return; }
+      if (name === 'changes') {
+        var box = document.createElement('div'); box.style.cssText = 'max-height:320px;overflow:auto;padding:10px 14px;font:12px/18px monospace;white-space:pre';
+        (fd.changes || []).forEach(function (c, i) {
+          var hd = document.createElement('div'); hd.style.cssText = 'color:#8f919b;margin:' + (i ? '12px' : '0') + ' 0 4px'; hd.textContent = 'Change ' + (i + 1); box.appendChild(hd);
+          c.find.split('\n').forEach(function (l) { var d = document.createElement('div'); d.style.cssText = 'background:#2a1618;color:#f87171'; d.textContent = '- ' + l; box.appendChild(d); });
+          if (c.rep !== '') c.rep.split('\n').forEach(function (l) { var d = document.createElement('div'); d.style.cssText = 'background:#112a1a;color:#4ade80'; d.textContent = '+ ' + l; box.appendChild(d); });
+        });
+        panel.appendChild(box); return;
+      }
+      var bar = document.createElement('div'); bar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px;font-size:11px;color:#8f919b';
+      bar.innerHTML = '<span>Linked CSS, JS and images do not load in this preview.</span>';
+      var fs = document.createElement('button'); fs.type = 'button'; fs.textContent = 'Full screen'; fs.style.cssText = BTN; bar.appendChild(fs);
+      var fr = document.createElement('iframe');
+      fr.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals');
+      fr.style.cssText = 'width:100%;height:55vh;border:0;background:#fff;display:block';
+      var html = editor.value;
+      if (/\.svg$/i.test(fd.path)) html = '<body style="margin:0;display:flex;justify-content:center;align-items:center;min-height:100vh">' + html + '</body>';
+      fr.srcdoc = html;
+      fs.onclick = function () {
+        var on = panel.getAttribute('data-full') !== '1';
+        panel.setAttribute('data-full', on ? '1' : '0');
+        panel.style.cssText = on ? 'display:flex;flex-direction:column;position:fixed;inset:0;z-index:100000;background:#14151a;padding-top:env(safe-area-inset-top,0px)' : 'display:block;border-top:1px solid #25262d';
+        fr.style.height = on ? 'auto' : '55vh'; fr.style.flex = on ? '1' : '';
+        fs.textContent = on ? 'Close' : 'Full screen';
+      };
+      panel.appendChild(bar); panel.appendChild(fr);
+    }
+    function mk(parent, label, fn, primary) { var b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = BTN + (primary ? ';background:#10b981;color:#04130c' : ''); b.onclick = fn; parent.appendChild(b); return b; }
+    if (isHtml) mk(tabs, 'Preview', function () { show('preview'); });
+    mk(tabs, 'Changes', function () { show('changes'); });
+    mk(tabs, 'Edit', function () { show('edit'); });
+    mk(acts, 'Copy', function () {
+      var t = editor.value;
+      function ok() { say('Copied'); }
+      function old() { var ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); ok(); }
+      try { navigator.clipboard.writeText(t).then(ok, old); } catch (e) { old(); }
+    });
+    mk(acts, 'Download', function () {
+      var url = URL.createObjectURL(new Blob([editor.value], { type: 'text/plain' }));
+      var a = document.createElement('a'); a.href = url; a.download = fd.path.split('/').pop(); a.click(); URL.revokeObjectURL(url);
+    });
+    mk(acts, 'Reset', function () { editor.value = fd.content; say('Back to the version ChatLot made'); });
+    var armed = 0, cb;
+    cb = mk(acts, 'Commit', function () {
+      if (editor.value === fd.original) { say('Nothing to commit. The file is the same as on GitHub.', true); return; }
+      if (!armed) { armed = 1; cb.textContent = 'Tap again to commit'; setTimeout(function () { armed = 0; if (!cb.disabled) cb.textContent = 'Commit'; }, 4000); return; }
+      armed = 0; cb.textContent = 'Committing...'; cb.disabled = true; say('');
+      Promise.resolve(authHeaders()).then(function (h) {
+        return fetch('/api/publish', { method: 'POST', headers: h, body: JSON.stringify({ repo: fd.repo, message: 'Update ' + fd.path + ' via ChatLot', files: [{ path: fd.path, content: editor.value }] }) });
+      }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok && d.ok !== false, d: d }; }); }).then(function (x) {
+        if (!x.ok) throw new Error((x.d && x.d.error) || 'Failed to commit');
+        cb.textContent = 'Committed'; editor.disabled = true; say('Committed to ' + fd.repo);
+      }).catch(function (e) { cb.disabled = false; cb.textContent = 'Commit'; say(e.message || 'Commit failed', true); });
+    }, true);
+    card.appendChild(msg);
+    row.appendChild(card);
   }
   function showThinkingOld() {
     var row = el('div', 'clx-row');

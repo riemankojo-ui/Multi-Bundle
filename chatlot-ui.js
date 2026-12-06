@@ -91,6 +91,24 @@
       });
     } else { m.textContent = text; }
     row.appendChild(m);
+    if (who === 'user') {
+      var cpIcon = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
+      var cp = document.createElement('button');
+      cp.type = 'button'; cp.setAttribute('aria-label', 'Copy message');
+      cp.style.cssText = 'align-self:flex-end;background:none;border:0;padding:6px 4px 0;margin:0;cursor:pointer;color:#8f919b;line-height:0';
+      cp.innerHTML = cpIcon;
+      cp.onclick = function () {
+        var t = m.textContent || '';
+        function ok() {
+          cp.style.color = '#4ade80';
+          cp.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+          setTimeout(function () { cp.style.color = '#8f919b'; cp.innerHTML = cpIcon; }, 1200);
+        }
+        function old() { var ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); ok(); }
+        try { navigator.clipboard.writeText(t).then(ok, old); } catch (e) { old(); }
+      };
+      row.appendChild(cp);
+    }
 
     if (images && images.length) {
       var g = el('div', 'clx-gal');

@@ -144,6 +144,49 @@ async function repoContext(req, uid, text) {
   return out;
 }
 
+async function previewApi(uid, b) {
+  const repo = String(b.repo || ''), path = String(b.path || '');
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !path || path.indexOf('..') > -1) return { error: 'Bad repo or file' };
+  const bl = await getBlocks(uid);
+  if (isBlocked(bl, repo, path)) return { error: 'You blocked ChatLot from this file or repo.' };
+  const tk = await getGithubToken(uid);
+  const enc = function (p) { return p.split('/').map(encodeURIComponent).join('/'); };
+  const get = async function (p) {
+    if (p === path && typeof b.content === 'string') return b.content;
+    if (isBlocked(bl, repo, p)) return null;
+    const r = await gh(tk, '/repos/' + repo + '/contents/' + enc(p));
+    if (!r.ok || !r.data || !r.data.content || r.data.size > 600000) return null;
+    return Buffer.from(r.data.content, 'base64').toString('utf8');
+  };
+  const dir = path.indexOf('/') > -1 ? path.slice(0, path.lastIndexOf('/') + 1) : '';
+  const norm = function (p) { const o = []; p.split('/').forEach(function (s) { if (s === '..') o.pop(); else if (s && s !== '.') o.push(s); }); return o.join('/'); };
+  let html = await get(dir + 'index.html');
+  if (html === null && dir) html = await get('index.html');
+  if (html === null) return { error: 'I could not find an index.html next to this file.' };
+  let total = 0, count = 0;
+  const inl = async function (rel) {
+    if (!rel || /^(https?:)?\/\//i.test(rel) || /^data:/i.test(rel) || rel.charAt(0) === '#') return null;
+    if (count >= 25 || total > 2500000) return null;
+    const p = rel.charAt(0) === '/' ? norm(rel) : norm(dir + rel.split('?')[0].split('#')[0]);
+    count++;
+    const t = await get(p);
+    if (t !== null) total += t.length;
+    return t;
+  };
+  const jobs = [];
+  html.replace(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*<\/script>/gi, function (m, s) { jobs.push({ m: m, s: s, k: 'js' }); return m; });
+  html.replace(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi, function (m) { const h = m.match(/href=["']([^"']+)["']/i); if (h) jobs.push({ m: m, s: h[1], k: 'css' }); return m; });
+  for (const j of jobs) {
+    const t = await inl(j.s);
+    if (t === null) continue;
+    const rep = j.k === 'js' ? '<script>' + t.replace(/<\/script/gi, '<\\/script') + '</script>' : '<style>' + t.replace(/<\/style/gi, '<\\/style') + '</style>';
+    html = html.split(j.m).join(rep);
+  }
+  const shim = '<script>(function(){function M(){var d={};return{getItem:function(k){return k in d?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}try{Object.defineProperty(window,"localStorage",{value:M()});Object.defineProperty(window,"sessionStorage",{value:M()})}catch(e){}})()<\/script>';
+  html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function (m) { return m + shim; }) : shim + html;
+  return { html: html };
+}
+
 async function profileApi(uid, b) {
   const db = admin.firestore();
   const ref = db.doc('users/' + uid + '/private/profile');
@@ -311,7 +354,7 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const b0 = req.body || {}; const av0 = attackView(await attackRead(uid)); if (av0.locked && ((b0.action === 'blocks' && b0.op === 'remove') || (b0.action === 'guard' && (b0.op === 'off' || b0.op === 'open')) || (b0.action === 'attack' && b0.op === 'off'))) return res.status(200).json({ ok: true, error: 'Auto block attack locked this account for ' + av0.lockSeconds + ' more seconds.' }); const out = b0.action === 'blocks' ? await blocksApi(uid, b0) : b0.action === 'guard' ? await guardApi(uid, b0) : b0.action === 'attack' ? await attackApi(uid, b0) : b0.action === 'profile' ? await profileApi(uid, b0) : await handle(req, uid, b0.message);
+    const b0 = req.body || {}; const av0 = attackView(await attackRead(uid)); if (av0.locked && ((b0.action === 'blocks' && b0.op === 'remove') || (b0.action === 'guard' && (b0.op === 'off' || b0.op === 'open')) || (b0.action === 'attack' && b0.op === 'off'))) return res.status(200).json({ ok: true, error: 'Auto block attack locked this account for ' + av0.lockSeconds + ' more seconds.' }); const out = b0.action === 'blocks' ? await blocksApi(uid, b0) : b0.action === 'guard' ? await guardApi(uid, b0) : b0.action === 'attack' ? await attackApi(uid, b0) : b0.action === 'profile' ? await profileApi(uid, b0) : b0.action === 'preview' ? await previewApi(uid, b0) : await handle(req, uid, b0.message);
     if (req.__emit) { res.write(JSON.stringify(Object.assign({ t: 'done', ok: true }, out)) + '\n'); return res.end(); }
     return res.status(200).json(Object.assign({ ok: true }, out));
   } catch (e) {

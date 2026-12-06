@@ -308,7 +308,17 @@
       fr.style.cssText = 'width:100%;height:55vh;border:0;background:#fff;display:block';
       var html = editor.value;
       if (/\.svg$/i.test(fd.path)) html = '<body style="margin:0;display:flex;justify-content:center;align-items:center;min-height:100vh">' + html + '</body>';
-      fr.srcdoc = html;
+      if (/\.(js|mjs|css)$/i.test(fd.path)) {
+        fr.srcdoc = '<body style="font-family:sans-serif;color:#555;padding:20px">Building preview...</body>';
+        Promise.resolve(authHeaders()).then(function (h) {
+          return fetch('/api/chatlot', { method: 'POST', headers: h, body: JSON.stringify({ action: 'preview', repo: fd.repo, path: fd.path, content: editor.value }) });
+        }).then(function (r) { return r.json(); }).then(function (d) {
+          if (!d || d.error || !d.html) throw new Error((d && d.error) || 'No preview');
+          fr.srcdoc = d.html;
+        }).catch(function (e) {
+          fr.srcdoc = '<body style="font-family:sans-serif;color:#b00;padding:20px">' + String((e && e.message) || 'No preview').replace(/</g, '&lt;') + '</body>';
+        });
+      } else { fr.srcdoc = html; }
       fs.onclick = function () {
         var on = panel.getAttribute('data-full') !== '1';
         panel.setAttribute('data-full', on ? '1' : '0');
@@ -319,7 +329,7 @@
       panel.appendChild(bar); panel.appendChild(fr);
     }
     function mk(parent, label, fn, primary) { var b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = BTN + (primary ? ';background:#10b981;color:#04130c' : ''); b.onclick = fn; parent.appendChild(b); return b; }
-    if (isHtml) mk(tabs, 'Preview', function () { show('preview'); });
+    if (/\.(html?|svg|js|mjs|css)$/i.test(fd.path)) mk(tabs, 'Preview', function () { show('preview'); });
     mk(tabs, 'Changes', function () { show('changes'); });
     mk(tabs, 'Edit', function () { show('edit'); });
     mk(acts, 'Copy', function () {

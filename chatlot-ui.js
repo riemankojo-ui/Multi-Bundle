@@ -326,7 +326,7 @@
       fr.style.cssText = 'width:100%;height:55vh;border:0;background:#fff;display:block';
       var html = editor.value;
       if (/\.svg$/i.test(fd.path)) html = '<body style="margin:0;display:flex;justify-content:center;align-items:center;min-height:100vh">' + html + '</body>';
-      if (/\.(js|mjs|css)$/i.test(fd.path)) {
+      if (/\.(js|mjs|css)$/i.test(fd.path)) { clxRealPreview(fr, fd, editor, panel); } else if (false) {
         fr.srcdoc = '<body style="font-family:sans-serif;color:#555;padding:20px">Building preview...</body>';
         Promise.resolve(authHeaders()).then(function (h) {
           return fetch('/api/chatlot', { method: 'POST', headers: h, body: JSON.stringify({ action: 'preview', repo: fd.repo, path: fd.path, content: editor.value }) });
@@ -344,7 +344,7 @@
         fr.style.height = on ? 'auto' : '55vh'; fr.style.flex = on ? '1' : '';
         fs.textContent = on ? 'Close' : 'Full screen';
       };
-      panel.appendChild(bar); panel.appendChild(fr);
+      panel.appendChild(bar); if (fr.__box) panel.appendChild(fr.__box); panel.appendChild(fr);
     }
     function mk(parent, label, fn, primary) { var b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = BTN + (primary ? ';background:#10b981;color:#04130c' : ''); b.onclick = fn; parent.appendChild(b); return b; }
     if (/\.(html?|svg|js|mjs|css)$/i.test(fd.path)) mk(tabs, 'Preview', function () { show('preview'); });
@@ -375,6 +375,34 @@
     }, true);
     card.appendChild(msg);
     row.appendChild(card);
+  }
+  function clxRealPreview(fr, fd, editor, panel) {
+    fr.style.display = 'none';
+    var box = document.createElement('div');
+    box.style.cssText = 'padding:14px;font-size:12px;line-height:1.6;color:#c9cad1';
+    box.innerHTML = '<div style="margin-bottom:10px">This runs your whole page <b>with your real login</b>, so you do not need to sign in. Check the <b>Changes</b> tab first. Only run changes you trust.</div>';
+    var go = document.createElement('button'); go.type = 'button'; go.textContent = 'Run preview';
+    go.style.cssText = 'background:#10b981;color:#04130c;border:0;border-radius:999px;padding:10px 18px;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit';
+    box.appendChild(go);
+    fr.__box = box;
+    go.onclick = function () {
+      go.disabled = true; go.textContent = 'Building...';
+      Promise.resolve(authHeaders()).then(function (h) {
+        return fetch('/api/chatlot', { method: 'POST', headers: h, body: JSON.stringify({ action: 'preview', real: true, repo: fd.repo, path: fd.path, content: editor.value }) });
+      }).then(function (r) { return r.json(); }).then(function (d) {
+        if (!d || d.error || !d.html) throw new Error((d && d.error) || 'No preview');
+        fr.removeAttribute('sandbox');
+        fr.onload = function () {
+          fr.onload = null;
+          try { var doc = fr.contentDocument; doc.open(); doc.write(d.html); doc.close(); } catch (e) { box.textContent = 'Could not start the preview: ' + e.message; fr.style.display = 'none'; return; }
+          box.style.display = 'none'; fr.style.display = 'block';
+        };
+        fr.src = '/blank.html';
+      }).catch(function (e) {
+        go.disabled = false; go.textContent = 'Run preview';
+        var er = document.createElement('div'); er.style.cssText = 'color:#f87171;margin-top:8px'; er.textContent = (e && e.message) || 'No preview'; box.appendChild(er);
+      });
+    };
   }
   function showThinkingOld() {
     var row = el('div', 'clx-row');

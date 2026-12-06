@@ -137,6 +137,33 @@ async function repoContext(req, uid, text) {
   return out;
 }
 
+async function profileApi(uid, b) {
+  const db = admin.firestore();
+  const ref = db.doc('users/' + uid + '/private/profile');
+  const cur0 = await ref.get();
+  if (cur0.exists && cur0.data().slug) return { profile: { id: cur0.data().id, slug: cur0.data().slug } };
+  let base = '';
+  try { const au = await admin.auth().getUser(uid); base = au.displayName || String(au.email || '').split('@')[0] || ''; } catch (e) {}
+  base = base.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 20).replace(/-+$/, '') || 'user';
+  const crypto = require('crypto');
+  const id = 'MB-' + crypto.randomBytes(5).toString('hex').toUpperCase();
+  for (let i = 0; i < 6; i++) {
+    const slug = (i === 0 ? base : base.slice(0, 14) + '-' + crypto.randomBytes(2).toString('hex')) + '-mb';
+    const out = await db.runTransaction(async function (tx) {
+      const cur = await tx.get(ref);
+      if (cur.exists && cur.data().slug) return { id: cur.data().id, slug: cur.data().slug };
+      const sref = db.doc('slugs/' + slug);
+      const s = await tx.get(sref);
+      if (s.exists) return null;
+      tx.set(sref, { uid: uid });
+      tx.set(ref, { id: id, slug: slug, createdAt: Date.now() });
+      return { id: id, slug: slug };
+    });
+    if (out) return { profile: out };
+  }
+  return { error: 'Could not make your address. Try again.' };
+}
+
 async function attackApi(uid, b) {
   const ref = admin.firestore().doc('users/' + uid + '/private/attack');
   const s = await attackRead(uid), v = attackView(s);
@@ -230,7 +257,7 @@ module.exports = async (req, res) => {
   if (!uid) return;
 
   try {
-    const b0 = req.body || {}; const av0 = attackView(await attackRead(uid)); if (av0.locked && ((b0.action === 'blocks' && b0.op === 'remove') || (b0.action === 'guard' && (b0.op === 'off' || b0.op === 'open')) || (b0.action === 'attack' && b0.op === 'off'))) return res.status(200).json({ ok: true, error: 'Auto block attack locked this account for ' + av0.lockSeconds + ' more seconds.' }); const out = b0.action === 'blocks' ? await blocksApi(uid, b0) : b0.action === 'guard' ? await guardApi(uid, b0) : b0.action === 'attack' ? await attackApi(uid, b0) : await handle(req, uid, b0.message);
+    const b0 = req.body || {}; const av0 = attackView(await attackRead(uid)); if (av0.locked && ((b0.action === 'blocks' && b0.op === 'remove') || (b0.action === 'guard' && (b0.op === 'off' || b0.op === 'open')) || (b0.action === 'attack' && b0.op === 'off'))) return res.status(200).json({ ok: true, error: 'Auto block attack locked this account for ' + av0.lockSeconds + ' more seconds.' }); const out = b0.action === 'blocks' ? await blocksApi(uid, b0) : b0.action === 'guard' ? await guardApi(uid, b0) : b0.action === 'attack' ? await attackApi(uid, b0) : b0.action === 'profile' ? await profileApi(uid, b0) : await handle(req, uid, b0.message);
     return res.status(200).json(Object.assign({ ok: true }, out));
   } catch (e) {
     return res.status(500).json({ error: (e && e.message) || 'ChatLot failed' });

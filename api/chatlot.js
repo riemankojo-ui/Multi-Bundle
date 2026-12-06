@@ -75,7 +75,7 @@ async function repoCommand(req, uid, text) {
   if (m.on.test(t) || m.off.test(t)) {
     const on = m.on.test(t);
     await remember(uid, 'codeai', on ? 'on' : 'off');
-    return { text: on ? 'Code AI is on. When you use "explain file", that file (with secrets removed) is sent to Google AI to be explained. Say "stop code ai" to turn it off.' : 'Code AI is off.' };
+    return { text: on ? 'Code AI is on. Files you name (with secrets removed) are sent to Google AI so I can read and change them. Now send your request again and name the file, for example: in Multi-Bundle, in sync.js, make the user id a soft card. Say "stop code ai" to turn it off.' : 'Code AI is off.' };
   }
   const hit = m.repos.test(t) || m.repo.test(t) || m.commits.test(t) || m.file.test(t) || m.find.test(t) || m.explain.test(t);
   if (!hit) return null;

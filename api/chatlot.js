@@ -27,6 +27,7 @@ async function askGemini(message, userName, extra) {
   const prompt = `You are ChatLot, a helpful, smart AI assistant built inside the Multi Bundle app.
 The user's name is ${userName || 'unknown'}. 
 Reply to the user's message below in a friendly, concise manner. If they ask for code, give them the code.
+Never invent file contents, names, ids or data. If the user wants a change to one of their own files and no real file is shown below, ask for the repo and file in one short sentence, for example: In Multi-Bundle, which file? Then stop.
 
 ${extra ? 'Information from the GitHub account of the user (real data, use it to answer):\n' + extra + '\n\n' : ''}User Message: ${message}`;
 
@@ -234,6 +235,11 @@ async function blocksApi(uid, b) {
 
 const EDIT_RULES = '\n\nRules for changing code:\n- If the user wants a change to a file shown above, write one short sentence about what you changed, then give each change in exactly this format:\n<<<EDIT path/of/file>>>\n<<<FIND>>>\nlines copied exactly from the file (enough lines to be unique)\n<<<REPLACE>>>\nthe new lines\n<<<END>>>\n- FIND must match the file exactly, including spaces. Never touch lines that contain [REDACTED]. Use one EDIT block per change. Never write the whole file.\n- If the user is only asking a question, answer it and use no EDIT blocks.';
 
+function histOf(req) {
+  const h = (req.body && Array.isArray(req.body.history)) ? req.body.history.slice(-8) : [];
+  return h.map(function (x) { return { role: x && x.role === 'user' ? 'user' : 'bot', text: String((x && x.text) || '').slice(0, 800) }; });
+}
+
 async function applyEdits(uid, req, reply) {
   const re = /<<<EDIT\s+(.+?)>>>\s*<<<FIND>>>\n([\s\S]*?)\n<<<REPLACE>>>\n([\s\S]*?)\n?<<<END>>>/g;
   const edits = []; let m;
@@ -277,9 +283,11 @@ async function handle(req, uid, message) {
   let userName = null;
   try { const au = await admin.auth().getUser(uid); userName = au.displayName || null; } catch (e) {}
   if (!userName) userName = await recall(uid, 'name');
-  let extra = ''; try { extra = await repoContext(req, uid, text); } catch (e) {} if (req.__emit && extra) req.__emit({ label: 'Thinking it through' });
+  const hist = histOf(req); const histUser = hist.filter(function (x) { return x.role === 'user'; }).slice(-3).map(function (x) { return x.text; }).join(' ');
+  let extra = ''; try { extra = await repoContext(req, uid, histUser + ' ' + text); } catch (e) {} if (req.__emit && extra) req.__emit({ label: 'Thinking it through' });
   const editing = !!(req.__files && req.__files.length && /\b(edit|change|fix|update|add|remove|delete|replace|rename|rewrite|improve|modify|make|turn|move|increase|decrease|hide|show)\b/i.test(text));
-  const aiReply = await askGemini(editing ? text + EDIT_RULES : text, userName, extra);
+  const hp = hist.length ? 'Earlier in this chat:\n' + hist.map(function (x) { return (x.role === 'user' ? 'User: ' : 'ChatLot: ') + x.text; }).join('\n') + '\n\nNew message from the user:\n' : '';
+  const aiReply = await askGemini(hp + (editing ? text + EDIT_RULES : text), userName, extra);
   if (editing) { try { const ed = await applyEdits(uid, req, aiReply); if (ed) return ed; } catch (e) {} }
   
   return { text: aiReply };

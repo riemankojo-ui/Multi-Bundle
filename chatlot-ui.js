@@ -390,7 +390,8 @@
     showThinking(text);
     authHeaders().then(function (h) {
       h['x-stream'] = '1';
-      return fetch('/api/chatlot', { method: 'POST', headers: h, body: JSON.stringify({ message: text }) });
+      var hist = Array.prototype.slice.call(msgs.querySelectorAll('.clx-msg')).slice(-9, -1).map(function (n) { return { role: n.classList.contains('user') ? 'user' : 'bot', text: n.textContent || '' }; });
+      return fetch('/api/chatlot', { method: 'POST', headers: h, body: JSON.stringify({ message: text, history: hist }) });
     }).then(function (r) {
       return readStream(r).then(function (d) {
         return { ok: r.ok && d.ok !== false, status: r.status, data: d };

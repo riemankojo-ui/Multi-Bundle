@@ -293,7 +293,7 @@ async function rebuildCard(uid) {
   if (!r.ok || !r.data || !r.data.content || r.data.size > 150000) return { text: 'I could not open ' + lc.path + ' again.' };
   const raw = Buffer.from(r.data.content, 'base64').toString('utf8');
   let cur = raw, miss = 0;
-  lc.changes.forEach(function (c) { if (cur.split(c.find).length - 1 === 1) cur = cur.replace(c.find, function () { return c.rep; }); else miss++; });
+  lc.changes.forEach(function (c) { const l2 = locate(cur, c.find); if (l2) cur = cur.slice(0, l2.start) + (cur.indexOf('\r\n') > -1 ? String(c.rep).replace(/\r?\n/g, '\r\n') : c.rep) + cur.slice(l2.end); else miss++; });
   if (cur === raw) return { text: 'That change is already on GitHub, or the file changed, so I cannot show the card again.' };
   return { text: 'Here is the card again for ' + lc.path + '.' + (miss ? ' (' + miss + ' change' + (miss > 1 ? 's' : '') + ' no longer matched, so I skipped ' + (miss > 1 ? 'them' : 'it') + '.)' : ''), file: { repo: lc.repo, path: lc.path, original: raw, content: cur, changes: lc.changes } };
 }
@@ -465,6 +465,21 @@ function histOf(req) {
   return o;
 }
 
+function locate(content, find) {
+  const crlf = content.indexOf('\r\n') > -1;
+  const f0 = String(find).replace(/\r\n/g, '\n').replace(/^\n+|\n+$/g, '');
+  if (!f0.trim()) return null;
+  const tryExact = function (f) { const i = content.indexOf(f); if (i < 0) return null; if (content.indexOf(f, i + 1) > -1) return 'many'; return { start: i, end: i + f.length }; };
+  const r = tryExact(crlf ? f0.replace(/\n/g, '\r\n') : f0);
+  if (r === 'many') return null;
+  if (r) return r;
+  const esc = f0.split(/\s+/).filter(Boolean).map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('\\s+');
+  if (esc.length < 12) return null;
+  const re = new RegExp(esc, 'g'); const m1 = re.exec(content); if (!m1) return null;
+  if (re.exec(content)) return null;
+  return { start: m1.index, end: m1.index + m1[0].length };
+}
+
 async function applyEdits(uid, req, reply) {
   const re = /<<<EDIT\s+(.+?)>>>\s*<<<FIND>>>\n([\s\S]*?)\n<<<REPLACE>>>\n([\s\S]*?)\n?<<<END>>>/g;
   const edits = []; let m;
@@ -483,8 +498,8 @@ async function applyEdits(uid, req, reply) {
       out[meta.path] = { repo: meta.repo, path: meta.path, original: raw, content: raw, changes: [] };
     }
     const o = out[meta.path];
-    if (o.content.split(e.find).length - 1 !== 1) { fail++; continue; }
-    o.content = o.content.replace(e.find, function () { return e.rep; });
+    const loc = locate(o.content, e.find); if (!loc) { fail++; continue; }
+    o.content = o.content.slice(0, loc.start) + (o.content.indexOf('\r\n') > -1 ? String(e.rep).replace(/\r?\n/g, '\r\n') : e.rep) + o.content.slice(loc.end);
     o.changes.push({ find: e.find, rep: e.rep });
   }
   const files = Object.keys(out).map(function (k) { return out[k]; }).filter(function (o) { return o.content !== o.original; });

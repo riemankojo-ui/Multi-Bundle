@@ -22,6 +22,19 @@ async function vc(token, path, teamId, opts) {
   return j;
 }
 
+async function scopesOf(token) {
+  const out = [null];
+  try { const t = await vc(token, '/v2/teams?limit=50', null); (t.teams || []).forEach(x => out.push(x.id)); } catch (e) {}
+  return out;
+}
+
+async function findTeam(token, project) {
+  for (const id of await scopesOf(token)) {
+    try { await vc(token, '/v9/projects/' + encodeURIComponent(project), id); return id; } catch (e) {}
+  }
+  return null;
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
@@ -36,14 +49,19 @@ module.exports = async (req, res) => {
     const { action, project, key, value, sensitive, envId } = req.body || {};
     if (typeof project !== 'string' || !/^[\w.-]+$/.test(project)) return res.status(400).json({ error: 'Bad project name' });
 
-    const { token, teamId } = await getVercelToken(uid);
+    let { token, teamId } = await getVercelToken(uid);
+    if (action !== 'find' && !teamId) teamId = await findTeam(token, project);
 
     if (action === 'find') {
-      const fd = await vc(token, '/v9/projects?limit=100', teamId);
       const want = project.toLowerCase();
-      const all = fd.projects || [];
-      const hit = all.find(x => x.link && String(x.link.repo || '').toLowerCase() === want) || all.find(x => String(x.name || '').toLowerCase() === want.replace(/[^a-z0-9]/g, ''));
-      return res.status(200).json({ ok: true, name: hit ? hit.name : '' });
+      const scopes = teamId ? [teamId] : await scopesOf(token);
+      for (const sid of scopes) {
+        const fd = await vc(token, '/v9/projects?limit=100', sid).catch(() => ({}));
+        const all = fd.projects || [];
+        const hit = all.find(x => x.link && String(x.link.repo || '').toLowerCase() === want) || all.find(x => String(x.name || '').toLowerCase() === want.replace(/[^a-z0-9]/g, ''));
+        if (hit) return res.status(200).json({ ok: true, name: hit.name });
+      }
+      return res.status(200).json({ ok: true, name: '' });
     }
 
     // 1. LIST EXISTING VARIABLES

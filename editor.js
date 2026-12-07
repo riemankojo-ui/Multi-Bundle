@@ -1225,7 +1225,7 @@ $('editorNewBtn').onclick=async function(){const choice=window.__mbForceCreate?(
 
 function renderPreview(){
   if(window.self!==window.top)return;
-  var __pp=$('editorPreviewPane');if(!__pp||!__pp.classList.contains('open')||__pp.classList.contains('away'))return;
+  var __pp=$('editorPreviewPane');if(!__pp||!__pp.classList.contains('open')||__pp.classList.contains('away'))return;if(__pp.classList.contains('side')&&sideLive&&sideHot())return;
   if(!currentPath)return;
   const loader=$('editorPreviewLoader');
   if(loader)loader.classList.add('show');
@@ -1337,7 +1337,37 @@ $('editorPreviewBtn').onclick=function(){if(sideOn()){sideOpen();return}pvOpen()
 var pvPath='',pvHist=[];
 function sideOn(){try{return localStorage.getItem('mbSidePv')==='1'}catch(e){return false}}
 function sideWide(){return !!(window.matchMedia&&window.matchMedia('(min-width:850px)').matches)}
-var sideLive=false,sideLast='';
+var sideLive=false,sideLast='';window.__mbSide={on:function(){return sideOn()},set:function(v){sideSet(v)}};
+var sideSeen={},sideT=0,sideJsAt=0;
+function sideH(t){var h=5381,i;for(i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return t.length+':'+h}
+function sideTxt(f){return f.path===currentPath?ta.value:f.text}
+function sideMark(){files.forEach(function(f){var t=sideTxt(f);if(t!=null)sideSeen[f.path]=sideH(t)})}
+function sideCache(p,t){var x=(p.split('.').pop()||'').toLowerCase(),T={html:'text/html',htm:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript',json:'application/json',svg:'image/svg+xml',xml:'application/xml'};try{return caches.open('mb-live').then(function(c){return c.put('/__live/'+p.split('/').map(encodeURIComponent).join('/'),new Response(t,{headers:{'Content-Type':T[x]||'text/plain'}}))}).catch(function(){})}catch(e){return Promise.resolve()}}
+function sideHot(){
+  var w,d,l;
+  try{w=previewFrame.contentWindow;l=w.location;d=w.document}catch(e){return false}
+  if(!l||l.pathname.indexOf('/__live/')!==0||!d||!d.body)return false;
+  var shown=decodeURIComponent(l.pathname.slice(8)),js=false;
+  files.forEach(function(f){
+    var t=sideTxt(f);if(t==null)return;
+    var h=sideH(t);if(sideSeen[f.path]===h)return;
+    sideSeen[f.path]=h;
+    var x=(f.path.split('.').pop()||'').toLowerCase(),pr=sideCache(f.path,t);
+    if(x==='css'){
+      pr.then(function(){[].forEach.call(d.querySelectorAll('link[rel~="stylesheet"]'),function(a){var u;try{u=new URL(a.href,d.baseURI)}catch(e){return}if(decodeURIComponent(u.pathname)!=='/__live/'+f.path)return;a.href=u.pathname+'?mbv='+Date.now()})});
+    }else if(/^html?$/.test(x)&&(f.path===shown||((shown===''||/\/$/.test(shown))&&f.path===shown+'index.html'))){
+      var nd=new DOMParser().parseFromString(t,'text/html'),se=d.scrollingElement,sy=se?se.scrollTop:0;
+      var os=d.head.querySelectorAll('style'),ns=nd.head.querySelectorAll('style');
+      if(os.length===ns.length)[].forEach.call(os,function(s,i){if(s.textContent!==ns[i].textContent)s.textContent=ns[i].textContent});
+      d.body.className=nd.body.className;
+      d.body.innerHTML=nd.body.innerHTML;
+      if(se)se.scrollTop=sy;
+    }else if(x==='js'||x==='mjs')js=true;
+  });
+  if(js&&Date.now()-sideJsAt>4000){sideJsAt=Date.now();toast('JS saved. Tap the refresh button to run it','success')}
+  return true;
+}
+ta.addEventListener('input',function(){var pn=$('editorPreviewPane');if(!sideLive||!pn.classList.contains('side')||!pn.classList.contains('open')||pn.classList.contains('away'))return;clearTimeout(sideT);sideT=setTimeout(sideHot,250)});
 function sideSig(){var t=ta.value,h=5381,n=0,i;for(i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;files.forEach(function(f){if(f.text!=null)n+=f.text.length});return currentPath+'|'+t.length+'|'+h+'|'+n}
 function sideOpen(){
   var pn=$('editorPreviewPane');
@@ -1348,7 +1378,7 @@ function sideOpen(){
   if(sideWide()){pn.classList.add('dock');document.body.classList.add('pv-dock')}
   else{pn.classList.remove('dock');ta.readOnly=true;window.__pvKbOff()}
   var sg=sideSig();
-  if(first){sideLive=true;sideLast=sg;renderPreview();return}
+  if(sg!==sideLast){sideLast=sg;var rb=$('editorPreviewRefresh');if(rb&&rb.onclick)rb.onclick()}
   if(sg!==sideLast){sideLast=sg;var rb=$('editorPreviewRefresh');if(rb&&rb.onclick)rb.onclick()}
 }
 function sideHide(){var pn=$('editorPreviewPane');pn.classList.add('away');pn.classList.remove('pvfull');document.body.classList.remove('pv-dock');ta.readOnly=false}

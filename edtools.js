@@ -135,7 +135,7 @@
     row('ln', 'Line numbers', 'Show the numbers on the left') +
     row('awake', 'Keep screen on', 'Screen stays awake while you code') +
     row('autofix', 'Auto Fix Error', 'Show Fix Error in the error card More menu') +
-    row('autocreate', 'Auto Create Files', 'Let the app add workflow files to GitHub');
+    row('autocreate', 'Auto Create Files', 'Let the app add workflow files to GitHub') + row('side', 'Side preview', 'Preview slides in from the right and never restarts');
   document.body.appendChild(card);
 
   function paint() {
@@ -151,7 +151,7 @@
   function closeCard() { card.classList.remove('open'); }
   btn.addEventListener('click', function () {
     if (card.classList.contains('open')) return closeCard();
-    paint(); card.classList.add('open'); place();
+    S.side = !!(window.__mbSide && window.__mbSide.on()); paint(); card.classList.add('open'); place();
   });
   document.addEventListener('click', function (e) { if (!card.contains(e.target) && !btn.contains(e.target)) closeCard(); });
   window.addEventListener('resize', function () { closeCard(); moved = false; });
@@ -161,6 +161,7 @@
     var k = b.getAttribute('data-k'); S[k] = !S[k]; put('mb_ed_' + k, S[k]); paint();
     if (k === 'wrap') applyWrap();
     else if (k === 'ln') applyLn();
+    else if (k === 'side') { if (window.__mbSide) window.__mbSide.set(S.side); toast('Side preview ' + (S.side ? 'on' : 'off'), 'success'); }
     else if (k === 'autofix' || k === 'autocreate') { toast((k === 'autofix' ? 'Auto Fix Error ' : 'Auto Create Files ') + (S[k] ? 'on' : 'off'), 'success'); }
     else if (S.awake) {
       lock().then(function () { toast('Screen will stay on', 'success'); }).catch(function () {

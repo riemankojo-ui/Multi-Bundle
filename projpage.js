@@ -96,6 +96,21 @@
     } catch(e) { console.error(e); }
   }
 
+  function vSync() {
+    var cu = null; try { cu = firebase.auth().currentUser; } catch (e) {}
+    if (!cu) return;
+    var was = !!vTok() && !!vProf();
+    vSave({ action: 'status' }).then(function (r) {
+      if (!r || !r.connected) return;
+      try {
+        localStorage.setItem(VT, 'connected');
+        if (r.profile) { var o = r.profile; o.uid = cu.uid; localStorage.setItem('mb_vercel_prof', JSON.stringify(o)); }
+      } catch (e) {}
+      if (!was) { try { if (typeof openProjectDetail === 'function' && currentProjectId) openProjectDetail(currentProjectId); } catch (e) {} }
+    }).catch(function () {});
+  }
+  try { firebase.auth().onAuthStateChanged(function (u) { if (u) vSync(); }); } catch (e) {}
+
   function vProf() { try { var o = JSON.parse(localStorage.getItem('mb_vercel_prof') || 'null'); var cu = firebase.auth().currentUser; if (o && cu && o.uid === cu.uid) return o; } catch (e) {} return null; }
 
   function vAvatar(o, size) {
@@ -125,7 +140,7 @@
       var body = '<div style="display:flex;align-items:center;padding:0 16px 12px;border-bottom:2px solid #2a2c34"><b style="flex:1;font-size:16px">Connect with token</b><button id="vtBack" style="background:transparent;border:0;color:#8f919b;font-weight:700;font-size:14px;padding:10px 0 10px 10px;cursor:pointer">Back</button></div><div style="flex:1;overflow-y:auto;padding:20px 16px">';
       if (pr) body += '<div style="display:flex;align-items:center;gap:14px;margin-bottom:20px">' + vAvatar(pr, 64) + '<div><b style="font-size:17px">' + h(pr.name || pr.username) + '</b><div style="color:#8f919b;font-size:13px;margin-top:2px">@' + h(pr.username) + ' - Connected</div></div></div>';
       body += '<div style="color:#8f919b;font-size:13px;line-height:1.6;margin-bottom:12px">In Vercel open Account Settings, then Tokens, then Create Token. Pick your account as the scope and no expiration, then paste the token here.</div>' +
-        '<input id="vtInput" type="password" autocomplete="off" placeholder="Paste your Vercel token" style="width:100%;box-sizing:border-box;background:#1c1d22;border:1px solid #303139;color:#fff;border-radius:8px;padding:14px;font-size:14px;font-family:inherit;outline:none">' +
+        '<input id="vtInput" type="password" autocomplete="off" placeholder="' + (pr ? 'Token saved on your account. Paste a new one to replace it' : 'Paste your Vercel token') + '" style="width:100%;box-sizing:border-box;background:#1c1d22;border:1px solid #303139;color:#fff;border-radius:8px;padding:14px;font-size:14px;font-family:inherit;outline:none">' +
         '<button id="vtSave" style="width:100%;margin-top:14px;background:#ededed;color:#0a0a0a;border:0;border-radius:8px;padding:14px;font-weight:800;font-size:14px;cursor:pointer">Save</button>';
       if (pr) body += '<button id="vtClear" style="width:100%;margin-top:12px;background:transparent;color:#ff6b75;border:1px solid #3a2226;border-radius:8px;padding:14px;font-weight:700;font-size:14px;cursor:pointer">Clear token</button>';
       body += '</div>';

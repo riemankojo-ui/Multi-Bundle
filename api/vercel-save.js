@@ -14,6 +14,11 @@ module.exports = async (req, res) => {
   try {
     const b = req.body || {};
     const ref = admin.firestore().doc('users/' + uid + '/private/vercel');
+    if (b.action === 'status') {
+      const sd = await ref.get();
+      if (!sd.exists || !sd.data().accessToken) return res.status(200).json({ ok: true, connected: false });
+      return res.status(200).json({ ok: true, connected: true, mode: sd.data().mode || 'oauth', profile: sd.data().profile || null });
+    }
     if (b.action === 'clear') {
       await ref.delete();
       return res.status(200).json({ ok: true });

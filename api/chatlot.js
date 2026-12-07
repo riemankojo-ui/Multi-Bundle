@@ -19,7 +19,7 @@ async function recall(uid, key) {
   } catch (e) { return null; }
 }
 
-async function askGemini(message, userName, extra) {
+async function askGeminiOne(message, userName, extra, model) {
   if (!process.env.GEMINI_API_KEY) {
     return "My AI brain isn't connected yet. Please add GEMINI_API_KEY to Vercel.";
   }
@@ -32,17 +32,78 @@ Never invent file contents, names, ids or data. If the user wants a change to on
 ${extra ? 'Information from the GitHub account of the user (real data, use it to answer):\n' + extra + '\n\n' : ''}User Message: ${message}`;
 
   try {
-    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + process.env.GEMINI_API_KEY, {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + process.env.GEMINI_API_KEY, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error?.message || 'AI failed');
+    if (!res.ok) { const er = new Error(data.error?.message || 'AI failed'); er.status = res.status; throw er; }
     return data.candidates[0].content.parts[0].text;
   } catch (e) {
-    return "I had trouble thinking right now. Error: " + e.message;
+    e.model = model; throw e;
   }
+}
+
+const DEFAULT_MODELS = ['gemini-3.5-flash-lite'];
+
+async function getModels(uid) {
+  try {
+    const v = await recall(uid, 'models');
+    const a = v ? JSON.parse(v) : null;
+    if (Array.isArray(a) && a.length) {
+      const ok = a.filter(function (m) { return /^gemini-[a-z0-9.\-]{2,50}$/.test(String(m)); }).slice(0, 6);
+      if (ok.length) return ok;
+    }
+  } catch (e) {}
+  return DEFAULT_MODELS.slice();
+}
+
+async function testModel(id) {
+  if (!process.env.GEMINI_API_KEY) return { ok: false, msg: 'GEMINI_API_KEY is not set on Vercel.' };
+  try {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + id + ':generateContent?key=' + process.env.GEMINI_API_KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: 'hi' }] }], generationConfig: { maxOutputTokens: 5 } }) });
+    if (r.ok || r.status === 429) return { ok: true };
+    const d = await r.json().catch(function () { return {}; });
+    return { ok: false, msg: String((d.error && d.error.message) || ('Google said ' + r.status)).slice(0, 160) };
+  } catch (e) { return { ok: false, msg: 'Could not reach Google.' }; }
+}
+
+async function modelsApi(uid, b) {
+  let list = await getModels(uid);
+  const id = String(b.id || '').trim().toLowerCase().replace(/^models\//, '');
+  if (b.op === 'add') {
+    if (!/^gemini-[a-z0-9.\-]{2,50}$/.test(id)) return { error: 'Use a Gemini model name, like gemini-3.1-flash-lite', models: list };
+    if (list.indexOf(id) > -1) return { error: 'Already in the list', models: list };
+    if (list.length >= 6) return { error: 'You can have 1 main model and 5 backups', models: list };
+    const t = await testModel(id);
+    if (!t.ok) return { error: t.msg, models: list };
+    list.push(id);
+  } else if (b.op === 'remove') {
+    list = list.filter(function (m) { return m !== id; });
+    if (!list.length) list = DEFAULT_MODELS.slice();
+  } else if (b.op === 'up') {
+    const i = list.indexOf(id);
+    if (i > 0) { const t = list[i - 1]; list[i - 1] = list[i]; list[i] = t; }
+  }
+  if (b.op === 'add' || b.op === 'remove' || b.op === 'up') await remember(uid, 'models', list);
+  return { models: list };
+}
+
+async function askGemini(message, userName, extra, opt) {
+  const models = (opt && opt.models && opt.models.length) ? opt.models : DEFAULT_MODELS;
+  const tried = []; let last = null;
+  for (let i = 0; i < models.length; i++) {
+    try {
+      if (i > 0 && opt && typeof opt.note === 'function') opt.note('Switching to ' + models[i]);
+      return await askGeminiOne(message, userName, extra, models[i]);
+    } catch (e) {
+      last = e; tried.push(models[i]);
+      const s = e && e.status;
+      if (!(!s || s === 404 || s === 408 || s === 429 || s >= 500)) break;
+    }
+  }
+  return 'I had trouble thinking right now. I tried ' + tried.join(', ') + '. Last error: ' + ((last && last.message) || 'unknown');
 }
 
 async function getBlocks(uid) {
@@ -510,6 +571,7 @@ async function applyEdits(uid, req, reply) {
 }
 
 async function handle(req, uid, message) {
+  if (req.body && req.body.action === 'models') return await modelsApi(uid, req.body);
   const text = String(message || '').trim();
   if (!text) return { text: 'Say something!' };
   const rc = await repoCommand(req, uid, text);
@@ -530,7 +592,7 @@ async function handle(req, uid, message) {
   const editing = !!(req.__files && req.__files.length && /\b(edit|change|fix|update|add|remove|delete|replace|rename|rewrite|improve|modify|make|turn|move|increase|decrease|hide|show)\b/i.test(text));
   if (req.__files && req.__files.length && /\b(full|whole|entire)\s+(file|code)\b|\b(give|send)\s+me\s+(the\s+)?file\b/i.test(text)) { try { const f0 = req.__files[0]; const tk0 = await getGithubToken(uid); const r0 = await gh(tk0, '/repos/' + f0.repo + '/contents/' + f0.path.split('/').map(encodeURIComponent).join('/')); if (r0.ok && r0.data && r0.data.content && r0.data.size <= 150000) { const raw0 = Buffer.from(r0.data.content, 'base64').toString('utf8'); return { text: 'Here is the full file ' + f0.path + '.', file: { repo: f0.repo, path: f0.path, original: raw0, content: raw0, changes: [] } }; } } catch (e) {} }
   const hp = hist.length ? 'Earlier in this chat:\n' + hist.map(function (x) { return (x.role === 'user' ? 'User: ' : 'ChatLot: ') + x.text; }).join('\n') + '\n\nNew message from the user:\n' : '';
-  const aiReply = await askGemini(hp + (editing ? text + EDIT_RULES : text), userName, extra);
+  const aiReply = await askGemini(hp + (editing ? text + EDIT_RULES : text), userName, extra, { models: await getModels(uid), note: function (t) { if (req.__emit) req.__emit({ label: t }); } });
   if (editing) { try { const ed = await applyEdits(uid, req, aiReply); if (ed) return ed; } catch (e) {} }
   
   return { text: aiReply };

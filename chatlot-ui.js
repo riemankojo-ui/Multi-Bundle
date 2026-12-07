@@ -66,7 +66,7 @@
     '.clx-rt .clx-tf{padding:0 14px 8px;font-size:12px}',
     '.clx-rb{height:min(52vh,440px);overflow:hidden;border-top:1px solid #25262d;padding:8px 14px;font-family:monospace;font-size:12px;line-height:18px;color:#9aa0b4;white-space:pre}',
     '#clxThinking{animation:none!important}',
-    '.clx-rt .clx-tt{animation:none!important;background:none!important;-webkit-text-fill-color:#9aa0b4!important;color:#9aa0b4!important}',
+    '.clx-rt .clx-tt{font-size:13px}',
     '.clx-rb div{white-space:pre;overflow:hidden;text-overflow:ellipsis}'
   ].join('\n');
 
@@ -476,6 +476,85 @@
   window.clxSyncPull = function () { return csPull(); };
   setInterval(function () { if (root && root.classList.contains('open') && !sending && document.visibilityState === 'visible') csPull(); }, 25000);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && root && root.classList.contains('open') && !sending) csPull(); });
+  var cms = null, cmsList = [], cmsBusy = false;
+  var CMS_PRESETS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'];
+  function cmsApi(body) {
+    return Promise.resolve(authHeaders()).then(function (h) {
+      return fetch('/api/chatlot', { method: 'POST', headers: h, body: JSON.stringify(Object.assign({ action: 'models' }, body)) });
+    }).then(function (r) { return r.json(); });
+  }
+  function cmsSay(t, bad) { var m = cms.querySelector('.ms-msg'); m.textContent = t || ''; m.style.color = bad ? '#f87171' : '#4ade80'; }
+  function cmsPaint() {
+    var list = cms.querySelector('.ms-list'); list.innerHTML = '';
+    cmsList.forEach(function (m, i) {
+      var row = document.createElement('div'); row.className = 'ms-row';
+      var t = document.createElement('div'); t.className = 'ms-t';
+      var s = document.createElement('small'); s.textContent = i === 0 ? 'MAIN' : 'BACKUP ' + i;
+      var b = document.createElement('b'); b.textContent = m;
+      t.appendChild(s); t.appendChild(b); row.appendChild(t);
+      if (i > 0) { var up = document.createElement('button'); up.type = 'button'; up.className = 'ms-b'; up.textContent = '\u2191'; up.setAttribute('aria-label', 'Move up'); up.onclick = function () { cmsDo({ op: 'up', id: m }); }; row.appendChild(up); }
+      if (cmsList.length > 1) { var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'ms-b'; rm.textContent = '\u2715'; rm.setAttribute('aria-label', 'Remove'); rm.onclick = function () { cmsDo({ op: 'remove', id: m }); }; row.appendChild(rm); }
+      list.appendChild(row);
+    });
+  }
+  function cmsDo(body) {
+    if (cmsBusy) return null;
+    cmsBusy = true; cmsSay('');
+    return cmsApi(body).then(function (r) {
+      if (r && r.models) { cmsList = r.models; cmsPaint(); }
+      if (r && r.error) cmsSay(r.error, true);
+      else if (body.op === 'add') { cms.querySelector('input').value = ''; cmsSay('Added'); }
+    }).catch(function () { cmsSay('Could not reach the server', true); }).then(function () { cmsBusy = false; });
+  }
+  function cmsClose() { cms.classList.remove('show'); setTimeout(function () { cms.classList.remove('open'); }, 260); }
+  function cmsBuild() {
+    if (cms) return;
+    var st = document.createElement('style');
+    st.textContent = [
+      '#clxMs{display:none;position:absolute;inset:0;z-index:7;background:rgba(0,0,0,.45)}',
+      '#clxMs.open{display:block}',
+      '#clxMs .ms-sheet{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:78%;display:flex;flex-direction:column;background:#17181d;border-radius:22px 22px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.55);transform:translateY(100%);transition:transform .26s cubic-bezier(.2,.8,.25,1);padding-bottom:env(safe-area-inset-bottom,0px)}',
+      '#clxMs.show .ms-sheet{transform:none}',
+      '#clxMs .ms-grip{width:38px;height:4px;border-radius:2px;background:#3a3b43;margin:10px auto 6px;flex-shrink:0}',
+      '#clxMs .ms-h{padding:4px 18px 10px;flex-shrink:0}',
+      '#clxMs .ms-h b{display:block;font-size:17px;color:#E9E7E2}',
+      '#clxMs .ms-h span{display:block;font-size:12px;color:#8f919b;margin-top:4px;line-height:1.5}',
+      '#clxMs .ms-list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 14px 8px}',
+      '#clxMs .ms-row{display:flex;align-items:center;gap:10px;background:#1e2026;border-radius:14px;padding:11px 12px;margin-bottom:8px}',
+      '#clxMs .ms-t{flex:1;min-width:0}',
+      '#clxMs .ms-t small{display:block;font-size:10px;font-weight:800;letter-spacing:.6px;color:#8f919b}',
+      '#clxMs .ms-t b{display:block;font:600 13px monospace;color:#E9E7E2;overflow-wrap:anywhere;margin-top:2px}',
+      '#clxMs .ms-b{background:#272932;color:#c9cad1;border:0;border-radius:10px;width:34px;height:34px;font-size:15px;cursor:pointer;flex-shrink:0}',
+      '#clxMs .ms-f{flex-shrink:0;padding:10px 14px 12px;border-top:1px solid #25262d}',
+      '#clxMs .ms-add{display:flex;gap:8px}',
+      '#clxMs .ms-add input{flex:1;min-width:0;background:#1e2026;border:1px solid #2c2d34;color:#E9E7E2;border-radius:12px;padding:11px 12px;font:13px monospace;outline:none}',
+      '#clxMs .ms-add button{background:#E9E7E2;color:#0a0a0a;border:0;border-radius:12px;padding:0 16px;font-weight:800;font-size:13px;cursor:pointer}',
+      '#clxMs .ms-chips{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px}',
+      '#clxMs .ms-chips button{flex-shrink:0;background:#22242b;color:#c9cad1;border:0;border-radius:999px;padding:6px 11px;font:11px monospace;cursor:pointer}',
+      '#clxMs .ms-msg{font-size:12px;margin-top:8px}'
+    ].join('');
+    document.head.appendChild(st);
+    cms = document.createElement('div'); cms.id = 'clxMs';
+    cms.innerHTML = '<div class="ms-sheet"><div class="ms-grip"></div><div class="ms-h"><b>Models</b><span>ChatLot asks the Main model first. If it hits its limit or fails, it tries the next one. You can have 1 main model and 5 backups.</span></div><div class="ms-list"></div><div class="ms-f"><div class="ms-add"><input type="text" placeholder="gemini-3.1-flash-lite" autocapitalize="none" autocomplete="off" spellcheck="false"><button type="button">Add</button></div><div class="ms-chips"></div><div class="ms-msg"></div></div></div>';
+    root.appendChild(cms);
+    var inp = cms.querySelector('input'), addBtn = cms.querySelector('.ms-add button'), chips = cms.querySelector('.ms-chips');
+    CMS_PRESETS.forEach(function (p) { var c = document.createElement('button'); c.type = 'button'; c.textContent = p; c.onclick = function () { inp.value = p; }; chips.appendChild(c); });
+    function add() { var v = inp.value.trim(); if (!v) return; addBtn.textContent = '...'; Promise.resolve(cmsDo({ op: 'add', id: v })).then(function () { addBtn.textContent = 'Add'; }); }
+    addBtn.onclick = add;
+    inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); add(); } };
+    cms.addEventListener('click', function (e) { if (e.target === cms) cmsClose(); });
+    var sheet = cms.querySelector('.ms-sheet'), y0 = 0, dy = 0, drag = false;
+    function ds(e) { y0 = e.touches[0].clientY; dy = 0; drag = true; sheet.style.transition = 'none'; }
+    function dm(e) { if (!drag) return; dy = Math.max(0, e.touches[0].clientY - y0); sheet.style.transform = 'translateY(' + dy + 'px)'; }
+    function de() { if (!drag) return; drag = false; sheet.style.transition = ''; sheet.style.transform = ''; if (dy > 80) cmsClose(); }
+    [cms.querySelector('.ms-grip'), cms.querySelector('.ms-h')].forEach(function (n) { n.addEventListener('touchstart', ds, { passive: true }); n.addEventListener('touchmove', dm, { passive: true }); n.addEventListener('touchend', de); });
+  }
+  window.clxModelsOpen = function () {
+    cmsBuild();
+    cms.classList.add('open'); void cms.offsetWidth; cms.classList.add('show');
+    cmsSay('');
+    cmsApi({ op: 'get' }).then(function (r) { if (r && r.models) { cmsList = r.models; cmsPaint(); } }).catch(function () { cmsSay('Could not load your models', true); });
+  };
   function showThinkingOld() {
     var row = el('div', 'clx-row');
     row.id = 'clxThinking';
@@ -689,6 +768,7 @@
         '<button type="button" class="clxx-item" data-clx="fill" data-text="list commits ">' + ic('commit') + '<span>List commits</span></button>' +
         '<button type="button" class="clxx-item" data-clx="fill" data-text="read file ">' + ic('file') + '<span>Read a file</span></button>' +
         '<button type="button" class="clxx-item" data-clx="fill" data-text="define ">' + ic('search') + '<span>Define a word</span></button>' +
+        '<button type="button" class="clxx-item" data-clx="models"><svg class="clxx-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span>Models</span></button>' +
         '<div class="clx-sep"></div>' +
         '<button type="button" class="clxx-item" data-clx="close">' + ic('back') + '<span>Back to Multi Bundle</span></button>';
 
@@ -799,6 +879,7 @@
         if (act === 'send') send(txt);
         else if (act === 'fill') { input.value = txt; input.focus(); }
         else if (act === 'close') closeChat();
+        else if (act === 'models') { if (window.clxModelsOpen) window.clxModelsOpen(); }
       });
     })();
 

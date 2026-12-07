@@ -947,7 +947,7 @@ if(btn.dataset.dir && !state.selecting){
         '<button class="dv-more" data-i="' + i + '" data-a="menu" aria-label="Options">\u22EE</button></div>';
     }).join('') || '<div class="dv-empty">Nothing here yet. Upload with the Google Drive button in Files.</div>';
     pg.innerHTML = head + '<section class="card"><div class="dv-bar">' + crumbs + '</div>' +
-      '<div class="dv-tools"><button class="btn secondary" id="dvNew">New folder</button><button class="btn secondary" id="dvRefresh">Refresh</button></div>' +
+      '<div class="dv-tools"><button class="dv-new" id="dvNew" aria-label="New folder" title="New folder"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/><path d="M12 10.5v5M9.5 13h5"/></svg></button></div>' +
       '<div class="dv-list">' + rows + '</div></section>';
   }
 
@@ -1051,12 +1051,13 @@ if(btn.dataset.dir && !state.selecting){
       '.dv-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-bottom:10px}',
       '.dv-crumb{background:none;border:0;color:var(--text);font-weight:700;font-size:13px;padding:4px 2px;cursor:pointer;font-family:inherit}',
       '.dv-sep{color:var(--muted)}',
-      '.dv-tools{display:flex;gap:8px;margin-bottom:10px}',
-      '.dv-tools .btn{flex:1}',
+      '.dv-tools{display:flex;margin-bottom:6px}',
+      '.dv-new{background:none;border:0;color:rgba(255,255,255,.85);padding:6px 4px;cursor:pointer;display:flex;align-items:center}',
+      '.dv-new:active{opacity:.6}',
       '.dv-list{display:flex;flex-direction:column;gap:6px}',
       '.dv-row{display:flex;align-items:center;background:#17181c;border:1px solid #25262c;border-radius:12px}',
       '.dv-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;color:var(--text);text-align:left;padding:10px 11px;cursor:pointer;font-family:inherit}',
-      '.dv-ic{flex:none;width:44px;height:44px;border-radius:12px;background:#202126;display:flex;align-items:center;justify-content:center}',
+      '.dv-ic{flex:none;width:44px;height:44px;border-radius:12px;background:transparent;display:flex;align-items:center;justify-content:center}',
       '.dv-nm{display:flex;flex-direction:column;min-width:0}',
       '.dv-nm b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.dv-nm i{font-size:11px;color:var(--muted);font-style:normal}',

@@ -759,6 +759,7 @@ var mo=new MutationObserver(sweep);mo.observe(tb,{childList:true,subtree:true});
   function saveSig(u){try{localStorage.setItem('mb_cloudsig_'+u.uid,JSON.stringify(sig))}catch(e){}}
   window.cloudProj.save=async function(arr){
     var u=await who();if(!u||!arr)return;
+    if(window.__cloudRestoreDone===false)return;
     loadSig(u);
     if(window.__cpUid&&window.__cpUid!=='local'){var __em=(u.email||(u.providerData&&u.providerData[0]&&u.providerData[0].email)||'').toLowerCase();var __ck=__em?('e:'+__em):u.uid;if(window.__cpUid!==__ck)return}
     arr=arr.filter(function(x){return !(window.__delChk&&window.__delChk[x&&x.id])});
@@ -836,7 +837,7 @@ var mo=new MutationObserver(sweep);mo.observe(tb,{childList:true,subtree:true});
         var d=__docs[di];
         var m=d.data(),files=[];
         var snap=await d.ref.collection('files').get();
-        snap.forEach(function(x){var f=x.data();if(!m.paths||m.paths.indexOf(f.path)>=0)files.push({path:f.path,name:f.name,size:f.size,type:f.type,text:f.text})});
+        snap.forEach(function(x){var f=x.data();if(!m.paths||window.__cloudAllFiles||m.paths.indexOf(f.path)>=0)files.push({path:f.path,name:f.name,size:f.size,type:f.type,text:f.text})});
         for(var zi=files.length-1;zi>=0;zi--){var zf=files[zi];if(typeof zf.text==='string'&&zf.text.indexOf(ZP)===0){try{zf.text=await unGzText(zf.text.slice(ZP.length))}catch(e){files.splice(zi,1)}}}
         if(m.bpaths&&m.bpaths.length){
           var bs=await d.ref.collection('blobs').get(),g={};

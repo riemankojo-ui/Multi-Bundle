@@ -91,7 +91,8 @@
     try {
       try { localStorage.removeItem('mb_restored2_' + u.uid); } catch (e) {}
       window.__cloudRestoreDone = false;
-      var changed = await window.__restoreFromCloud();
+      window.__cloudAllFiles = true;
+      var changed; try { changed = await window.__restoreFromCloud(); } finally { window.__cloudAllFiles = false; }
       if (typeof window.__refreshProjects === 'function') await window.__refreshProjects();
       out(changed ? 'Added missing files from the cloud. Press Check cloud to confirm.' : 'Nothing was missing, or the cloud has no more files than this phone.');
     } catch (e) { out('Download failed: ' + esc(e && e.message || e)); }

@@ -539,6 +539,7 @@ module.exports = async (req, res) => {
   }
 
   try {
+    const b0 = req.body || {}; const av0 = attackView(await attackRead(uid)); if (av0.locked && ((b0.action === 'blocks' && b0.op === 'remove') || (b0.action === 'guard' && (b0.op === 'off' || b0.op === 'open')) || (b0.action === 'attack' && b0.op === 'off'))) return res.status(200).json({ ok: true, error: 'Auto block attack locked this account for ' + av0.lockSeconds + ' more seconds.' }); const out = b0.action === 'blocks' ? await blocksApi(uid, b0) : b0.action === 'guard' ? await guardApi(uid, b0) : b0.action === 'attack' ? await attackApi(uid, b0) : b0.action === 'profile' ? await profileApi(uid, b0) : b0.action === 'preview' ? await previewApi(uid, b0) : b0.action === 'chats' ? await chatsApi(uid, b0) : await handle(req, uid, b0.message);
     if (req.__emit) { res.write(JSON.stringify(Object.assign({ t: 'done', ok: true }, out)) + '\n'); return res.end(); }
     return res.status(200).json(Object.assign({ ok: true }, out));
   } catch (e) {

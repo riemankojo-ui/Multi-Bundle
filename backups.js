@@ -193,8 +193,33 @@ actionCard +
   try { var sv = JSON.parse(localStorage.getItem('mb_drive_tok') || 'null'); if (sv && sv.t && Date.now() < sv.e) { driveTok = sv.t; driveTokExp = sv.e; } } catch (e) {}
   function driveSave() { try { if (driveTok) localStorage.setItem('mb_drive_tok', JSON.stringify({ t: driveTok, e: driveTokExp })); else localStorage.removeItem('mb_drive_tok'); } catch (e) {} }
   async function getDriveToken() { var t = await getDriveToken0(); driveSave(); return t; }
+  async function driveApi(action) {
+    var cu = firebase.auth().currentUser || await new Promise(function (res) { var un = firebase.auth().onAuthStateChanged(function (u) { un(); res(u); }); });
+    if (!cu) return null;
+    var t = await cu.getIdToken();
+    var r = await fetch('/api/drive?action=' + action, { method: 'POST', headers: { Authorization: 'Bearer ' + t } });
+    var j = null; try { j = await r.json(); } catch (e) {}
+    return { ok: r.ok, j: j || {} };
+  }
+  async function driveServerToken() {
+    try {
+      var r = await driveApi('token');
+      if (r && r.ok && r.j.token) {
+        driveTok = r.j.token; driveTokExp = Date.now() + Math.max(60, (r.j.expires || 3600) - 120) * 1000; driveSave();
+        try { localStorage.setItem('mb_drive_connected', 'true'); } catch (e) {}
+        return driveTok;
+      }
+    } catch (e) {}
+    return null;
+  }
+  async function driveServerConnect() {
+    try { var r = await driveApi('url'); if (r && r.ok && r.j.url) { location.href = r.j.url; return true; } } catch (e) {}
+    return false;
+  }
   async function getDriveToken0() {
     if (driveTok && Date.now() < driveTokExp) return driveTok;
+    var srv = await driveServerToken(); if (srv) return srv;
+    if (await driveServerConnect()) return new Promise(function () {});
     var auth = firebase.auth(), cu = auth.currentUser;
     var provider = new firebase.auth.GoogleAuthProvider();
     provider.addScope('https://www.googleapis.com/auth/drive.file');
@@ -837,6 +862,7 @@ if(btn.dataset.dir && !state.selecting){
   function dvPage() { return document.getElementById('drivePage'); }
 
   async function dvCall(path, method, body) {
+    if (!dvHasToken()) await driveServerToken();
     if (!dvHasToken()) { var a1 = new Error('Connect Google Drive again'); a1.dvAuth = true; throw a1; }
     var r = await fetch(path, {
       method: method || 'GET',
@@ -873,7 +899,7 @@ if(btn.dataset.dir && !state.selecting){
     try { toast('Connecting to Google Drive\u2026'); await getDriveToken(); await dvLoad(); } catch (e) { dvErr(e); }
   }
 
-  function dvOpen() { if (dvHasToken()) dvLoad(); else dvRender(); }
+  function dvOpen() { if (dvHasToken()) return dvLoad(); driveServerToken().then(function (t) { if (t) dvLoad(); else dvRender(); }); }
 
   function dvIcon(f) {
     var n = String(f.name || '').toLowerCase(), m = f.mimeType || '';
@@ -1045,6 +1071,7 @@ if(btn.dataset.dir && !state.selecting){
     document.head.appendChild(st);
   }
   dvBuild();
+  try { var dq = new URLSearchParams(location.search).get('drive'); if (dq) { history.replaceState(null, '', location.pathname); setTimeout(function () { if (dq === 'connected') { toast('Google Drive connected', 'success'); if (window.showTab) window.showTab('drive'); } else toast('Google Drive connection failed', 'error'); }, 1200); } } catch (e) {}
 
   function dvAddProjBtn() {
     var inp = document.getElementById('zipInput');

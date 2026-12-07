@@ -224,7 +224,9 @@ function injectCss(){
   if($('stStyle'))return;
   var st=document.createElement('style');st.id='stStyle';
   st.textContent=[
-    '#settingsRoot{display:flex;flex-direction:column;gap:12px}',
+    '#settingsRoot{display:flex;flex-direction:column;gap:0}',
+    '#settingsRoot .card,#settingsRoot section{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:16px 0!important;margin:0!important;border-bottom:1px solid var(--line)!important}',
+    '#settingsRoot>:last-child{border-bottom:0!important}',
     '#settingsRoot .st-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}',
     '#settingsRoot .st-head h2{margin:2px 0 0;font-size:17px}',
     '#homeDomains .st-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}',

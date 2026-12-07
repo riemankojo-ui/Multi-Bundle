@@ -203,12 +203,13 @@
 </section>
 
 <section id="githubPage" class="tab-page" hidden>
-  <section class="card">
-    <label class="eyebrow">GITHUB</label>
-    <h1>GitHub <span>Repos</span></h1>
-    <p>Sign in with GitHub to see all your repos, including private ones. No token needed.</p>
-    <button id="ghOauthBtn" class="btn primary" style="width:100%">Connect with GitHub</button>
-    <button id="ghImportBtn" class="btn secondary" style="width:100%;margin-top:10px" onclick="document.getElementById('githubPage').classList.toggle('gh-open')">Import</button>
+  <section class="card" style="background:transparent;border:0;border-radius:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0;margin-bottom:10px">
+    <label class="eyebrow" style="display:block;margin:0 0 4px">GITHUB</label>
+    <p style="margin:0 0 10px;font-size:12.5px;line-height:1.45;color:var(--muted)">Import your GitHub repos, private ones too. No token needed.</p>
+    <div style="display:flex;gap:8px">
+      <button id="ghOauthBtn" class="btn primary" style="flex:1;margin:0;padding:9px 12px;font-size:13px">Connect with GitHub</button>
+      <button id="ghImportBtn" class="btn secondary" style="flex:1;margin:0;padding:9px 12px;font-size:13px" onclick="document.getElementById('githubPage').classList.toggle('gh-open')">Import</button>
+    </div>
     <style>#githubPage:not([hidden]){display:flex;flex-direction:column}#githubPage:has(#githubLoggedIn:not([hidden])) #ghOauthBtn{display:none}#githubPage #githubLoggedOut{display:block}#githubPage > section:has(#githubLoggedOut),#githubPage > section:has(#ghPublicUrl){order:1}#ghProfileCard{order:2}#githubPage:not(:has(#githubLoggedIn:not([hidden]))) #ghProfileCard{display:none}#githubPage:not(.gh-open) > section:not(:has(#ghImportBtn)):not(#ghProfileCard){display:none}</style>
   </section>
   <section class="card" id="ghProfileCard">

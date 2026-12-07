@@ -93,8 +93,8 @@
       '<div class="acc-txt"><b>' + esc(nameOf(p)) + '</b><small>' + esc(p.email) + '</small>' + (prov ? '<em class="acc-badge">' + prov + '</em>' : '') + '</div>' +
       '<button class="btn secondary acc-out" onclick="window.signOutGoogle()">Sign out</button></div>';
   }
-  var mbIds = null, mbIdsUid = '';
-  (function () { if (document.getElementById('mbIdsStyle')) return; var s = document.createElement('style'); s.id = 'mbIdsStyle'; s.textContent = '.mb-ids{margin:8px 14px 4px}.mb-id-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #22242b}.mb-id-t{flex:1;min-width:0}.mb-id-t small{display:block;font-size:10px;font-weight:800;letter-spacing:.5px;color:#8f919b}.mb-id-t b{display:block;font-size:12px;overflow-wrap:anywhere}.mb-ids button{background:#22242b;color:#fff;border:0;border-radius:8px;padding:7px 12px;font-weight:700;font-size:12px;cursor:pointer;font-family:inherit}'; document.head.appendChild(s); })();
+  var mbIds = null, mbIdsUid = '', mbIdsDone = {};
+  (function () { if (document.getElementById('mbIdsStyle')) return; var s = document.createElement('style'); s.id = 'mbIdsStyle'; s.textContent = '.mb-ids{margin:0;display:flex;flex-direction:column;gap:4px;width:100%}.mb-id-row{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:10px 12px;background:#1c1d22;border:1px solid var(--line);border-radius:10px}.mb-id-t{flex:1;min-width:0}.mb-id-t small{display:block;font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#8f919b;margin-bottom:3px}.mb-id-t b{display:block;font-size:12.5px;font-weight:600;line-height:1.35;color:#e8e8ec;overflow-wrap:anywhere}.mb-ids button{flex:none;width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.07);color:rgba(255,255,255,.78);border:0;border-radius:10px;padding:0;cursor:pointer;transition:background .15s,transform .12s}.mb-ids button:active{transform:scale(.92);background:rgba(255,255,255,.14)}.mb-ids button svg{display:block}'; document.head.appendChild(s); })();
   function mbHost() { return /vercel\.app$|^multibundle\./.test(location.host) ? location.host : 'multibundle.vercel.app'; }
   function mbCopyOld(text) { var t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} t.remove(); }
   function mbCopy(text, label) {
@@ -105,19 +105,21 @@
     var box = document.getElementById('mbIds'); if (!box) return;
     if (!mbIds) { box.innerHTML = ''; return; }
     var url = 'https://' + mbHost() + '/' + mbIds.slug;
-    box.innerHTML = '<div class="mb-id-row"><div class="mb-id-t"><small>User ID</small><b>' + esc(mbIds.id) + '</b></div><button type="button" data-copy="id">Copy</button></div>' +
-      '<div class="mb-id-row"><div class="mb-id-t"><small>Your address</small><b>' + esc(url.replace('https://', '')) + '</b></div><button type="button" data-copy="url">Copy</button></div>';
-    box.onclick = function (e) { var b = e.target.closest('button[data-copy]'); if (!b) return; if (b.getAttribute('data-copy') === 'id') mbCopy(mbIds.id, 'User ID'); else mbCopy(url, 'Address'); };
+    var CP = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+    var OK = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    box.innerHTML = '<div class="mb-id-row"><div class="mb-id-t"><small>User ID</small><b>' + esc(mbIds.id) + '</b></div><button type="button" data-copy="id" aria-label="Copy User ID">' + CP + '</button></div>' +
+      '<div class="mb-id-row"><div class="mb-id-t"><small>User URL</small><b>' + esc(url.replace('https://', '')) + '</b></div><button type="button" data-copy="url" aria-label="Copy User URL">' + CP + '</button></div>';
+    box.onclick = function (e) { var b = e.target.closest('button[data-copy]'); if (!b) return; if (b.getAttribute('data-copy') === 'id') mbCopy(mbIds.id, 'User ID'); else mbCopy(url, 'User URL'); b.innerHTML = OK; setTimeout(function () { b.innerHTML = CP; }, 1200); };
   }
   function mbIdsLoad() {
     var u = auth.currentUser; if (!u) return;
     mbIdsUid = u.uid;
-    try { var c = JSON.parse(localStorage.getItem('mb_ids_' + u.uid) || 'null'); if (c && c.slug) { mbIds = c; mbPaintIds(); } } catch (e) {}
+    mbIdsDone[u.uid] = true;
     u.getIdToken().then(function (t) {
       return fetch('/api/chatlot', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ action: 'profile' }) });
     }).then(function (r) { return r.json(); }).then(function (j) {
-      if (j && j.profile) { mbIds = j.profile; try { localStorage.setItem('mb_ids_' + u.uid, JSON.stringify(j.profile)); } catch (e) {} mbPaintIds(); }
-    }).catch(function () {});
+      if (j && j.profile) { var chg = !mbIds || mbIds.id !== j.profile.id || mbIds.slug !== j.profile.slug; mbIds = j.profile; mbIdsUid = u.uid; try { localStorage.setItem('mb_ids_' + u.uid, JSON.stringify(j.profile)); } catch (e) {} if (chg) mbPaintIds(); }
+    }).catch(function () { mbIdsDone[u.uid] = false; });
   }
   function renderDrawerAccount(p) {
     const box = $("drawerAccount");
@@ -127,7 +129,10 @@
       '<div class="acc-txt"><b>' + esc(nameOf(p)) + '</b><small>' + esc(p.email) + '</small></div>' +
       '<button class="drawer-acc-out" onclick="window.signOutGoogle()">Sign out</button></div>' +
       '<div class="mb-ids" id="mbIds"></div>';
-    if (mbIds && mbIdsUid === (auth.currentUser || {}).uid) mbPaintIds(); else { mbIds = null; mbIdsLoad(); }
+    var uid0 = (auth.currentUser || {}).uid || rememberedUid || '';
+    if (!mbIds || mbIdsUid !== uid0) { mbIds = null; try { var c0 = JSON.parse(localStorage.getItem('mb_ids_' + uid0) || 'null'); if (c0 && c0.slug && c0.id) { mbIds = c0; mbIdsUid = uid0; } } catch (e) {} }
+    mbPaintIds();
+    if (auth.currentUser && !mbIdsDone[auth.currentUser.uid]) mbIdsLoad();
   }
   function updateGreeting(p) {
     const heroEyebrow = $('heroEyebrow');

@@ -583,7 +583,7 @@ body.editor-full main{padding:0}
   border-radius:10px;padding:10px 12px;font-size:13px;outline:0;margin-bottom:10px;
 }
 .gh-search:focus{border-color:var(--red)}
-.gh-repo-list{max-height:340px;overflow:auto;border-top:1px solid var(--line)}
+.gh-repo-list{max-height:none;overflow:visible;border-top:1px solid var(--line)}
 .gh-repo{
   display:flex;align-items:center;gap:10px;padding:11px 4px;
   border-bottom:1px solid #2a2b31;cursor:pointer;font-size:12px;
@@ -601,7 +601,7 @@ body.editor-full main{padding:0}
 #ghPublicUrl:focus{border-color:var(--red)}
 
 /* ========== Updates page ========== */
-.updates-tabs{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.updates-tabs{display:none!important}
 .updates-tab{
   flex:1;min-width:130px;
   background:#20222a;color:#cfd0d8;border:1px solid #303139;
@@ -616,10 +616,10 @@ body.editor-full main{padding:0}
 
 .updates-proj{
   display:flex;align-items:center;gap:10px;
-  background:#15161a;border:1px solid var(--line);border-radius:11px;
-  padding:12px;cursor:pointer;transition:border-color .12s;
+  background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;
+  padding:14px 4px;cursor:pointer;
 }
-.updates-proj:active{border-color:var(--red)}
+.updates-proj:active{background:rgba(255,255,255,.05)}
 .updates-proj .up-icon{
   width:36px;height:36px;border-radius:10px;
   background:#2a2c34;color:#cfd0d8;border:1px solid #3a3c46;
@@ -655,10 +655,10 @@ body.editor-full main{padding:0}
 .update-row .upd-icon.delete::before{background:#ff6b75}
 .update-row .upd-icon.new::before{background:#7ec8ff}
 .update-row .upd-info{flex:1;min-width:0}
-.update-row .upd-path{font-weight:700;color:#eef0f3;overflow-wrap:anywhere}
+.update-row:last-child{border-bottom:0}.update-row .upd-path{font-weight:700;color:#eef0f3;overflow-wrap:anywhere}
 .update-row .upd-note{font-size:10px;color:var(--muted);margin-top:3px}
-.update-row .upd-time{font-size:10px;color:var(--muted);white-space:nowrap}
-.update-row{background:#17181c;border:1px solid #25262c;border-radius:10px;padding:9px 10px;margin-bottom:6px;gap:9px}
+.update-row .upd-time{font-size:10px;color:var(--muted);white-space:nowrap}.update-row:last-child{border-bottom:0}
+.update-row{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:14px 4px;margin-bottom:0;gap:9px}
 .update-row .upd-icon{width:auto;height:auto;background:transparent}
 .update-row .upd-icon::before{width:8px;height:8px}
 .update-row .upd-path{font-weight:600;font-size:12px}
@@ -739,8 +739,20 @@ body.editor-full main{padding:0}
 .toast.error{border-color:#6b3d3d;background:#2b1d1d}
 @keyframes mb-toast-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 
-/* iframe dark base */
+/* updates icon */#mbLocalUpdatesBtn{position:absolute;right:0;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;background:#5b8def;color:#fff;border:0;display:grid;place-items:center;cursor:pointer;z-index:10;box-shadow:0 4px 12px rgba(0,0,0,.4)}#updatesPage h1, #updatesPage .heading h1{font-size:20px!important;margin:2px 0 0!important;line-height:1.2!important;letter-spacing:-0.5px!important}#updatesPage p{margin-top:4px!important;margin-bottom:24px!important;font-size:13px!important}#updatesPage .eyebrow{margin-bottom:0!important}#mbLocalUpdatesBtn.mb-back{background:transparent;box-shadow:none;width:36px;height:36px;color:#a2a3ad;right:12px}#mbLocalUpdatesBtn:active{transform:scale(.9)}/* iframe dark base */
 iframe{background:#0d0e12!important}
+/* Force remove cards and make clean dividers */
+.updates-proj, .update-row {
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--line) !important;
+    border-radius: 0 !important;
+    padding: 14px 4px !important;
+    margin: 0 !important;
+}
+.updates-proj:last-child, .update-row:last-child {
+    border-bottom: 0 !important;
+}
 
 /* ========== Desktop ========== */
 @media(min-width:850px){
@@ -785,3 +797,14 @@ img,a,button,svg{-webkit-user-drag:none}
 .et-file-row #editorToolsBtn,
 .et-file-row #editorPublishBtn,
 .et-file-row .et-ghost{border-radius:7px!important}
+#githubPage>section:has(#ghImportBtn){background:transparent!important;border:0!important;border-radius:0!important;border-top:1px solid var(--line)!important;border-bottom:1px solid var(--line)!important;padding:12px 0!important;margin:0 auto 10px!important;display:flex!important;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:8px;text-align:left}
+#githubPage>section:has(#ghImportBtn)>h1{display:none!important}
+#githubPage>section:has(#ghImportBtn)>label,#githubPage>section:has(#ghImportBtn)>p{flex:0 0 100%;margin:0!important;text-align:left}
+#githubPage>section:has(#ghImportBtn)>p{font-size:12.5px!important;line-height:1.45!important;color:var(--muted)}
+#githubPage>section:has(#ghImportBtn) .btn{width:auto!important;min-width:130px;flex:0 0 auto!important;margin:0 auto!important;padding:8px 18px!important;font-size:13px!important;border-radius:999px;background:#fff!important;color:#0a0a0a!important;border:1px solid #fff!important}
+#drivePage>.card,#drivePage>section{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;margin:0 0 14px!important}
+#drivePage>.card:first-child{padding-bottom:12px!important;border-bottom:1px solid var(--line)!important}
+.dv-list{gap:0!important;border-top:1px solid var(--line)}
+.dv-row{background:transparent!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important}
+#dvConnect{background:#fff!important;color:#0d0e12!important;border:1px solid #fff!important;border-radius:999px;font-weight:800}
+#dvConnect:active{background:#e8e8ec!important}

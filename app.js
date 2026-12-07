@@ -767,7 +767,7 @@ async function showGithubLoggedIn(user){
   if($('ghLogin'))$('ghLogin').textContent='@'+user.login;await loadRepoList();
 }
 
-let ghRepos=[];var __repoShown=6;
+let ghRepos=[];var __repoShown=100000;
 async function loadRepoList(){
   const list=$('ghRepoList');if(!list)return;
   list.innerHTML='<div style="padding:16px;color:var(--muted);font-size:12px;text-align:center">Loading repos…</div>';
@@ -1143,6 +1143,8 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}
 window.__updatesMode='github';
 let __updatesCurrentProject=null;
 
+/* Force clean dividers */var _s=document.createElement('style');_s.innerHTML='.updates-proj,.update-row{background:transparent!important;border:0!important;border-bottom:1px solid #303139!important;border-radius:0!important;padding:14px 0!important;margin:0!important;box-shadow:none!important}.updates-proj:last-child,.update-row:last-child{border-bottom:0!important}';document.head.appendChild(_s);
+
 function setUpdatesTab(mode){
   window.__updatesMode=mode;
   if($('updatesTabGithub'))$('updatesTabGithub').classList.toggle('active',mode==='github');
@@ -1153,7 +1155,7 @@ function setUpdatesTab(mode){
   if($('updatesDetailView'))$('updatesDetailView').hidden=true;
   renderUpdatesList();
 }
-window.setUpdatesTab=setUpdatesTab;
+window.setUpdatesTab=setUpdatesTab;(function(){function paint(){var b=document.getElementById('mbLocalUpdatesBtn');if(!b){b=document.createElement('button');b.id='mbLocalUpdatesBtn';b.type='button';var pg=document.getElementById('updatesPage');if(pg){var head=pg.querySelector('h1')||pg.querySelector('h2')||pg.querySelector('.heading');if(head){head.style.position='relative';b.style.position='absolute';b.style.right='0';b.style.top='50%';b.style.transform='translateY(-50%)';head.appendChild(b);}else{pg.insertBefore(b,pg.firstChild)}}else{document.body.appendChild(b)}b.onclick=function(){window.setUpdatesTab((window.__updatesMode||'github')==='github'?'local':'github')}}var isLocal=(window.__updatesMode||'github')==='local';if(isLocal){b.classList.add('mb-back');b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>'}else{b.classList.remove('mb-back');b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>'}var pg=document.getElementById('updatesPage');b.style.display=(pg&&!pg.hidden)?'grid':'none'}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',paint);else paint();var orig=window.setUpdatesTab;window.setUpdatesTab=function(m){var r=orig(m);setTimeout(paint,0);return r};var pg=document.getElementById('updatesPage');if(pg){new MutationObserver(paint).observe(pg,{attributes:true,attributeFilter:['hidden']})}})();
 
 var __ghUpShown=6;
 async function renderUpdatesList(){
@@ -1162,7 +1164,7 @@ async function renderUpdatesList(){
     const g=all.filter(function(p){return p.source==='github'});if($('updatesGithubCount'))$('updatesGithubCount').textContent=g.length;
     const box=$('updatesGithubList');if(!box)return;
     if(!g.length){box.innerHTML='<div class="pc-empty">No GitHub projects yet.<br>Import one from the GitHub tab.</div>';return}
-    box.innerHTML=g.slice(0,__ghUpShown).map(function(p){
+    box.innerHTML=g.map(function(p){
       const edits=countDrafts(p);
       const badge=edits?'<span class="up-badge">'+edits+' draft'+(edits===1?'':'s')+'</span>':'<span class="up-badge clean">Clean</span>';
       return '<div class="updates-proj" data-id="'+esc(p.id)+'">'+
@@ -1170,7 +1172,7 @@ async function renderUpdatesList(){
         '<div class="up-info"><div class="up-name">'+esc(p.name)+'</div><div class="up-meta">'+esc(p.githubRepo||'')+' · '+esc(p.githubBranch||'main')+'</div></div>'+badge+'</div>';
     }).join('');
     box.querySelectorAll('.updates-proj').forEach(function(el){el.onclick=function(){openUpdatesDetail(el.dataset.id,'github')}});
-    if(g.length>__ghUpShown){const mb=document.createElement('button');mb.className='btn secondary pc-more';mb.textContent='More';mb.onclick=function(){__ghUpShown+=6;renderUpdatesList()};box.appendChild(mb)}
+    // More button removed
   }else{
     if($('updatesLocalCount'))$('updatesLocalCount').textContent=all.length;
     const box=$('updatesLocalList');if(!box)return;

@@ -1,0 +1,136 @@
+/* moretb.js - editor toolbar: only Add, Preview, Save and a More button.
+   Every other toolbar button is kept in the page (hidden) and the More
+   menu clicks it for you, so all existing code keeps working. */
+(function () {
+  'use strict';
+
+  var KEEP = ['editorNewBtn', 'editorPreviewBtn', 'editorSaveBtn'];
+  var MORE = [
+    ['editorProjectsBtn', 'Projects'],
+    ['editorToolsBtn', 'Tools'],
+    ['editorThemeBtn', 'Colors'],
+    ['editorPublishBtn', 'Publish'],
+    ['editorFilesBtn', 'Files'],
+    ['editorUndoBtn', 'Undo'],
+    ['editorRedoBtn', 'Redo'],
+    ['editorSearchBtn', 'Search'],
+    ['editorFullBtn', 'Full screen'],
+    ['editorSettingsBtn', 'Settings']
+  ];
+
+  function $(id) { return document.getElementById(id); }
+
+  /* ---------- styles ---------- */
+  var hid = MORE.map(function (m) { return '.editor-toolbar #' + m[0]; }).join(',');
+  var css = [
+    '.editor-toolbar{position:relative}',
+    /* the second row of icons collapses to nothing */
+    '.editor-toolbar .et-actions{height:0!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden!important}',
+    '.editor-toolbar .et-ghost{display:none!important}',
+    /* hidden originals stay exactly where the More button is, so cards that open under them still land in the right place */
+    hid + '{position:absolute!important;right:0!important;top:6px!important;width:42px!important;height:42px!important;min-width:0!important;margin:0!important;opacity:0!important;pointer-events:none!important;z-index:-1}',
+    '.et-file-row #editorNewBtn,.et-file-row #editorPreviewBtn,.et-file-row #editorSaveBtn,.et-file-row #mbMoreBtn{height:42px;width:42px;min-width:42px;flex:0 0 42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:7px}',
+    '.et-file-row #mbMoreBtn{background:#20222a;color:#e6e6e8;border:1px solid #303139;cursor:pointer}',
+    '#mbMorePanel{display:none;position:fixed;z-index:10001;width:240px;padding:8px;background:#17181c;border:1px solid #2c2d34;border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.55);grid-template-columns:repeat(3,1fr);gap:6px}',
+    '#mbMorePanel.open{display:grid}',
+    '#mbMorePanel button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px 2px;background:#20222a;color:#e5e6ea;border:1px solid #303139;border-radius:8px;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer}',
+    '#mbMorePanel button:active{background:#2d303a}',
+    '#mbMorePanel button:disabled{opacity:.35}'
+  ].join('\n');
+  var st = document.createElement('style');
+  st.id = 'mbMoreStyle';
+  st.textContent = css;
+  document.head.appendChild(st);
+
+  /* ---------- the More button and menu ---------- */
+  var DOTS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+  var panel = document.createElement('div');
+  panel.id = 'mbMorePanel';
+  document.body.appendChild(panel);
+
+  function closePanel() { panel.classList.remove('open'); }
+
+  function fillPanel() {
+    panel.innerHTML = '';
+    MORE.forEach(function (m) {
+      var orig = $(m[0]);
+      if (!orig) return;
+      var b = document.createElement('button');
+      b.type = 'button';
+      var svg = orig.querySelector('svg');
+      if (svg) {
+        var c = svg.cloneNode(true);
+        c.setAttribute('width', '20');
+        c.setAttribute('height', '20');
+        b.appendChild(c);
+      }
+      var s = document.createElement('span');
+      s.textContent = m[1];
+      b.appendChild(s);
+      b.disabled = !!orig.disabled;
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        closePanel();
+        orig.click();
+      });
+      panel.appendChild(b);
+    });
+  }
+
+  function openPanel(more) {
+    fillPanel();
+    var r = more.getBoundingClientRect();
+    panel.style.top = (r.bottom + 6) + 'px';
+    panel.style.right = Math.max(6, window.innerWidth - r.right) + 'px';
+    panel.style.left = 'auto';
+    panel.classList.add('open');
+  }
+
+  /* ---------- put things in place ---------- */
+  function place() {
+    var row = document.querySelector('.et-file-row');
+    if (!row) return;
+    var more = $('mbMoreBtn');
+    if (!more) {
+      more = document.createElement('button');
+      more.id = 'mbMoreBtn';
+      more.type = 'button';
+      more.className = 'editor-btn';
+      more.title = 'More';
+      more.setAttribute('aria-label', 'More');
+      more.innerHTML = DOTS;
+      more.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (panel.classList.contains('open')) closePanel(); else openPanel(more);
+      });
+      row.appendChild(more);
+    }
+    KEEP.forEach(function (id) {
+      var b = $(id);
+      if (b && b.parentNode !== row) row.insertBefore(b, more);
+    });
+  }
+
+  document.addEventListener('click', closePanel);
+  window.addEventListener('resize', closePanel);
+  var ep = $('editorPage');
+  if (ep) {
+    new MutationObserver(function () { if (ep.hidden) closePanel(); })
+      .observe(ep, { attributes: true, attributeFilter: ['hidden'] });
+  }
+
+  place();
+  var tb = document.querySelector('.editor-toolbar');
+  if (tb) {
+    var t = null;
+    new MutationObserver(function () {
+      clearTimeout(t);
+      t = setTimeout(place, 50);
+    }).observe(tb, { childList: true, subtree: true });
+  }
+  var n = 0;
+  var iv = setInterval(function () {
+    place();
+    if (++n > 40) clearInterval(iv);
+  }, 500);
+})();

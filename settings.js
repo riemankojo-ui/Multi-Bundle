@@ -396,6 +396,7 @@ recentAnalysis();
   };
   $('rrLogs').onclick=function(){if(!host.url){toast('Connect Vercel or GitHub first','error');return}go(host.url)};
   $('rrEdit').onclick=function(){toast(t?'Last deployed '+new Date(t).toLocaleString():'No deploy yet')};
+  try{localStorage.setItem('mb_rr_snap',JSON.stringify({id:localStorage.getItem('mb_active_project')||'',h:box.innerHTML}))}catch(e){}
 }
 /* ---- Analysis row ---- */
 var __an={sig:'',open:false,res:null};
@@ -444,6 +445,7 @@ function anPaint(box,fl,total){
     list='<div class="an-list">'+(r.issues.length?r.issues.map(function(x){return '<div class="an-it"><i style="color:#ff8a93">!</i><span>'+esc(x)+'</span></div>'}).join(''):'<div class="an-it"><i style="color:#5ed69a">\u2713</i><span>Nothing to fix. The basics look good.</span></div>')+'</div>';
   }
   box.innerHTML='<button type="button" class="rr-row an-compact" id="anRow" title="'+esc(sub)+'"><span class="rr-l"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><b>Analysis</b></span><span class="rr-r">'+right+(fl.length?chev:'')+'</span></button>'+list;
+  if(fl.length&&!__an.open){try{localStorage.setItem('mb_an_snap',JSON.stringify({id:localStorage.getItem('mb_active_project')||'',h:box.innerHTML}))}catch(e){}}
   $('anRow').onclick=function(){
     if(!fl.length){toast('Open a project first');return}
     if(!__an.res)__an.res=anScan(fl);
@@ -457,6 +459,7 @@ function recentAnalysis(){
   try{fl=files||[];id=(typeof currentProjectId!=='undefined'&&currentProjectId)||''}catch(e){}
   var total=0;fl.forEach(function(f){total+=f.size||(f.text?f.text.length:0)||0});
   var sig=id+'|'+fl.length+'|'+total;
+  if(!fl.length){var __ak3='';try{__ak3=localStorage.getItem('mb_active_project')||''}catch(e){}if(__ak3&&box.querySelector('.rr-row'))return}
   if(__an.sig===sig&&box.querySelector('.rr-row'))return;
   __an.sig=sig;__an.open=false;__an.res=null;
   anPaint(box,fl,total);

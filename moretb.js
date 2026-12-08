@@ -101,7 +101,10 @@
       more.innerHTML = DOTS;
       more.addEventListener('click', function (e) {
         e.stopPropagation();
-        if (panel.classList.contains('open')) closePanel(); else openPanel(more);
+        if (panel.classList.contains('open')) { closePanel(); return; }
+        var ae = document.activeElement;
+        if (ae && ae !== document.body && ae.blur) { ae.blur(); setTimeout(function () { openPanel(more); }, 150); }
+        else openPanel(more);
       });
       row.appendChild(more);
     }

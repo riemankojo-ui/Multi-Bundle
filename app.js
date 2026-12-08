@@ -2,6 +2,7 @@ const $=id=>document.getElementById(id);
 
 document.addEventListener('click',function(e){
   const el=e.target.closest('[data-tab]');
+  if(el&&!el.__mbGo&&el.matches('.bottom [data-tab],.drawer-nav a'))return;
   if(!el)return;
   const name=el.dataset.tab;window.scrollTo(0,0);
   if(!name)return;

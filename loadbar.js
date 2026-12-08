@@ -1,7 +1,7 @@
 (function () {
   if (window.mbBar) return;
   var st = document.createElement('style');
-  st.textContent = '#mbBar{position:fixed;left:0;top:0;height:2px;width:0;z-index:10050;background:#CD853F;box-shadow:0 0 6px #CD853F;pointer-events:none;opacity:0;transition:width .3s ease,opacity .25s ease}';
+  st.textContent = '#mbBar{position:fixed;left:0;top:0;height:3px;width:0;z-index:10050;background:#2f7bf6;box-shadow:0 0 8px #2f7bf6;pointer-events:none;opacity:0;transition:width .3s ease,opacity .25s ease}';
   document.head.appendChild(st);
 var ps = document.createElement('style');
 ps.textContent = '#mbProjSheet button{font-size:16px!important;padding:14px 16px!important;line-height:1.3!important}#mbProjSheet button small{font-size:12px!important}#mbProjSheet .mbp-empty{font-size:15px!important}';
@@ -107,6 +107,6 @@ window.mbBar.end = function () { if (busy) return; clearTimeout(t1); clearTimeou
     e.stopPropagation(); e.preventDefault();
     if (b.__mbWait) return;
     b.__mbWait = true;
-    var ov=document.getElementById('mbRing');if(!ov){ov=document.createElement('div');ov.id='mbRing';ov.style.cssText='position:fixed;left:0;right:0;z-index:10001;background:#17181c;display:none;align-items:center;justify-content:center';ov.innerHTML='<div style="width:30px;height:30px;border:3px solid #2a2c34;border-top-color:var(--red);border-radius:50%;animation:mb-spin .8s linear infinite"></div>';document.body.appendChild(ov)}ov.style.top='0';ov.style.bottom='0';ov.style.zIndex='10003';ov.style.display='flex';requestAnimationFrame(function(){requestAnimationFrame(function(){b.__mbWait=false;b.__mbGo=true;b.click();setTimeout(function(){ov.style.display='none'},450)})});
+    if(window.__mbNavBusy){b.__mbWait=false;return}window.__mbNavBusy=true;var go=function(){b.__mbWait=false;b.__mbGo=true;b.click();window.__mbNavBusy=false;if(window.mbBar)window.mbBar.done()};if(window.mbBar&&window.mbBar.set){window.mbBar.start();[[0,18],[300,42],[650,42],[900,68],[1300,68],[1450,86],[1800,93]].forEach(function(s){setTimeout(function(){window.mbBar.set(s[1])},s[0])});setTimeout(go,2000)}else setTimeout(go,2000);
   }, true);
 })();

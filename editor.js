@@ -1296,6 +1296,7 @@ pvDraw=function(){
 if(mode==='ext')return;
 if(typeof pvIsSvg==='function'&&(pvIsSvg(currentPath)||pvIsSvg(pvPath))){loaded=false;od();return}
 var pvT=pvPath||currentPath;
+if(pvT&&!/\.(html?|svg|png|jpe?g|gif|webp|ico|mp3|wav|ogg|m4a|mp4|webm|pdf)$/i.test(pvT)){var __pg=(lastPage&&files.some(function(f){return f.path===lastPage})?lastPage:'')||rp('index.html');if(__pg&&mode!=='doc'){pvPath=__pg;pvT=__pg}}
 if(pvT&&!/\.(html?|svg|png|jpe?g|gif|webp|ico|mp3|wav|ogg|m4a|mp4|webm|pdf)$/i.test(pvT)){
 var pf=files.find(function(x){return x.path===pvT});
 var pt=(pvT===currentPath&&ta)?ta.value:(pf&&pf.text!=null?pf.text:null);

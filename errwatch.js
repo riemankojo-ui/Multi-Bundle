@@ -59,6 +59,17 @@
     return { path: f.path, line: off + rel, lines: norm(f.text).split('\n') };
   }
   window.__mbErrLocate = locate;
+  function liveLoc(d) {
+    try {
+      var m = String(d.file || '').match(/\/__live\/([^?#]*)/); if (!m || !d.line) return null;
+      var p = decodeURIComponent(m[1]);
+      var fl = (typeof files !== 'undefined' && files) ? files : [], f = null, i;
+      for (i = 0; i < fl.length && !f; i++) if (fl[i].path === p && fl[i].text != null) f = fl[i];
+      if (!f) return null;
+      var lines = norm(f.text).split('\n'); if (d.line > lines.length) return null;
+      return { path: f.path, line: d.line, lines: lines };
+    } catch (x) { return null; }
+  }
 
   function hint(msg, kind) {
     var m = String(msg || ''), x;
@@ -94,7 +105,7 @@
       e.plain = hint('', 'blank');
     } else {
       e.title = kind === 'promise' ? 'A TASK FAILED' : 'ERROR IN YOUR CODE';
-      var loc = locate(d.id, d.line);
+      var loc = locate(d.id, d.line) || liveLoc(d);
       if (loc) {
         e.path = loc.path; e.line = loc.line;
         e.where = 'In <b>' + esc(loc.path) + '</b> \u00b7 line <b>' + loc.line + '</b>';
@@ -375,11 +386,13 @@
     if (stuck.length) h += head('COULD NOT FIX (' + stuck.length + ')', '#ffd166') + rows(stuck);
     if (!fixed.length && !stuck.length) h += '<div style="font-size:13px;padding:8px 0">No problems found in any .js file or script.</div>';
     if (fixed.length) h += '<div style="font-size:12px;color:#a2a3ad;margin-top:10px">Run the preview again to check.</div>';
+    if (stuck.length && (window.__mbAiPend || []).some(function (e) { return e.path && e.line; })) h += '<button id="mbFixRepAi" style="width:100%;margin-top:12px;padding:11px;border-radius:10px;border:0;background:#ededed;color:#0a0a0a;font-size:14px;font-weight:800;font-family:inherit">Fix the rest with AI</button>';
     h += '<button id="mbFixRepX" style="width:100%;margin-top:12px;padding:11px;border-radius:10px;border:1px solid #303139;background:#20222a;color:#fff;font-size:14px;font-weight:700;font-family:inherit">OK</button></div>';
     ov.innerHTML = h; document.body.appendChild(ov);
-    ov.onclick = function (e) { if (e.target === ov || e.target.id === 'mbFixRepX') ov.remove(); };
+    ov.onclick = function (e) { if (e.target.id === 'mbFixRepAi') { ov.remove(); doAiFix(window.__mbAiPend || []); return; } if (e.target === ov || e.target.id === 'mbFixRepX') ov.remove(); };
   }
   async function doFix() {
+    window.__mbAiPend = list.slice();
     if (localStorage.getItem('mb_ed_autofix') === '0') { toast('Auto Fix Error is off. Turn it on in Editor settings.', 'error'); return; }
     var fl = (typeof files !== 'undefined' && files) ? files : [];
     var sel = $('editorFileSelect'), ta = $('editorTextarea');
@@ -428,6 +441,62 @@
     try { if (typeof window.logHistory === 'function') window.logHistory({ type: 'edit', path: last, note: 'Fix Error: ' + done.join('; ') }); } catch (x) {}
     toast('Fixed. ' + done.join(' | ') + '. Run the preview again.', 'success');
   }
+  async function doAiFix(entries) {
+    var fl = (typeof files !== 'undefined' && files) ? files : [];
+    var e = (entries || []).filter(function (x) { return x.path && x.line; })[0];
+    if (!e) { toast('AI needs an error that points to a file and a line', 'error'); return; }
+    var f = fl.find(function (x) { return x.path === e.path; });
+    if (!f || f.text == null) { toast('Could not open ' + e.path, 'error'); return; }
+    var sel = $('editorFileSelect'), ta = $('editorTextarea');
+    var cur = (sel && ta && sel.value === f.path) ? ta.value : f.text;
+    var cu = null; try { cu = firebase.auth().currentUser; } catch (x) {}
+    if (!cu) { toast('Sign in to Multi Bundle first', 'error'); return; }
+    function call(body) {
+      return cu.getIdToken().then(function (t) {
+        return fetch('/api/aifix', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(body) });
+      }).then(function (r) { return r.json().then(function (j) { if (!r.ok) { var er = new Error(j.error || ('Error ' + r.status)); er.code = j.error; throw er; } return j; }); });
+    }
+    var body = { path: f.path, line: e.line, msg: e.msg, text: cur }, j;
+    toast('AI is checking ' + base(f.path) + '...', 'success');
+    try { j = await call(body); }
+    catch (er) {
+      if (er.code !== 'consent') { toast(er.message, 'error'); return; }
+      if (!confirm('This sends ' + base(f.path) + ' to Google AI, with secrets removed, so it can suggest a fix. Allow?')) return;
+      try { await call({ op: 'consent', on: true }); j = await call(body); } catch (e2) { toast(e2.message, 'error'); return; }
+    }
+    var eds = (j.edits || []).filter(function (x) { return cur.split(x.old).length === 2; });
+    if (!eds.length) { toast('AI could not find a safe fix. ' + (j.why || ''), 'error'); return; }
+    var old = $('mbAiFix'); if (old) old.remove();
+    var ov = document.createElement('div'); ov.id = 'mbAiFix';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:470;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;padding:12px';
+    var pre = 'margin:6px 0;padding:8px;border-radius:8px;font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;';
+    var h = '<div style="width:100%;max-width:520px;max-height:80vh;overflow:auto;background:#17181c;border:1px solid #2e2f36;border-radius:16px;padding:14px;color:#fff;font-family:system-ui,sans-serif">' +
+      '<div style="font-size:15px;font-weight:800">AI fix for ' + esc(base(f.path)) + '</div>' +
+      '<div style="font-size:13px;color:#a2a3ad;margin:6px 0 8px">' + esc(j.why || '') + '</div>';
+    eds.forEach(function (x) {
+      h += '<div style="' + pre + 'background:rgba(240,20,36,.2)">' + esc(x.old) + '</div><div style="' + pre + 'background:rgba(60,200,110,.2)">' + esc(x.new) + '</div>';
+    });
+    h += '<div style="display:flex;gap:8px;margin-top:10px"><button id="mbAiNo" style="flex:1;padding:11px;border-radius:10px;border:1px solid #303139;background:#20222a;color:#fff;font-size:14px;font-weight:700;font-family:inherit">Cancel</button><button id="mbAiYes" style="flex:1;padding:11px;border-radius:10px;border:0;background:#ededed;color:#0a0a0a;font-size:14px;font-weight:800;font-family:inherit">Apply</button></div></div>';
+    ov.innerHTML = h; document.body.appendChild(ov);
+    ov.onclick = async function (ev) {
+      if (ev.target.id === 'mbAiNo' || ev.target === ov) { ov.remove(); return; }
+      if (ev.target.id !== 'mbAiYes') return;
+      var t = cur, n = 0;
+      eds.forEach(function (x) { if (t.split(x.old).length === 2) { t = t.replace(x.old, function () { return x.new; }); n++; } });
+      if (!n) { ov.remove(); toast('Nothing was changed', 'error'); return; }
+      if (/\.js$/i.test(f.path) && !/^\s*(import|export)\s/m.test(cur) && !syntaxErr(cur) && syntaxErr(t)) { ov.remove(); toast('That AI edit would break the file, so it was not applied', 'error'); return; }
+      ov.remove();
+      try { localStorage.setItem('mb_prefix_' + f.path, cur); } catch (x) {}
+      f.text = t; f.blob = null; f.size = t.length;
+      try { if (typeof currentProjectId !== 'undefined') localStorage.removeItem('mb_draft_' + currentProjectId + '_' + f.path); } catch (x) {}
+      if (f.uri && window.FolderAccess && FolderAccess.available) { try { await FolderAccess.saveFile(f, t); } catch (x) {} }
+      close();
+      if (sel && sel.value === f.path && window.__edOpenFile) { try { window.__edOpenFile(f.path); } catch (x) {} }
+      try { if (typeof window.saveCurrentProject === 'function') await window.saveCurrentProject(); } catch (x) {}
+      try { if (typeof window.logHistory === 'function') window.logHistory({ type: 'edit', path: f.path, note: 'AI Fix: ' + (j.why || '') }); } catch (x) {}
+      toast('AI fix applied. Run the preview again.', 'success');
+    };
+  }
   function mArr(on) { var s = $('mbeMoreArr'); if (s) s.style.transform = on ? 'rotate(180deg)' : 'rotate(0deg)'; }
   function hideStoreKey() {
     var id = (typeof currentProjectId !== 'undefined' && currentProjectId) ? currentProjectId : (typeof currentProjectName === 'function' ? currentProjectName() : 'app');
@@ -465,6 +534,7 @@
     var items = [
       ['txt', 'Create TXT', '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>', '#7dd68e'],
       ['fix', 'Fix Error', '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.3-.7-.7-2.3z"/>', '#ffd166'],
+      ['ai', 'Fix with AI', '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>', '#c4a7ff'],
       ['hide', 'Hide Massage', '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>', '#ff9aa2'],
       ['copy', 'Copy all', '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>', '#7ec8ff']
     ];
@@ -475,7 +545,7 @@
     ov.appendChild(card); document.body.appendChild(ov);
     mArr(true);
     ov.onclick = function (e) { if (e.target === ov) { ov.remove(); mArr(false); } };
-    var ACT = { txt: doTxt, fix: doFix, hide: doHideAll, copy: doCopy };
+    var ACT = { txt: doTxt, fix: doFix, ai: function () { doAiFix(list.slice()); }, hide: doHideAll, copy: doCopy };
     card.querySelectorAll('[data-m]').forEach(function (b) {
       b.onclick = function () { ov.remove(); mArr(false); ACT[b.getAttribute('data-m')](); };
     });

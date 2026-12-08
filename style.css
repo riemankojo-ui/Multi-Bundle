@@ -111,6 +111,37 @@ main{max-width:1200px;margin:auto;padding:16px}
 /* ========== Cards & typography ========== */
 .card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:18px;margin-bottom:15px;min-width:0}
 #authCard{background:transparent;border:0;border-radius:0;border-bottom:1px solid var(--line);padding:0 0 16px;margin-bottom:16px}
+#homePage>#recentCard{background:linear-gradient(180deg,#141416 0%,#0a0a0b 100%);border:1px solid #232326;border-radius:5px;padding:12px;margin-bottom:16px}
+#recentCard .rc-part{min-height:100px;background:transparent;border-top:1px solid #1c1c1f;margin:12px -12px 0}
+#recentCard .rc-part:last-child{margin-bottom:-12px}
+#recentBox2{padding:14px 18px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+#recentBox2 .rc-name{color:#E9E7E2;font-size:16px;font-weight:700;overflow-wrap:anywhere}
+#recentBox2 .rc-url{color:#8f919b;font-size:13px;text-decoration:none;overflow-wrap:anywhere}
+#recentBox2{position:relative;padding-right:66px}
+#recentBox2 .rc-label{color:#E9E7E2;font-size:10px;font-weight:800;letter-spacing:1.4px;margin-top:2px}
+#recentBox2 .rc-log{position:absolute;right:18px;top:14px;width:34px;height:34px;border-radius:0;background:transparent;border:0;display:grid;place-items:center;cursor:pointer;padding:0}
+#recentBox2 .rc-av{position:absolute;right:18px;bottom:14px;width:28px;height:28px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
+#recentBox3{padding:14px 18px;display:flex;align-items:center}
+#recentBox3 .rc-title{color:#E9E7E2;font-size:16px;font-weight:700}
+#recentCard .rc-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#recentCard #recentBox4{min-height:0;padding:0}
+#recentCard #recentBox4[hidden]{display:none}
+#recentBox4 .rr-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 18px;background:transparent;border:0;border-bottom:1px solid #1c1c1f;color:#E9E7E2;font:inherit;text-align:left;cursor:pointer}
+#recentBox4 .rr-row:last-child{border-bottom:0}
+#recentBox4 .rr-l{display:flex;flex-direction:column;gap:2px;min-width:0}
+#recentBox4 .rr-l b{font-size:13px;font-weight:700}
+#recentBox4 .rr-l small{font-size:11px;color:#8f919b;overflow-wrap:anywhere}
+#recentBox4 .rr-r{display:flex;align-items:center;gap:6px;color:#8f919b;font-size:12px;flex-shrink:0}
+#recentCard .rc-id{display:flex;align-items:center;gap:8px;color:#8f919b;font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace}
+#recentCard .rc-id[hidden]{display:none}
+#recentCard .rc-copy{background:transparent;border:0;padding:4px;display:grid;place-items:center;cursor:pointer}
+#recentCard #recentBox{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:4px 18px;min-height:0;margin-top:10px}
+#recentCard .rc-ic{background:transparent;border:0;border-radius:0;color:#E9E7E2;display:grid;place-items:center;cursor:pointer;padding:6px}
+#recentLogPage{position:fixed;inset:0;z-index:9999;background:#0b0c0f;display:flex;flex-direction:column}
+#recentLogPage[hidden]{display:none}
+#recentLogPage .rl-top{display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--line);color:#fff;font-size:17px}
+#recentLogPage .rl-back{background:transparent;border:0;color:#2f7bf6;font-size:16px;font-weight:700;cursor:pointer;padding:4px 6px}
+#recentLogPage .rl-body{flex:1;overflow:auto;padding:16px}
 #homePage>.card{background:transparent;border:0;border-radius:0;border-bottom:1px solid var(--line);padding:0 0 16px;margin-bottom:16px}#homePage>.card:last-child{border-bottom:0}
 #bundlePage>.card{background:transparent;border:0;border-radius:0;border-bottom:1px solid var(--line);padding:0 0 16px!important;margin-bottom:16px}
 #projectsPage .card{background:transparent;border:0;border-radius:0;border-bottom:1px solid var(--line);padding:0 0 16px;margin-bottom:16px}
@@ -118,6 +149,8 @@ main{max-width:1200px;margin:auto;padding:16px}
 #updatesPage .card:not([style]){background:transparent;border:0;border-radius:0;border-bottom:1px solid var(--line);padding:0 0 16px;margin-bottom:16px}
 .hero{background:linear-gradient(140deg,#28171a,#191a1f 70%);padding:22px}
 .eyebrow{color:var(--red);font-size:10px;font-weight:800;letter-spacing:1.4px}
+#bundlePage .eyebrow{color:#E9E7E2}
+#homePage .eyebrow,#bundlePage .eyebrow{color:#E9E7E2}
 h1{font-size:clamp(28px,6vw,42px);line-height:1.08;letter-spacing:-1px;margin:10px 0}
 h2{font-size:16px;margin:5px 0 0;overflow-wrap:anywhere}
 p{font-size:13px;color:var(--muted);line-height:1.55}
@@ -131,6 +164,14 @@ code{background:#101115;padding:2px 6px;border-radius:4px;font-size:12px;color:#
 /* ========== Buttons ========== */
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 #projectsListView>.card:first-child>.actions{justify-content:center;align-items:center;padding:8px;margin:16px 0 12px;border:1px solid var(--line);border-radius:12px;background:#121317}
+#projectsPage .eyebrow{color:#E9E7E2}
+#projectsListView>.card:first-child{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px;background:linear-gradient(180deg,#141416 0%,#0a0a0b 100%);border:1px solid #232326;border-bottom:0;border-radius:5px 5px 0 0;padding:10px 12px 6px;margin-bottom:0}
+#projectsListView>.card:first-child>.eyebrow{grid-column:1/-1}
+#projectsListView>.card:first-child>.pj-add-t{margin:2px 0 0;font-size:11px;color:var(--muted)}
+#projectsListView>.card:first-child>.actions{margin:0;padding:0;border:0;background:transparent;gap:8px;flex-wrap:nowrap}
+#projectsListView>.card:first-child>.actions .btn{width:34px;height:34px;padding:0;background:#0c0c0e;border:1px solid #2a2a2e;color:#e9e7e2}
+#projectsListView>.card:first-child>.status{grid-column:1/-1;margin:8px 0 0;padding:0;background:transparent;font-size:10px}
+#projectsListView>.card:nth-of-type(2){background:linear-gradient(180deg,#0a0a0b 0%,#050506 55%,#000 100%);border:1px solid #232326;border-top:0;border-radius:0 0 5px 5px;padding:2px 12px 12px;margin-bottom:16px}
 .btn{
   border:0;border-radius:10px;padding:12px 13px;font-size:12px;font-weight:800;
   display:inline-flex;justify-content:center;align-items:center;gap:7px;text-align:center;
@@ -449,6 +490,7 @@ body:not(.kb-open) #editorPage:not([hidden]) .editor-shell:not(.fullscreen){heig
 .editor-code #editorTextarea::placeholder{color:#5c5d66;-webkit-text-fill-color:#5c5d66}
 html.mb-wrap #editorShell .editor-hl,html.mb-wrap #editorShell .editor-code #editorTextarea{white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:normal!important;overflow-x:hidden!important}
 html.mb-wrap #editorShell .editor-code #editorTextarea{scrollbar-width:none}
+html.mb-wrap #editorShell .editor-hl,html.mb-wrap #editorShell .editor-code #editorTextarea{padding-bottom:48px!important}
 html.mb-noln #editorShell .editor-gutter{display:none}
 
 /* ========== Syntax colors ========== */
@@ -808,3 +850,18 @@ img,a,button,svg{-webkit-user-drag:none}
 .dv-row{background:transparent!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important}
 #dvConnect{background:#fff!important;color:#0d0e12!important;border:1px solid #fff!important;border-radius:999px;font-weight:800}
 #dvConnect:active{background:#e8e8ec!important}
+/* ===== Recent card rows: Add Domain, Main logs, Recent edits, Analysis ===== */
+#recentCard #recentBox4{min-height:0;padding:0}
+#recentCard #recentBox4[hidden]{display:none}
+#recentCard .rr-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 18px;background:transparent;border:0;border-bottom:1px solid #1c1c1f;color:#E9E7E2;font:inherit;text-align:left;cursor:pointer}
+#recentCard .rr-row:last-child{border-bottom:0}
+#recentCard .rr-l{display:flex;flex-direction:column;gap:2px;min-width:0}
+#recentCard .rr-l b{font-size:13px;font-weight:700}
+#recentCard .rr-l small{font-size:11px;color:#8f919b;overflow-wrap:anywhere}
+#recentCard .rr-r{display:flex;align-items:center;gap:6px;color:#8f919b;font-size:12px;flex-shrink:0}
+#recentCard #recentBox3{min-height:0;padding:0;flex-direction:column;align-items:stretch}
+#recentCard #recentBox3 .rr-row{padding:9px 18px;border-bottom:0}
+#recentCard #recentBox3 .rr-l{flex-direction:row;align-items:center;gap:8px}
+#recentCard #recentBox3 .an-list{padding:0 18px 12px;display:flex;flex-direction:column;gap:8px}
+#recentCard #recentBox3 .an-it{display:flex;gap:8px;font-size:12px;line-height:1.45;color:#c9cbd3}
+#recentCard #recentBox3 .an-it i{font-style:normal;font-weight:800;flex-shrink:0}

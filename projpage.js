@@ -14,7 +14,7 @@
   function fs(n) { n = n || 0; return n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }
 
   var st = document.createElement('style');
-  st.textContent = '.pp-top{display:flex;align-items:center;gap:12px;margin-top:14px}.pp-name{font-size:20px;font-weight:800;color:#fff;overflow-wrap:anywhere;margin:0}.pp-sub{font-size:13px;color:#8f919b;overflow-wrap:anywhere;margin-top:2px}.pp-chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.pp-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid #2a2b32;border-radius:999px;background:#101115;color:#cfd0d8;font-size:12px;font-weight:600}.pp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pp-btn{padding:13px 10px;border-radius:10px;border:1px solid #2e2f37;background:transparent;color:#e6e6e8;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}.pp-btn.main{background:#ededed;color:#0a0a0a;border-color:#ededed}.pp-row{display:flex;align-items:center;gap:10px;padding:16px;border-bottom:4px solid #2e2f37}.pp-k{width:84px;flex:none;font-size:12px;color:#8f919b}.pp-v{flex:1;min-width:0;font-size:14px;color:#fff;overflow-wrap:anywhere}.pp-mini{flex:none;padding:7px 12px;border-radius:8px;border:1px solid #2e2f37;background:#1c1d22;color:#e6e6e8;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}.pp-danger{border-color:#4a1d22!important}.pp-in{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #2e2f37;background:#0f1013;color:#fff;font-family:inherit;font-size:14px;margin:12px 0}.pp-del{width:100%;padding:13px;border-radius:10px;border:0;background:#f01424;color:#fff;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer}.pp-del:disabled{opacity:.35}';
+  st.textContent = '.pp-back{display:flex;align-items:center;justify-content:center;width:34px;height:34px;margin:-6px 0 0 -8px;padding:0;background:transparent;border:0;cursor:pointer}.pp-top{display:flex;align-items:center;gap:12px;margin-top:6px}.pp-name{font-size:18px;font-weight:600;color:#d4d5db;overflow-wrap:anywhere;margin:0}.pp-sub{font-size:13px;color:#8f919b;overflow-wrap:anywhere;margin-top:2px}.pp-chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.pp-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid #2a2b32;border-radius:999px;background:#101115;color:#cfd0d8;font-size:12px;font-weight:600}.pp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pp-btn{padding:13px 10px;border-radius:10px;border:1px solid #2e2f37;background:transparent;color:#e6e6e8;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}.pp-btn.main{background:#ededed;color:#0a0a0a;border-color:#ededed}.pp-row{display:flex;align-items:center;gap:10px;padding:16px;border-bottom:1px solid #2a2b32}.pp-row:last-child{border-bottom:0}.vx-head.ps-head{border-bottom:1px solid #2a2b32}.pp-k{width:84px;flex:none;font-size:12px;color:#8f919b}.pp-v{flex:1;min-width:0;font-size:14px;color:#fff;overflow-wrap:anywhere}.pp-mini{flex:none;padding:7px 12px;border-radius:8px;border:1px solid #2e2f37;background:#1c1d22;color:#e6e6e8;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}.pp-danger{border-color:#4a1d22!important}.pp-ic{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0}.pp-in{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #2e2f37;background:#0f1013;color:#fff;font-family:inherit;font-size:14px;margin:12px 0}.pp-del{width:100%;padding:13px;border-radius:10px;border:0;background:#f01424;color:#fff;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer}.pp-del:disabled{opacity:.35}';
   document.head.appendChild(st);
 
   function copy(text) {
@@ -32,6 +32,7 @@
 
   function row(k, v, btns) { return '<div class="pp-row"><div class="pp-k">' + k + '</div><div class="pp-v">' + v + '</div>' + (btns || '') + '</div>'; }
   function mini(act, label) { return '<button class="pp-mini" data-pp="' + act + '">' + label + '</button>'; }
+  function miniIc(act, title, d) { return '<button class="pp-mini pp-ic" data-pp="' + act + '" title="' + title + '" aria-label="' + title + '">' + ico(d) + '</button>'; }
 
   async function removeLocal(id) {
     await dbDeleteProject(id);
@@ -451,14 +452,14 @@
       : '<span class="pp-chip">' + ico('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>') + 'This phone</span>';
     view.innerHTML =
       '<section class="card">' +
-        '<button id="ppBack" class="btn secondary">← All projects</button>' +
+        '<button id="ppBack" class="pp-back" type="button" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#a2a3ad" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><polyline points="15 18 9 12 15 6"/></svg></button>' +
         '<div class="pp-top"><div style="min-width:0"><h2 class="pp-name" id="detailProjectName">' + h(p.name || 'Untitled') + '</h2><div class="pp-sub">' + h(repo || 'Local project') + '</div></div></div>' +
         '<div class="pp-chips">' + chip1 + '<span class="pp-chip">' + n + ' file' + (n === 1 ? '' : 's') + '</span><span class="pp-chip">' + h(timeAgo(p.savedAt)) + '</span></div>' +
         
       '</section>' +
       '<section class="card vx-card"><div class="vx-head"><label class="eyebrow">PROJECT SETTINGS</label></div>' +
-        row('Name', h(p.name || 'Untitled'), mini('rename', 'Rename')) +
-        row('GitHub', repo ? h(repo) : 'Not linked', repo ? mini('copylink', 'Copy') + mini('openlink', 'Open') : '') +
+        row('Name', h(p.name || 'Untitled'), miniIc('rename', 'Rename', '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 16.5z"/>')) +
+        row('GitHub', repo ? h(repo) : 'Not linked', repo ? miniIc('copylink', 'Copy link', '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>') + miniIc('openlink', 'Open', '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>') : '') +
         row('Branch', h(p.githubBranch || (repo ? 'main' : '—'))) +
         row('Created', p.createdAt ? h(new Date(p.createdAt).toLocaleDateString()) : '—') +
         row('Last saved', h(timeAgo(p.savedAt))) +
@@ -468,7 +469,7 @@
       '<section class="card pp-danger">' +
         '<div class="heading"><div><label class="eyebrow" style="color:#ff6b75">DANGER ZONE</label><h2>Delete project</h2></div></div>' +
         '<p class="note">' + (repo ? 'This permanently deletes the GitHub repository <b>' + h(repo) + '</b> and removes the project from this app. It cannot be undone.' : 'This removes the project from this app. It cannot be undone.') + '</p>' +
-        '<button id="ppCopy" class="pp-mini" style="margin-top:10px">' + (repo ? 'Copy project link' : 'Copy project name') + '</button>' +
+        '<button id="ppCopy" class="pp-mini pp-ic" style="margin-top:10px" title="' + (repo ? 'Copy project link' : 'Copy project name') + '" aria-label="' + (repo ? 'Copy project link' : 'Copy project name') + '">' + ico('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>') + '</button>' +
         '<input id="ppConfirm" class="pp-in" type="text" placeholder="' + (repo ? 'Paste the project link here' : 'Type the project name here') + '" autocomplete="off" autocapitalize="off" spellcheck="false">' +
         '<button id="ppDelete" class="pp-del" disabled>Delete project</button>' +
         '<button id="ppLocal" class="pp-mini" style="width:100%;margin-top:10px;padding:11px">' + (repo ? 'Remove from this app only' : 'Remove from this app') + '</button>' +

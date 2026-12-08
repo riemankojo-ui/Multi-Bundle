@@ -68,7 +68,7 @@ window.showToast=showToast;
     // Insert after the account/header section (before the projects list)
     var projectsList = document.getElementById('authCard');
     if (projectsList && projectsList.parentNode) {
-      projectsList.parentNode.insertBefore(card, projectsList.nextSibling);
+      projectsList.parentNode.insertBefore(card, projectsList);
     } else {
       // Fallback: insert at the top of the home page if projects list isn't found
       home.appendChild(card); 
@@ -858,7 +858,7 @@ function render(){
   const setT=function(id,v){const el=$(id);if(el)el.textContent=v};
   const setD=function(id,v){const el=$(id);if(el)el.disabled=v};
   const name=currentProjectName();
-  setT('homeProjectName',name);setT('homeFileCount',files.length+' files');
+  setT('homeProjectName',name);setT('homeFileCount',files.length+' files');recentShow();
   setT('homeStatus',files.length?files.length+' files loaded. Open Projects to manage, Editor to modify.':'Go to Projects to import a website folder or ZIP.');
   setT('bundleProjectName',name);setT('bundleFileCount',files.length+' files');
   setT('bundleStatus',files.length?'Ready to export '+files.length+' files.':'Import a project first.');
@@ -869,9 +869,88 @@ function render(){
 var __liveMem={};
 function __liveShow(u){
   var a=$('homeLive');if(!a)return;
-  if(!u){a.hidden=true;return}
+  if(!u){a.hidden=true;recentShow();return}
   a.href=u;a.hidden=false;
   var t=$('homeLiveText');if(t)t.textContent=u.replace(/^https?:\/\//i,'').replace(/\/$/,'');
+  recentShow();
+}
+function __rcGet(){try{return JSON.parse(localStorage.getItem('mb_rc_snap')||'null')}catch(e){return null}}
+function __rcSave(o){try{var c=__rcGet()||{};if(o.id&&c.id!==o.id)c={};for(var k in o)c[k]=o[k];localStorage.setItem('mb_rc_snap',JSON.stringify(c))}catch(e){}}
+function __rcGhClear(b){[].forEach.call(b.querySelectorAll('.rc-gh,.rc-av'),function(x){x.remove()})}
+function __rcGh(b,repo){
+  var l=document.createElement('a');l.className='rc-url rc-gh';l.href='https://github.com/'+repo;l.target='_blank';l.rel='noopener';l.textContent='github.com/'+repo;b.appendChild(l);
+  var av=document.createElement('img'),gs=$('ghAvatar');av.className='rc-av';av.alt='';av.src=(gs&&gs.getAttribute('src'))||('https://github.com/'+String(repo).split('/')[0]+'.png?size=64');av.onerror=function(){av.remove()};b.appendChild(av);
+}
+function __rcRestore(b){
+  var c=__rcGet(),ak='';try{ak=localStorage.getItem('mb_active_project')||''}catch(e){}
+  if(!b||!c||!ak||c.id!==ak||!c.name)return;
+  var n=document.createElement('div');n.className='rc-name';n.textContent=c.name;b.appendChild(n);
+  var lb=document.createElement('div');lb.className='rc-label';lb.textContent='LINKS';b.appendChild(lb);
+  if(c.live){var l=document.createElement('a');l.className='rc-url';l.href=c.live;l.target='_blank';l.rel='noopener';l.textContent=c.live.replace(/^https?:\/\//i,'').replace(/\/$/,'');b.appendChild(l)}
+  var lg=document.createElement('button');lg.type='button';lg.className='rc-log';lg.setAttribute('aria-label','Log');
+  lg.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2f7bf6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>';
+  lg.onclick=recentLogOpen;b.appendChild(lg);
+  try{var __c=__rcGet();if(__c&&__c.id===currentProjectId&&__c.repo)__rcGh(b,__c.repo);__rcSave({id:currentProjectId,name:currentProjectName(),live:u})}catch(e){}
+  if(c.repo)__rcGh(b,c.repo);
+}
+try{__rcRestore($('recentBox2'))}catch(e){}
+function recentShow(){
+  var b=$('recentBox2');if(!b)return;
+  recentId();
+  try{if(window.mbRecentRows)window.mbRecentRows()}catch(e){}var tk=b.__tk=(b.__tk||0)+1;var __ol=document.querySelector('#recentBox .rc-log');if(__ol)__ol.remove();
+  if(!files.length){var __ak='';try{__ak=localStorage.getItem('mb_active_project')||''}catch(e){}if(__ak){if(!b.firstChild)__rcRestore(b)}else b.textContent='';return}
+  b.textContent='';
+  if(!files.length)return;
+  var n=document.createElement('div');n.className='rc-name';n.textContent=currentProjectName();b.appendChild(n);
+  var lb=document.createElement('div');lb.className='rc-label';lb.textContent='LINKS';b.appendChild(lb);
+  function addLink(href,text){var l=document.createElement('a');l.className='rc-url';l.href=href;l.target='_blank';l.rel='noopener';l.textContent=text;b.appendChild(l)}
+  var a=$('homeLive'),u=(a&&!a.hidden&&a.href)?a.href:'';
+  if(u)addLink(u,u.replace(/^https?:\/\//i,'').replace(/\/$/,''));
+  var lg=document.createElement('button');lg.type='button';lg.className='rc-log';lg.setAttribute('aria-label','Log');
+  lg.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2f7bf6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>';
+  lg.onclick=recentLogOpen;b.appendChild(lg);
+  try{var __c=__rcGet();if(__c&&__c.id===currentProjectId&&__c.repo)__rcGh(b,__c.repo);__rcSave({id:currentProjectId,name:currentProjectName(),live:u})}catch(e){}
+  (async function(){
+    try{
+      var rec=(await dbGetAll()).find(function(p){return p.id===currentProjectId});
+      if(rec&&rec.githubRepo&&b.__tk===tk){__rcGhClear(b);__rcSave({id:currentProjectId,repo:rec.githubRepo});addLink('https://github.com/'+rec.githubRepo,'github.com/'+rec.githubRepo);var av=document.createElement('img'),gs=$('ghAvatar');av.className='rc-av';av.alt='';av.src=(gs&&gs.getAttribute('src'))||('https://github.com/'+String(rec.githubRepo).split('/')[0]+'.png?size=64');av.onerror=function(){av.remove()};b.appendChild(av)}
+    }catch(e){}
+  })();
+}
+function recentId(){
+  var el=$('recentId');if(!el)return;
+  el.textContent='';
+  var id=currentProjectId||'';
+  if(!id&&!files.length){try{id=localStorage.getItem('mb_active_project')||''}catch(e){}}if(!id){el.hidden=true;return}
+  var t=document.createElement('span');t.textContent=id;
+  var c=document.createElement('button');c.type='button';c.className='rc-copy';c.setAttribute('aria-label','Copy project ID');
+  c.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8f919b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>';
+  c.onclick=function(){
+    function done(){if(window.showToast)showToast('Project ID copied')}
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(id).then(done,function(){fb()});return}
+    }catch(e){}
+    fb();
+    function fb(){
+      var x=document.createElement('textarea');x.value=id;x.style.position='fixed';x.style.opacity='0';document.body.appendChild(x);x.select();
+      try{document.execCommand('copy');done()}catch(e){}
+      x.remove();
+    }
+  };
+  el.appendChild(t);el.appendChild(c);el.hidden=false;
+}
+function recentLogOpen(){
+  var p=$('recentLogPage');
+  if(!p){
+    p=document.createElement('div');p.id='recentLogPage';
+    var h=document.createElement('div');h.className='rl-top';
+    var bk=document.createElement('button');bk.type='button';bk.className='rl-back';bk.textContent='‹ Back';bk.onclick=function(){p.hidden=true};
+    var t=document.createElement('b');t.textContent='Log';
+    h.appendChild(bk);h.appendChild(t);
+    var bd=document.createElement('div');bd.className='rl-body';bd.id='recentLogBody';
+    p.appendChild(h);p.appendChild(bd);document.body.appendChild(p);
+  }
+  p.hidden=false;
 }
 function __liveFromFiles(){
   try{
@@ -884,15 +963,16 @@ function __liveFromFiles(){
 }
 async function refreshHomeLive(){
   var id=currentProjectId;
-  if(!id){__liveShow('');return}
+  if(!id){var __ka='';try{__ka=localStorage.getItem('mb_active_project')||''}catch(e){}if(!__ka)__liveShow('');return}
   var u='';
   try{u=localStorage.getItem('mb_live_'+id)||''}catch(e){}
   if(!u){try{var o=JSON.parse(localStorage.getItem('mb_deploy_'+id)||'null');if(o&&o.url)u=/^https?:\/\//i.test(o.url)?o.url:'https://'+o.url}catch(e){}}
   if(!u)u=__liveFromFiles();
   var m=__liveMem[id];
   if(!u&&m&&m.u)u=m.u;
+  var __fc=false;if(!u){try{u=localStorage.getItem('mb_livecache_'+id)||''}catch(e){}if(u)__fc=true}
   __liveShow(u);
-  if(u||(m&&(m.busy||Date.now()-m.t<300000)))return;
+  if((u&&!__fc)||(m&&(m.busy||Date.now()-m.t<300000)))return;
   var rec=null;
   try{rec=(await dbGetAll()).find(function(p){return p.id===id})}catch(e){}
   var repo=rec&&rec.githubRepo;
@@ -901,7 +981,7 @@ async function refreshHomeLive(){
   var found='';
   try{
     var r=await ghFetch('https://api.github.com/repos/'+repo);
-    if(r.ok){var d=await r.json();var h=String(d.homepage||'').trim();if(h)found=/^https?:\/\//i.test(h)?h:'https://'+h}
+    if(r.ok){m.ok=true;var d=await r.json();var h=String(d.homepage||'').trim();if(h)found=/^https?:\/\//i.test(h)?h:'https://'+h}
     if(!found){
       var pr=await ghFetch('https://api.github.com/repos/'+repo+'/pages');
       if(pr.ok){var pg=await pr.json();found=pg.html_url||''}
@@ -922,7 +1002,8 @@ async function refreshHomeLive(){
     }
   }catch(e){}
   m.busy=false;m.u=found;m.t=Date.now();
-  if(found&&currentProjectId===id)__liveShow(found);
+  if(found){try{localStorage.setItem('mb_livecache_'+id,found)}catch(e){}if(currentProjectId===id)__liveShow(found)}
+  else if(__fc&&m.ok&&currentProjectId===id){try{localStorage.removeItem('mb_livecache_'+id)}catch(e){}__liveShow('')}
 }
 function populatePages(){
   try{refreshHomeLive()}catch(e){}

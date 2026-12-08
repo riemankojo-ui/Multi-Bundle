@@ -24,9 +24,7 @@
       '<button class="btn secondary" id="cfDown" type="button">Download missing</button>' +
       '</div>' +
       '<div id="cfOut" style="margin-top:12px;font-size:13px;line-height:1.7;color:#cfd0d8;white-space:pre-wrap"></div>';
-    var cl = $('chatlotCard');
-    if (cl && cl.parentNode === anchor.parentNode) anchor.parentNode.insertBefore(card, cl.nextSibling);
-    else anchor.parentNode.insertBefore(card, anchor.nextSibling);
+    anchor.parentNode.insertBefore(card, anchor.nextSibling);
     $('cfCheck').onclick = check;
     $('cfUp').onclick = upload;
     $('cfDown').onclick = download;

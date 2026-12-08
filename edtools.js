@@ -57,7 +57,7 @@
       if (!rows) return;
       var parts = [], i, r;
       for (i = 0; i < lines.length; i++) { parts.push(i + 1); for (r = 1; r < rows[i]; r++) parts.push(''); }
-      out = parts.join('\n') + '\n';
+      out = parts.join('\n') + '\n\n\n\n';
       cache = { v: v, k: key, out: out };
     }
     if (gutter.textContent !== out) gutter.textContent = out;

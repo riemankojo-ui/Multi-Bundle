@@ -1,5 +1,6 @@
 /* Multi Bundle live server */
 var C='mb-live',P='/__live/';
+var CATCH='(function(){if(window.__mbc)return;window.__mbc=1;var ID=Date.now(),n=0;function send(o){if(n>=8)return;n++;o.type="mb-err";o.id=ID;try{parent.postMessage(o,"*")}catch(x){}}window.addEventListener("error",function(e){var t=e.target;if(t&&t!==window&&(t.src||t.href)){send({kind:"load",tag:t.tagName,url:String(t.src||t.href)});return}send({kind:"js",msg:e.message||"Script error",line:e.lineno||0,col:e.colno||0,file:e.filename||""})},true);window.addEventListener("unhandledrejection",function(e){var r=e.reason;send({kind:"promise",msg:(r&&r.message)||String(r),line:0,col:0})});window.addEventListener("load",function(){try{parent.postMessage({type:"mb-err",id:ID,kind:"ok"},"*")}catch(x){}setTimeout(function(){var b=document.body;if(!b)return;if(!(b.innerText||"").replace(/\\s+/g,"")&&!b.querySelector("img,canvas,svg,video,iframe,input,button,textarea,select"))send({kind:"blank"})},1200)})})();';
 self.addEventListener('install',function(){self.skipWaiting()});
 self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim())});
 self.addEventListener('fetch',function(e){
@@ -28,6 +29,14 @@ async function serve(r,u){
     if(m[1]===''&&m[2]!==''){s=Math.max(0,b.size-(+m[2]));en=b.size-1}
     else{s=+m[1]||0;en=m[2]?Math.min(+m[2],b.size-1):b.size-1}
     return new Response(b.slice(s,en+1),{status:206,headers:{'Content-Type':b.type||'application/octet-stream','Content-Range':'bytes '+s+'-'+en+'/'+b.size,'Content-Length':String(en-s+1),'Accept-Ranges':'bytes'}});
+  }
+  if(/text\/html/i.test(hit.headers.get('Content-Type')||'')){
+    var t=await hit.clone().text(),inj='<script>'+CATCH+'<\/script>',d=t;
+    d=t.replace(/<head[^>]*>/i,function(m){return m+inj});
+    if(d===t)d=t.replace(/<html[^>]*>/i,function(m){return m+inj});
+    if(d===t)d=t.replace(/<!doctype[^>]*>/i,function(m){return m+inj});
+    if(d===t)d=inj+t;
+    return new Response(d,{status:hit.status,headers:{'Content-Type':'text/html'}});
   }
   return hit;
 }

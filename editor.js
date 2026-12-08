@@ -518,7 +518,7 @@ function refreshHighlight(){
 function __refreshHighlightCore(){
   if(!hl)return;
   const v=ta.value;
-  hl.innerHTML=(v.length>100000?escHtml(v):highlightAll(v))+(v.endsWith('\n')?' ':'');
+  hl.innerHTML=(v.length>100000?escHtml(v):highlightAll(v))+(v.endsWith('\n')?' ':'')+'\n\n\n';
   if(v.length<=100000){try{__addColorSwatches(hl)}catch(e){}}
   hl.scrollTop=ta.scrollTop;hl.scrollLeft=ta.scrollLeft;
 }
@@ -715,7 +715,7 @@ function runSearch(){
   updateSearchCount();
   if(matches.length){matchIndex=0;selectMatch()}else{paintMatches();if(!q)clearMatchSel()}
 }
-function updateSearchCount(){searchCount.textContent=matches.length?(matchIndex+1)+'/'+matches.length:'0/0'}
+function updateSearchCount(){searchCount.textContent=matches.length?(matchIndex+1)+'/'+matches.length:'0/0';try{__dupCheck()}catch(e){}}
 function paintMatches(){
   if(!(window.CSS&&CSS.highlights&&window.Highlight))return;
   try{
@@ -832,10 +832,38 @@ cb.addEventListener('contextmenu',function(e){e.preventDefault()});
 })();
 if($('editorReplaceOne'))$('editorReplaceOne').onclick=replaceOne;
 if($('editorReplaceAll'))$('editorReplaceAll').onclick=replaceAll;
+var __dupOn=false;
+function __dupInfo(){
+  var rin=$('editorReplaceInput');if(!rin)return null;
+  var rv=rin.value,q=searchInput.value;
+  if(!q||/^:\d+$/.test(q)||rv.trim().length<10)return null;
+  var v=ta.value,at=[],i=-1,m,k,s,e,bad=[];
+  while((i=v.indexOf(rv,i+1))!==-1&&at.length<300)at.push(i);
+  if(!at.length)return null;
+  for(m=0;m<matches.length;m++){s=matches[m];e=s+(matchLens[m]||0);
+    for(k=0;k<at.length;k++){if(at[k]<=s&&e<=at[k]+rv.length){bad.push(m);break}}}
+  return {bad:bad,none:!matches.length};
+}
+function __dupPaint(info){
+  var rin=$('editorReplaceInput');if(!rin)return;
+  if(!$('editorDupCss')){var st=document.createElement('style');st.id='editorDupCss';st.textContent='#editorReplaceInput.es-dup{border-color:#ff3b4a!important;box-shadow:0 0 0 2px rgba(255,59,74,.35)!important}#editorDupMsg{display:none;flex-basis:100%;box-sizing:border-box;padding:6px 4px 2px;font-size:12px;font-weight:700;line-height:1.4;color:#ff6b75}#editorDupMsg.on{display:block}';document.head.appendChild(st)}
+  var msg=$('editorDupMsg');
+  if(!msg){msg=document.createElement('div');msg.id='editorDupMsg';searchBar.appendChild(msg)}
+  var on=!!(info&&(info.bad.length||info.none));
+  rin.classList.toggle('es-dup',on);msg.classList.toggle('on',on);
+  if(on)msg.textContent=info.bad.length?(info.bad.length===matches.length?'Already in the file. Replacing here would add it twice, so it was not applied.':info.bad.length+' of '+matches.length+' matches already contain this text. Those will be skipped.'):'This text is already in the file. This edit was probably applied before.';
+}
+function __dupCheck(){var info=__dupInfo();__dupOn=!!(info&&info.bad.length);__dupPaint(info)}
+function __dupGuard(idx){
+  var info=__dupInfo();__dupOn=!!(info&&info.bad.length);__dupPaint(info);
+  if(info&&info.bad.indexOf(idx)>-1){toast('Already in the file. Not applied again.','error');return true}
+  return false;
+}
+(function(){var r=$('editorReplaceInput');if(r)r.addEventListener('input',function(){__dupCheck()})})();
 function __esClear(){var r=$('editorReplaceInput');searchInput.value='';if(r)r.value='';searchInput.dispatchEvent(new Event('input'));if(r)r.dispatchEvent(new Event('input'));searchInput.focus();setTimeout(function(){searchInput.focus()},60)}
 void 0;
-(function(){function wrap(b){if(!b)return;var n=0;b.addEventListener('click',function(){n=matches.length},true);b.addEventListener('click',function(){if(n)__esClear();n=0})}wrap($('editorReplaceOne'));wrap($('editorReplaceAll'))})();
-(function(){var r=$('editorReplaceInput'),t=0,pl={s:0,r:0};if(!r)return;function go(e){var el=e&&e.target,k=el===r?'r':'s',L=el?el.value.length:0,jump=L-pl[k];pl[k]=L;var fast=e&&(/^insertFrom(Paste|Drop)/.test(e.inputType||'')||(e.data&&e.data.length>1)||jump>1);clearTimeout(t);t=setTimeout(function(){var q=searchInput.value;if(!searchBar.classList.contains('open')||!q||!r.value||/^:\d+$/.test(q))return;runSearch();if(matches.length===1){replaceOne();__esClear()}},fast?0:450)}searchInput.addEventListener('input',go);r.addEventListener('input',go)})();
+(function(){function wrap(b){if(!b)return;var n=0;b.addEventListener('click',function(){n=matches.length},true);b.addEventListener('click',function(){if(n&&!__dupOn)__esClear();n=0})}wrap($('editorReplaceOne'));wrap($('editorReplaceAll'))})();
+(function(){var r=$('editorReplaceInput'),t=0,pl={s:0,r:0};if(!r)return;function go(e){var el=e&&e.target,k=el===r?'r':'s',L=el?el.value.length:0,jump=L-pl[k];pl[k]=L;var fast=e&&(/^insertFrom(Paste|Drop)/.test(e.inputType||'')||(e.data&&e.data.length>1)||jump>1);clearTimeout(t);t=setTimeout(function(){var q=searchInput.value;if(!searchBar.classList.contains('open')||!q||!r.value||/^:\d+$/.test(q))return;runSearch();if(matches.length===1&&!__dupOn){replaceOne();__esClear()}},fast?0:450)}searchInput.addEventListener('input',go);r.addEventListener('input',go)})();
 function __quiet(pos){
   try{if(window.__edSetCaret)window.__edSetCaret(pos)}catch(_){}
   function go(){
@@ -892,13 +920,16 @@ function __fastDone(){
 function replaceOne(){
   if(!matches.length||matchIndex<0){toast('No match to replace','error');return}
   var rv=$('editorReplaceInput').value,v=ta.value,s=matches[matchIndex],e=s+(matchLens[matchIndex]||0);
+  if(__dupGuard(matchIndex))return;
   __fastApply(v.slice(0,s)+rv+v.slice(e),s+rv.length);
   __fastDone();
 }
 function replaceAll(){
   if(!matches.length){toast('No match to replace','error');return}
   var rv=$('editorReplaceInput').value,v=ta.value,n=matches.length,parts=[],last=0;
-  for(var i=0;i<n;i++){parts.push(v.slice(last,matches[i]));parts.push(rv);last=matches[i]+(matchLens[i]||0)}
+  var __di=__dupInfo(),sk={},nsk=0;
+  if(__di&&__di.bad.length){__di.bad.forEach(function(b){sk[b]=1;nsk++});if(nsk===n){__dupOn=true;__dupPaint(__di);toast('Already in the file. Nothing was applied.','error');return}}
+  for(var i=0;i<n;i++){parts.push(v.slice(last,matches[i]));parts.push(sk[i]?v.slice(matches[i],matches[i]+(matchLens[i]||0)):rv);last=matches[i]+(matchLens[i]||0)}n-=nsk;if(nsk)toast(nsk+' already applied, skipped','error');
   parts.push(v.slice(last));
   __fastApply(parts.join(''),0);
   __fastDone();

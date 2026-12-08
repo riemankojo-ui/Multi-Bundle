@@ -118,7 +118,7 @@ async function pushRows(scan,rows,msg,onProgress){
   var tree=await gh('POST','/repos/'+scan.repo+'/git/trees',{base_tree:scan.treeSha,tree:entries});
   var commit=await gh('POST','/repos/'+scan.repo+'/git/commits',{message:msg,tree:tree.sha,parents:[scan.headSha]});
   await gh('PATCH','/repos/'+scan.repo+'/git/refs/heads/'+brPath(scan.branch),{sha:commit.sha,force:false});
-  return {sha:commit.sha,count:sel.length};
+  try{localStorage.setItem('mb_lastdeploy_'+pid(),String(Date.now()))}catch(e0){}return {sha:commit.sha,count:sel.length};
 }
 async function saveRecord(scan,rows){
   var list=await dbGetAll();var p=list.find(function(x){return x.id===pid()});if(!p)return;

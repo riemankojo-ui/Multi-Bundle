@@ -993,11 +993,11 @@
     }, true);
   }
 
-/* keep the Ask ChatLot card directly under the Account card */
+/* keep the Ask ChatLot card directly above the Account card */
 (function () {
   function fix() {
     var a = document.getElementById('authCard'), c = document.getElementById('chatlotCard');
-    if (a && c && a.nextElementSibling !== c) a.parentNode.insertBefore(c, a.nextSibling);
+    if (a && c && c.nextElementSibling !== a) a.parentNode.insertBefore(c, a);
   }
   fix();
   setInterval(fix, 700);

@@ -363,7 +363,7 @@ async function recentRows(){
   try{recentAnalysis()}catch(e){}var box=$('recentBox4');if(!box){var b3=$('recentBox3');if(b3&&b3.parentNode){box=document.createElement('div');box.id='recentBox4';box.className='rc-part';box.hidden=true;b3.parentNode.insertBefore(box,b3.nextSibling)}}if(!box)return;
   var id=null,has=false;
   try{id=(typeof currentProjectId!=='undefined')?currentProjectId:null;has=!!(id&&files&&files.length)}catch(e){}
-  if(!has){box.hidden=true;box.textContent='';recentAnalysis();return}
+  if(!has){var __ak2='';try{__ak2=localStorage.getItem('mb_active_project')||''}catch(e){}if(__ak2&&box.firstChild&&!box.hidden)return;box.hidden=true;box.textContent='';recentAnalysis();return}
 recentAnalysis();
   var tk=++__rr.n;
   var s=load();

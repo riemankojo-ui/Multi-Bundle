@@ -2,6 +2,7 @@ const admin = require('firebase-admin');
 const { requireAuth } = require('./_auth');
 
 module.exports = async (req, res) => {
+  if (req.query && req.query.bundle) return require('./_bundle')(req, res);
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-api-key, x-api-secret');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');

@@ -1256,7 +1256,7 @@ $('editorNewBtn').onclick=async function(){const choice=window.__mbForceCreate?(
 
 function renderPreview(){
   if(window.self!==window.top)return;
-  var __pp=$('editorPreviewPane');if(!__pp||!__pp.classList.contains('open')||__pp.classList.contains('away'))return;if(__pp.classList.contains('side')&&sideLive&&sideHot())return;
+  var __pp=$('editorPreviewPane');if(!__pp||!__pp.classList.contains('open')||__pp.classList.contains('away'))return;if(__pp.classList.contains('side')&&sideLive&&!window.__mbForcePv&&sideHot())return;
   if(!currentPath)return;
   const loader=$('editorPreviewLoader');
   if(loader)loader.classList.add('show');
@@ -1320,7 +1320,7 @@ var lastSig='',pd=pvDraw;
 function sig(){var n=files.length;return (typeof currentProjectId!=='undefined'?currentProjectId:'')+'|'+n+'|'+(n?files[0].path+'|'+files[n-1].path:'')}
 function fresh(){var s=sig();if(s!==lastSig){lastSig=s;synced=false;loaded=false;tok++;if(!files.some(function(f){return f.path===pvPath}))pvPath=currentPath}}
 pvDraw=function(){fresh();return pd()};
-var r0=rf.onclick;rf.onclick=function(){fresh();return r0.apply(this,arguments)};
+var r0=rf.onclick;rf.onclick=function(){window.__mbForcePv=1;try{fresh();return r0.apply(this,arguments)}finally{window.__mbForcePv=0}};
 function rs0(){mode='local';loaded=false;synced=false;cur='';tok++;previewFrame.removeAttribute('src');show()}
 var lastPage='';
 var quiet=0,bgBusy=0,pd2=pvDraw;
@@ -1448,7 +1448,7 @@ function sideHot(){
     if(x==='css'&&!doc)css.push({p:f.path,pr:pr});
     else if(!/^(md|txt|java|kt|xml|gradle|yml|yaml|properties)$/.test(x))hard=true;
   });
-  if(hard){Promise.all(ps).then(sideReload);return true}
+  /* html and js edits never reload the side preview. Only the refresh button does */
   css.forEach(function(c){c.pr.then(function(){[].forEach.call(d.querySelectorAll('link[rel~="stylesheet"]'),function(a){var u;try{u=new URL(a.href,d.baseURI)}catch(e){return}if(decodeURIComponent(u.pathname)!=='/__live/'+c.p)return;a.href=u.pathname+'?mbv='+Date.now()})})});
   return true;
 }

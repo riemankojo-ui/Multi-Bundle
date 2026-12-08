@@ -192,7 +192,7 @@ async function dropDb(){
 }
 $('backBtn').onclick=function(){
   if(!$('vItems').hidden){curDb='';show('dbs');loadDbs();return}
-  if(history.length>1)history.back();else location.href='/';
+  if(window.__cbk)return;window.__cbk=true;var b=document.createElement('div');b.style.cssText='position:fixed;left:0;top:0;height:3px;width:0;z-index:2147483000;background:#2f7bf6;box-shadow:0 0 8px #2f7bf6;pointer-events:none;transition:width .3s ease';document.body.appendChild(b);[[0,18],[300,42],[650,42],[900,68],[1300,68],[1450,86],[1800,93],[1950,100]].forEach(function(s){setTimeout(function(){b.style.width=s[1]+'%'},s[0])});setTimeout(function(){if(history.length>1)history.back();else location.href='/'},2000);
 };
 $('dbCreate').onclick=createDb;
 try{var c0=JSON.parse(localStorage.getItem('mb_cloud_dbs')||'null');if(c0&&c0.length)c0.forEach(function(n){$('dbList').appendChild(row(n,'Tap to open',function(){openDb(n)}))})}catch(e){}

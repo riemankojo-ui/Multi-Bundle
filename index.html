@@ -1282,13 +1282,14 @@ window.mbOpenSub=function(u){
   document.body.appendChild(f);
   var w=document.getElementById('wfOpen');if(w)w.remove();
 };
-window.mbCloseSub=function(){
+window.mbCloseSubNow=function(){
   var f=document.getElementById('mbSub');if(f)f.remove();
   var s=document.getElementById('storeAsk');if(s)s.remove();
   window.__goingWf=false;window.__goingStore=false;window.__apkChk={};
   try{if(typeof updateApkCard==='function')updateApkCard()}catch(e){}
 };
 window.mbGo={set href(u){window.mbOpenSub(u)}};
+window.mbCloseSub=function(){if(window.__mbClosing)return;window.__mbClosing=true;var f=function(){window.__mbClosing=false;window.mbCloseSubNow()};if(window.mbNavGo)window.mbNavGo(f);else f()};
 async function openWorkflowPage(){
   window.__goingWf=false;
   var ov=document.createElement('div');ov.id='wfOpen';ov.style.cssText='position:fixed;inset:0;z-index:99999;background:#0b0c0f;display:flex;align-items:center;justify-content:center;color:#8f919b;font-weight:700;font-family:system-ui,-apple-system,sans-serif';ov.textContent='Opening...';document.body.appendChild(ov);

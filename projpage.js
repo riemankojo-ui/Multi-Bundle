@@ -131,7 +131,7 @@
     var spin = '<span style="display:inline-block;width:16px;height:16px;border:2px solid #999;border-top-color:#000;border-radius:50%;animation:mb-spin .8s linear infinite"></span>';
     var ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;z-index:10003;background:#15161a;display:flex;flex-direction:column;font-family:system-ui,sans-serif;color:#fff;padding:calc(env(safe-area-inset-top, 0px) + 10px) 0 calc(env(safe-area-inset-bottom, 0px) + 10px);';
-    ov.innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center"><div style="width:32px;height:32px;border:3px solid #2a2c34;border-top-color:var(--red);border-radius:50%;animation:mb-spin .8s linear infinite"></div></div>';
+    ov.innerHTML = ''; if (window.__mbT0) { ov.style.display = 'none'; setTimeout(function () { if (ov.style.display === 'none') { ov.style.display = 'flex'; window.__mbT0 = 0; if (window.mbBar) window.mbBar.done(); } }, 5000); }
     document.body.appendChild(ov);
 
     function close() { ov.remove(); try { if (window.openProjectDetail) window.openProjectDetail(p.id); } catch (e) {} }
@@ -233,7 +233,7 @@
     }
     var open = $('vxOpen'); 
     if (!open) return;
-    open.onclick = function () { openVercelManager(p); };
+    open.onclick = function () { if (window.mbHold) window.mbHold(); openVercelManager(p); };
   }
 
   function openVercelManager(p) {
@@ -253,7 +253,7 @@
 
     var ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;z-index:10003;background:#15161a;display:flex;flex-direction:column;font-family:system-ui,sans-serif;color:#fff;padding:calc(env(safe-area-inset-top, 0px) + 10px) 0 calc(env(safe-area-inset-bottom, 0px) + 10px);';
-    ov.innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center"><div style="width:32px;height:32px;border:3px solid #2a2c34;border-top-color:var(--red);border-radius:50%;animation:mb-spin .8s linear infinite"></div></div>';
+    ov.innerHTML = ''; if (window.__mbT0) { ov.style.display = 'none'; setTimeout(function () { if (ov.style.display === 'none') { ov.style.display = 'flex'; window.__mbT0 = 0; if (window.mbBar) window.mbBar.done(); } }, 5000); }
     document.body.appendChild(ov);
 
     ov.className = 'vx-ov';
@@ -270,7 +270,7 @@
         '</div>' +
         '<div style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch"><div id="vxList" style="margin:16px 16px 40px;border:1px solid #303139;border-radius:4px;background:#0b0c0f"></div></div>';
 
-      ov.innerHTML = html;
+      ov.innerHTML = html; var __rv = function () { ov.style.display = 'flex'; var c = $('vxClose'); if (c) c.onclick = function () { if (window.mbNavGo) window.mbNavGo(function () { ov.remove(); }); else ov.remove(); }; }; if (window.mbRelease) window.mbRelease(__rv); else __rv();
       $('vxClose').onclick = function() { ov.remove(); };
       
       $('vxAddNew').onclick = function() { vxAddSheet(); return;
@@ -476,7 +476,7 @@
       '</section>';
 
 
-    $('ppBack').onclick = function () { var ov = document.createElement('div'); ov.style.cssText = 'position:fixed;left:0;right:0;top:44px;bottom:60px;z-index:10001;background:#0d0e12;display:flex;align-items:center;justify-content:center'; ov.innerHTML = '<div style="width:30px;height:30px;border:3px solid #2a2c34;border-top-color:var(--red);border-radius:50%;animation:mb-spin .8s linear infinite"></div>'; document.body.appendChild(ov); setTimeout(function () { if (typeof showProjectsList === 'function') showProjectsList(); setTimeout(function () { ov.remove(); }, 350); }, 250); };
+    $('ppBack').onclick = function () { var go = function () { if (typeof showProjectsList === 'function') showProjectsList(); }; if (window.mbNavGo) window.mbNavGo(go); else go(); };
     bindVercel(p);
 
     view.querySelectorAll('[data-pp]').forEach(function (b) {

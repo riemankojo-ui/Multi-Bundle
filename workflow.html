@@ -18,7 +18,7 @@ body{background:var(--bg)}
 .pn{font-size:22px;font-weight:800;overflow-wrap:anywhere}
 .pr{font-size:12px;color:var(--mut);overflow-wrap:anywhere;margin:3px 0 22px}
 .notice{border:1px solid #5a1a20;background:#2a0f13;color:#ffb3b9;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.5;margin-bottom:16px}
-.wf{display:flex;align-items:center;gap:14px;width:100%;padding:20px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:#fff;font-family:inherit;text-align:left;cursor:pointer;margin-bottom:14px}
+.one{background:#0f1013;border:1px solid #26272e;border-radius:12px;padding:0 14px;margin-bottom:14px}.wf{display:flex;align-items:center;gap:14px;width:100%;padding:16px 0;border:0;border-bottom:1px solid #26272e;border-radius:0;background:none;color:#fff;font-family:inherit;text-align:left;cursor:pointer;margin:0}.wf:last-child{border-bottom:0}
 .wf:active{transform:scale(.99)}
 .wf:disabled{opacity:.55}
 .wf .tx{flex:1;min-width:0}
@@ -57,7 +57,7 @@ body{background:var(--bg)}
   <div class="pr" id="pRepo"></div>
   <div class="notice" id="notice" hidden></div>
 
-  <button class="wf" id="bApk">
+  <div class="one"><button class="wf" id="bApk">
     <div class="tx"><b>APK workflow</b><small>build-apk.yml &middot; install and test on a phone</small><div class="st" id="stApk"><i></i><span>Checking...</span></div></div>
     <div class="ch">&#8250;</div>
   </button>
@@ -67,7 +67,7 @@ body{background:var(--bg)}
     <div class="ch">&#8250;</div>
   </button>
 
-  <p class="hint">Tap one to add its workflow file to your GitHub repo. APK opens Build APK. AAB opens Publish Store.</p>
+  </div><p class="hint">Tap one to add its workflow file to your GitHub repo. APK opens Build APK. AAB opens Publish Store.</p>
 </section>
 <div id="sheet" hidden>
   <div class="sh-top"><button id="pCan" aria-label="Close">&#8249;</button><b>Publish Store</b></div>

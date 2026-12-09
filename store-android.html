@@ -3,38 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0c0f">
+<meta name="theme-color" content="#000000">
 <title>Publish Android - Multi Bundle</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-:root{--bg:#0b0c0f;--card:#14151a;--line:#25262d;--mut:#8f919b;--red:#f01424;--green:#2fd27a;--txt:#fff}
+:root{--bg:#000;--card:#0f0f11;--line:#232326;--mut:#8f919b;--red:#E9E7E2;--green:#2fd27a;--txt:#fff}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,sans-serif}
-body{background:radial-gradient(120% 50% at 0% 0%,rgba(240,20,36,.16),transparent 60%),var(--bg);background-attachment:fixed}
-.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:rgba(11,12,15,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.top button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+body{background:#000}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:#0e0e10;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top button{width:40px;height:40px;border-radius:12px;border:0;background:none;color:#fff;font-size:30px;line-height:1;cursor:pointer}
 .top b{font-size:16px;letter-spacing:.3px}
 .top span{margin-left:auto;font-size:10px;font-weight:800;letter-spacing:2px;color:var(--red)}
 @media(min-width:850px){body .wrap{max-width:900px}}.wrap{max-width:560px;margin:0 auto;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 40px)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:14px}
+.card{background:linear-gradient(180deg,#0b0b0c 0%,#0b0b0c 100%);border:1px solid #232326;border-radius:5px;padding:12px;margin-bottom:14px}
+.card .part{margin:12px -12px 0;padding:14px 12px 0;border-top:1px solid #1c1c1f}
+.card .part:first-child{margin-top:0;padding-top:0;border-top:0}
 .pn{font-size:19px;font-weight:800;overflow-wrap:anywhere}
 .pr{font-size:12px;color:var(--mut);overflow-wrap:anywhere;margin-top:2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:99px;border:1px solid var(--line);background:#101115;font-size:12px;font-weight:700;color:#c9cad1}
 .chip i{width:8px;height:8px;border-radius:50%;background:var(--green)}
-.chip.bad i{background:var(--red)}
-.chip.bad{color:#ff8a93;border-color:#5a1a20}
+.notice{color:#c9cad1;font-size:13px;line-height:1.5;margin-top:12px;padding:12px;border-radius:5px;background:#0a0a0b;border:1px solid #232326}
 .sec{font-size:11px;font-weight:800;letter-spacing:2px;color:var(--mut);margin:4px 2px 10px}
 .seg{display:flex;gap:8px;margin-bottom:14px}
 .seg button{flex:1;height:48px;border-radius:14px;border:1px solid #2c2d35;background:#1b1c22;color:#fff;font-weight:800;font-size:14px;font-family:inherit;cursor:pointer}
 .seg button.on{background:var(--red);border-color:var(--red)}
 .f{margin-bottom:12px}
 .f label{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;letter-spacing:1px;color:var(--mut);margin-bottom:6px}
-input[type=text]{width:100%;height:50px;background:#0f1014;color:#fff;border:1px solid #2c2d35;border-radius:12px;padding:0 14px;font-size:16px;font-family:inherit;outline:0}
+input[type=text]{width:100%;height:50px;background:#000;color:#fff;border:1px solid #232326;border-radius:8px;padding:0 14px;font-size:16px;font-family:inherit;outline:0}
 input[type=text]:focus{border-color:var(--red)}
 .q{display:flex;gap:6px}
 .q button{border:1px solid #2c2d35;background:#1b1c22;color:#fff;border-radius:99px;padding:5px 11px;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer}
-.q button:active{background:var(--red);border-color:var(--red)}
+.q button:active{background:#2c2d35;border-color:#3a3b44}
 .btn{width:100%;height:54px;border:0;border-radius:15px;background:linear-gradient(135deg,#f01424,#c40d1b);color:#fff;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer;box-shadow:0 8px 24px rgba(240,20,36,.3);margin-bottom:10px}
 .btn.ghost{background:#1b1c22;border:1px solid #2c2d35;box-shadow:none;height:48px;font-size:14px}
 .btn:disabled{opacity:.45;box-shadow:none}
@@ -44,7 +45,7 @@ input[type=text]:focus{border-color:var(--red)}
 .rn-t .rn-dl{font-size:0!important}
 .rn-t .rn-dl::after{content:"Download Store Files";font-size:13px;font-weight:700}
 .rn-t .rn-dl,.rn-k{transition:color .2s ease}
-.rn-t .rn-dl:active,.rn-k:active{color:#f01424!important}
+.rn-t .rn-dl:active,.rn-k:active{color:#fff!important}
 .rn-b .rn-k{display:block;margin-top:12px;padding-top:12px;border-top:1px solid #25262d}
 .rn-b .rn-g{max-height:45vh!important;font-size:12px!important}
 .log{max-height:55vh!important}
@@ -53,20 +54,20 @@ input[type=text]:focus{border-color:var(--red)}
 .act b{display:block;font-size:14px}
 .act small{display:block;font-size:11px;color:var(--mut);margin-top:1px}
 .act .ch{font-size:20px;color:var(--mut)}
-.act.main{background:linear-gradient(135deg,#f01424,#c40d1b);border-color:#f01424}
+.act.main{background:#1b1c22;border-color:#2c2d35}
 .act.main .ic{background:rgba(255,255,255,.18);border-color:transparent}
 .act.main small{color:rgba(255,255,255,.8)}
 .act.main .ch{color:#fff}
 .files{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
-.create{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 4px;border:0;border-top:1px solid #25262d;border-bottom:1px solid #25262d;background:none;color:#fff;font-family:inherit;text-align:left;cursor:pointer;margin:6px 0 12px}
+.create{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0;border:0;background:none;color:#fff;font-family:inherit;text-align:left;cursor:pointer;margin:0}
 .create b{font-size:17px;letter-spacing:.3px}
 .create small{display:block;font-size:12px;color:#8f919b;margin-top:2px;font-weight:600}
-.create i{font-style:normal;color:#f01424;font-size:22px;font-weight:800}
-.create:active b{color:#f01424}
+.create i{font-style:normal;color:#fff;font-size:22px;font-weight:800}
+.create:active b{color:#8f919b}
 .create:disabled{opacity:.45}
 .files .act{margin:0;padding:10px}
 .files .act .tx b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.notice{border:1px solid #5a1a20;background:#2a0f13;color:#ffb3b9;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.5;margin-bottom:14px}
+.notice{color:#c9cad1;font-size:13px;line-height:1.5;margin-top:12px;padding:12px;border-radius:5px;background:#0a0a0b;border:1px solid #232326}
 .note{font-size:12px;line-height:1.55;color:var(--mut);margin:0 2px 14px}
 .ck{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:14px;cursor:pointer}
 .ck:first-child{border-top:0}
@@ -84,22 +85,26 @@ a.dl.alt{background:#1b1c22;color:#fff;border:1px solid #2c2d35;height:48px;font
 <div class="top"><button id="backBtn" aria-label="Back">&#8249;</button><b>Publish Store</b><span id="platTag">ANDROID</span></div>
 <section class="wrap">
   <div class="card">
+  <div class="part">
     <div class="pn" id="pName">Project</div><div class="pr" id="pRepo"></div>
     <div class="chips" id="pre"></div>
+    <div class="notice" id="notice" hidden></div>
   </div>
-  <div class="notice" id="notice" hidden></div>
-
-  <div class="sec">APP DETAILS</div>
-  <div class="card">
+  <div class="part">
+    <div class="sec">APP DETAILS</div>
     <div class="f"><label>APP NAME</label><input type="text" id="fName" autocomplete="off"></div>
     <div class="f"><label><span id="idLbl">PACKAGE ID</span><span class="q"><button id="autoId" type="button">Auto</button></span></label><input type="text" id="fId" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     <div class="f" style="margin-bottom:0"><label>VERSION<span class="q"><button id="bP" type="button">+ patch</button><button id="bMi" type="button">+ minor</button><button id="bMa" type="button">+ major</button></span></label><input type="text" id="fVer" autocomplete="off" inputmode="decimal"></div>
   </div>
-
+  <div class="part">
     <p class="note">Create gives you 4 files: app.aab, signing.keystore, assetlinks.json and readme.html. The signing key is made on the first run and kept in a private draft release in your repo; later runs reuse it. Do not delete that draft. The AAB, assetlinks and readme are public if your repo is public; the keystore and its password are not.</p>
     <div class="sec">PLAY STORE FILES</div>
-    <div class="card" id="ckBox" style="padding:2px 14px"></div>
+    <div id="ckBox"></div>
+  </div>
+  <div class="part">
     <button class="create" id="bAab"><span><b>Create</b><small>AAB, signing key, assetlinks, readme</small></span><i>&#8594;</i></button>
+  </div>
+  </div>
   <div id="resBox"></div>
   <div class="log" id="logBox" hidden></div>
 </section>
@@ -191,7 +196,7 @@ function paint(){
   el.scrollTop=el.scrollHeight;if(logs.length)el.style.scrollMarginBottom='24px';el.scrollIntoView({block:'end',behavior:'smooth'});
 }
 function log(t,k){logs.push({t:t,k:k});paint()}
-function lock(b){busy=b;['bAab'].forEach(function(id){$(id).disabled=b})}
+function lock(b){busy=b;['bAab'].forEach(function(id){$(id).disabled=b});try{if(window.mbBar){if(b)mbBar.start();else mbBar.done()}}catch(e){}}
 
 async function getKey(repo,id,name){
   try{
@@ -444,7 +449,7 @@ async function run(kind){
 $('bAab').onclick=function(){run('aab')};
 if(saved.res&&saved.res.items&&!saved.runs){saved.runs=[{n:1,t:Date.now(),ok:true,repo:saved.res.repo,v:saved.res.v,logUrl:saved.res.logUrl||'',logs:saved.res.logs||[],items:saved.res.items,sel:{},open:false}];saved.runN=1;delete saved.res;persist()}
 renderRuns();
-$('backBtn').onclick=function(){if(busy&&!confirm('The build keeps running on GitHub. Leave this Leave this page?'))return;if(parent!==window&&parent.mbCloseSub)parent.mbCloseSub();else location.href='/'};
+$('backBtn').onclick=function(){if(busy&&!confirm('The build keeps running on GitHub. Leave this page?'))return;var go=function(){if(parent!==window&&parent.mbCloseSub)parent.mbCloseSub();else location.href='/'};var nav=(parent!==window&&parent.mbNavGo)||window.mbNavGo;if(nav)nav(go);else go()};
 })();
 </script>
 </body>

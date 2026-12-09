@@ -1481,7 +1481,7 @@ function sideSet(on){
 (function(){
   var pn=$('editorPreviewPane'),b=$('editorPreviewBtn'),timer=null,sx=0,sy=0,fired=false;
   var st=document.createElement('style');
-  st.textContent='.editor-preview-pane.side{display:flex!important;transform:translateX(100%);visibility:hidden;transition:transform .28s ease,visibility 0s linear .28s}.editor-preview-pane.side.open:not(.away){transform:none;visibility:visible;transition:transform .28s ease}@media(min-width:850px){.editor-preview-pane.side.dock{left:auto;width:50vw;border-left:1px solid #2a2c34}body.pv-dock{padding-right:50vw!important}}';
+  st.textContent='.editor-preview-pane.side{display:flex!important;transform:translateX(100%);visibility:hidden;transition:transform .28s ease,visibility 0s linear .28s}.editor-preview-pane.side.open:not(.away){transform:none;visibility:visible;transition:transform .28s ease}@media(min-width:850px){.editor-preview-pane.side.dock{left:auto;width:34vw;border-left:1px solid #2a2c34}body.pv-dock{padding-right:34vw!important}body.pv-dock:has(#editorPage[hidden]){padding-right:0!important}}';
   document.head.appendChild(st);
   if(sideOn())pn.classList.add('side','away');
   ['click','touchend'].forEach(function(n){pn.addEventListener(n,function(e){var t=e.target;if(!t||!t.closest||!t.closest('#editorPreviewClose'))return;if(!pn.classList.contains('side'))return;e.stopPropagation();e.preventDefault();sideHide()},true)});

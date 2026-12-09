@@ -3,38 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0c0f">
+<meta name="theme-color" content="#000000">
 <title>Publish iOS - Multi Bundle</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-:root{--bg:#0b0c0f;--card:#14151a;--line:#25262d;--mut:#8f919b;--red:#f01424;--green:#2fd27a;--txt:#fff}
+:root{--bg:#000;--card:#0f0f11;--line:#232326;--mut:#8f919b;--red:#E9E7E2;--green:#2fd27a;--txt:#fff}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,sans-serif}
-body{background:radial-gradient(120% 50% at 0% 0%,rgba(240,20,36,.16),transparent 60%),var(--bg);background-attachment:fixed}
-.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:rgba(11,12,15,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.top button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+body{background:#000}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:#0e0e10;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top button{width:40px;height:40px;border-radius:12px;border:0;background:none;color:#fff;font-size:30px;line-height:1;cursor:pointer}
 .top b{font-size:16px;letter-spacing:.3px}
 .top span{margin-left:auto;font-size:10px;font-weight:800;letter-spacing:2px;color:var(--red)}
 @media(min-width:850px){body .wrap{max-width:900px}}.wrap{max-width:560px;margin:0 auto;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 40px)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:14px}
+.card{background:linear-gradient(180deg,#0b0b0c 0%,#0b0b0c 100%);border:1px solid #232326;border-radius:5px;padding:12px;margin-bottom:14px}
+.card .part{margin:12px -12px 0;padding:14px 12px 0;border-top:1px solid #1c1c1f}
+.card .part:first-child{margin-top:0;padding-top:0;border-top:0}
 .pn{font-size:19px;font-weight:800;overflow-wrap:anywhere}
 .pr{font-size:12px;color:var(--mut);overflow-wrap:anywhere;margin-top:2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:99px;border:1px solid var(--line);background:#101115;font-size:12px;font-weight:700;color:#c9cad1}
 .chip i{width:8px;height:8px;border-radius:50%;background:var(--green)}
-.chip.bad i{background:var(--red)}
-.chip.bad{color:#ff8a93;border-color:#5a1a20}
+.chip.bad i{background:var(--mut)}
+.chip.bad{color:#c9cad1;border-color:#2c2d35}
 .sec{font-size:11px;font-weight:800;letter-spacing:2px;color:var(--mut);margin:4px 2px 10px}
 .seg{display:flex;gap:8px;margin-bottom:14px}
 .seg button{flex:1;height:48px;border-radius:14px;border:1px solid #2c2d35;background:#1b1c22;color:#fff;font-weight:800;font-size:14px;font-family:inherit;cursor:pointer}
 .seg button.on{background:var(--red);border-color:var(--red)}
 .f{margin-bottom:12px}
 .f label{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;letter-spacing:1px;color:var(--mut);margin-bottom:6px}
-input[type=text]{width:100%;height:50px;background:#0f1014;color:#fff;border:1px solid #2c2d35;border-radius:12px;padding:0 14px;font-size:16px;font-family:inherit;outline:0}
+input[type=text]{width:100%;height:50px;background:#000;color:#fff;border:1px solid #232326;border-radius:8px;padding:0 14px;font-size:16px;font-family:inherit;outline:0}
 input[type=text]:focus{border-color:var(--red)}
 .q{display:flex;gap:6px}
 .q button{border:1px solid #2c2d35;background:#1b1c22;color:#fff;border-radius:99px;padding:5px 11px;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer}
-.q button:active{background:var(--red);border-color:var(--red)}
+.q button:active{background:#2c2d35;border-color:#3a3b44}
 .btn{width:100%;height:54px;border:0;border-radius:15px;background:linear-gradient(135deg,#f01424,#c40d1b);color:#fff;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer;box-shadow:0 8px 24px rgba(240,20,36,.3);margin-bottom:10px}
 .btn.ghost{background:#1b1c22;border:1px solid #2c2d35;box-shadow:none;height:48px;font-size:14px}
 .btn:disabled{opacity:.45;box-shadow:none}
@@ -44,7 +46,7 @@ input[type=text]:focus{border-color:var(--red)}
 #fDl{font-size:0!important;text-decoration:none!important}
 #fDl::after{content:"Download Store Files";font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 #fDl,.fb a{transition:color .2s ease}
-#fDl:active,.fb a:active{color:#f01424!important}
+#fDl:active,.fb a:active{color:#fff!important}
 #resBox .fb:last-child{border-top:1px solid #25262d;padding-top:12px;margin-top:12px!important}
 .log{max-height:55vh!important;min-height:260px!important;font-size:12.5px}
 .act .ic{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#1b1c22;border:1px solid #2c2d35}
@@ -52,20 +54,20 @@ input[type=text]:focus{border-color:var(--red)}
 .act b{display:block;font-size:14px}
 .act small{display:block;font-size:11px;color:var(--mut);margin-top:1px}
 .act .ch{font-size:20px;color:var(--mut)}
-.act.main{background:linear-gradient(135deg,#f01424,#c40d1b);border-color:#f01424}
+.act.main{background:#1b1c22;border-color:#2c2d35}
 .act.main .ic{background:rgba(255,255,255,.18);border-color:transparent}
 .act.main small{color:rgba(255,255,255,.8)}
 .act.main .ch{color:#fff}
 .files{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
-.create{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 4px;border:0;border-top:1px solid #25262d;border-bottom:1px solid #25262d;background:none;color:#fff;font-family:inherit;text-align:left;cursor:pointer;margin:6px 0 12px}
+.create{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0;border:0;background:none;color:#fff;font-family:inherit;text-align:left;cursor:pointer;margin:0 0 12px}
 .create b{font-size:17px;letter-spacing:.3px}
 .create small{display:block;font-size:12px;color:#8f919b;margin-top:2px;font-weight:600}
-.create i{font-style:normal;color:#f01424;font-size:22px;font-weight:800}
-.create:active b{color:#f01424}
+.create i{font-style:normal;color:#fff;font-size:22px;font-weight:800}
+.create:active b{color:#8f919b}
 .create:disabled{opacity:.45}
 .files .act{margin:0;padding:10px}
 .files .act .tx b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.notice{border:1px solid #5a1a20;background:#2a0f13;color:#ffb3b9;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.5;margin-bottom:14px}
+.notice{color:#c9cad1;font-size:13px;line-height:1.5;margin-top:12px;padding:12px;border-radius:5px;background:#0a0a0b;border:1px solid #232326}
 .note{font-size:12px;line-height:1.55;color:var(--mut);margin:0 2px 14px}
 .ck{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:14px;cursor:pointer}
 .ck:first-child{border-top:0}
@@ -78,26 +80,28 @@ a.dl.alt{background:#1b1c22;color:#fff;border:1px solid #2c2d35;height:48px;font
 </style>
 <script src="/topbar.js"></script>
 <script src="ghlog.js"></script>
+<script src="loadbar.js"></script>
 </head>
 <body>
 <div class="top"><button id="backBtn" aria-label="Back">&#8249;</button><b>Publish Store</b><span id="platTag">APPLE</span></div>
 <section class="wrap">
   <div class="card">
+  <div class="part">
     <div class="pn" id="pName">Project</div><div class="pr" id="pRepo"></div>
     <div class="chips" id="pre"></div>
+    <div class="notice" id="notice" hidden></div>
   </div>
-  <div class="notice" id="notice" hidden></div>
-
-  <div class="sec">APP DETAILS</div>
-  <div class="card">
+  <div class="part">
+    <div class="sec">APP DETAILS</div>
     <div class="f"><label>APP NAME</label><input type="text" id="fName" autocomplete="off"></div>
     <div class="f"><label><span id="idLbl">BUNDLE ID</span><span class="q"><button id="autoId" type="button">Auto</button></span></label><input type="text" id="fId" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     <div class="f" style="margin-bottom:0"><label>VERSION<span class="q"><button id="bP" type="button">+ patch</button><button id="bMi" type="button">+ minor</button><button id="bMa" type="button">+ major</button></span></label><input type="text" id="fVer" autocomplete="off" inputmode="decimal"></div>
   </div>
 
-  <div id="iosBox">
+  <div class="part" id="iosBox">
     <button class="create" id="bIos"><span><b>Create</b><small>IPA file for the App Store</small></span><i>&#8594;</i></button>
     <p class="note">Apple needs a Developer account ($99/year). Without signing secrets this makes an unsigned archive only, which can't be installed or uploaded. For a real .ipa, add these repo secrets (Settings, Secrets and variables, Actions): IOS_CERT_P12_B64, IOS_CERT_PASSWORD, IOS_PROFILE_B64, IOS_TEAM_ID. This iOS workflow is new and untested, so expect to fix a first-run error.</p>
+  </div>
   </div>
 
   <div id="resBox"></div>
@@ -175,7 +179,7 @@ function paint(){
   el.scrollTop=el.scrollHeight;if(logs.length)el.style.scrollMarginBottom='24px';el.scrollIntoView({block:'end',behavior:'smooth'});
 }
 function log(t,k){logs.push({t:t,k:k});paint()}
-function lock(b){busy=b;['bIos'].forEach(function(id){$(id).disabled=b})}
+function lock(b){busy=b;['bIos'].forEach(function(id){$(id).disabled=b});try{if(window.mbBar){if(b)mbBar.start();else mbBar.done()}}catch(e){}}
 
 async function explainFail(repo,run){try{var jd=await gh('GET','/repos/'+repo+'/actions/runs/'+run.id+'/jobs');var jobs=jd.jobs||[];var job=jobs.find(function(j){return j.conclusion==='failure'})||jobs[0];if(!job)return;(job.steps||[]).filter(function(s){return s.conclusion==='failure'}).forEach(function(s){log('FAILED STEP '+s.number+': '+s.name,'e')});var text='';try{var r=await fetch('https://api.github.com/repos/'+repo+'/actions/jobs/'+job.id+'/logs',{headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+tk()}});if(r.ok)text=await r.text()}catch(e){}if(text){var lines=text.split('\n').map(function(l){return l.replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z\s?/,'').replace(/\r$/,'')}).filter(Boolean);lines.filter(function(l){return /##\[error\]/.test(l)}).slice(0,6).forEach(function(l){log(l.replace('##[error]','ERROR: '),'e')});log('--- last lines of the log ---');lines.slice(-60).forEach(function(l){log(l.replace(/^##\[(error|group|endgroup)\]/,''),/error|fatal|failed/i.test(l)?'e':'')})}else{var an=await gh('GET','/repos/'+repo+'/check-runs/'+job.id+'/annotations');(an||[]).forEach(function(a){log((a.annotation_level||'note').toUpperCase()+': '+a.message,a.annotation_level==='failure'?'e':'')})}}catch(e){log('Could not read the failure details: '+((e&&e.message)||'error'),'e')}}
 async function zipMode(repo,v,as,logUrl,ios){var box=$('resBox');box.insertAdjacentHTML('afterbegin','<button class="act main" id="zipBtn"><span class="tx"><b>Download ZIP</b><small>All files in one ZIP</small></span><span class="ch">&#8250;</span></button>');var f=box.querySelector('.files');void 0;$('zipBtn').onclick=async function(){var b=this;if(b.disabled)return;if(!window.JSZip){toast('ZIP tool did not load. Refresh and try again.');return}b.disabled=true;try{var z=new JSZip();var blob=async function(id){var r=await fetch('https://api.github.com/repos/'+repo+'/releases/assets/'+id,{headers:{'Accept':'application/octet-stream','Authorization':'Bearer '+tk()}});if(!r.ok)throw new Error('HTTP '+r.status);return r.blob()};for(var i=0;i<as.length;i++){toast('Adding '+as[i].name+'...');z.file(as[i].name,await blob(as[i].id))}if(!ios){var rels=await gh('GET','/repos/'+repo+'/releases?per_page=100');var rel=rels.find(function(r){return r.draft&&r.name==='Upload key ('+v.id+')'});if(rel){for(var k=0;k<rel.assets.length;k++){var a=rel.assets[k];if(a.name==='signing.keystore'||a.name==='key-password.txt'){toast('Adding '+a.name+'...');z.file(a.name,await blob(a.id))}}}else toast('Key files not found, ZIP has no keystore','error')}var out=await z.generateAsync({type:'blob',compression:'DEFLATE'});var u=URL.createObjectURL(out),l=document.createElement('a');l.href=u;l.download=(v.name||'app').replace(/[^\w.\-]+/g,'-')+'-'+v.ver+'.zip';document.body.appendChild(l);l.click();document.body.removeChild(l);setTimeout(function(){URL.revokeObjectURL(u)},8000);toast('ZIP ready')}catch(e){toast('ZIP failed: '+((e&&e.message)||'error'))}b.disabled=false}}
@@ -377,7 +381,7 @@ function lastRow(open){
   $('logBox').hidden=!open||!logs.length;
 }
 try{if(saved.res&&saved.res.items&&saved.res.items.length){var R0=saved.res;logs=R0.logs||[];$('logBox').innerHTML=logs.map(function(l){return '<div class="'+(l.k||'')+'">'+esc(l.t)+'</div>'}).join('');showFiles(R0.repo,R0.v,R0.items.map(function(i){return{name:i.name,id:i.id,size:i.size,browser_download_url:i.url}}),R0.logUrl,true);lastRow(false)}}catch(e){}
-$('backBtn').onclick=function(){if(busy&&!confirm('The build keeps running on GitHub. Leave this page?'))return;location.href='/'};
+$('backBtn').onclick=function(){if(busy&&!confirm('The build keeps running on GitHub. Leave this page?'))return;var go=function(){if(parent!==window&&parent.mbCloseSub)parent.mbCloseSub();else location.href='/'};var nav=(parent!==window&&parent.mbNavGo)||window.mbNavGo;if(nav)nav(go);else go()};
 })();
 </script>
 </body>

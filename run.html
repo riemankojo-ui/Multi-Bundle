@@ -46,10 +46,10 @@ a.btn{display:grid;place-items:center;text-decoration:none}
 .lk a,.lk button{border:0;background:none;color:#8f919b;font:700 12px system-ui,sans-serif;padding:8px 2px;cursor:pointer;text-decoration:none}
 .lk a:active,.lk button:active{color:#f01424}
 .lk a.dl{color:#fff;font-size:14px;text-decoration:underline;text-underline-offset:3px}
-.ract .row{display:flex;gap:8px}.ract .row .btn{flex:1}
+.ract{gap:0!important;border-top:1px solid #25262d}.ract .row{order:1;display:flex;flex-direction:column;gap:0}.ract .row .btn,.ract .btn.ghost{display:block;width:100%;height:auto!important;text-align:left;padding:15px 2px;background:none!important;border:0!important;border-bottom:1px solid #25262d!important;border-radius:0!important;box-shadow:none;color:#fff;font:600 15px system-ui,sans-serif;cursor:pointer}.ract .row .btn:active{color:#f01424}.ract .lk{order:2;display:block;margin:0}.ract .lk a,.ract .lk button{display:block;width:100%;text-align:left;padding:15px 2px;border-bottom:1px solid #25262d;color:#fff;font:600 15px system-ui,sans-serif;text-decoration:none}.ract .lk a.dl{font-size:15px;text-decoration:none}
 .runpage{background:radial-gradient(120% 50% at 0% 0%,rgba(240,20,36,.16),transparent 60%),#0b0c0f;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 12px)}
 .rh{padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:rgba(11,12,15,.86);border-bottom:1px solid #25262d;margin-bottom:12px}
-.rh button{width:40px;height:40px;border-radius:12px;background:#14151a;border:1px solid #25262d}
+.rh button{width:36px;height:40px;border-radius:0;background:transparent;border:0;font-size:30px;padding:0}
 .rs,.rbar,.term,.ract{margin-left:14px;margin-right:14px}
 .rbar{border-radius:99px;overflow:hidden;background:#1b1c22}
 .term{border-radius:12px}
@@ -57,7 +57,7 @@ a.btn{display:grid;place-items:center;text-decoration:none}
 .ract .btn.ghost{border-radius:14px}
 .lk a.dl{transition:color .2s ease,text-decoration-color .2s ease}
 .runpage{background:#000}
-.rh{background:#000;border-bottom:0}
+.rh{background:#000;border-bottom:0;margin-bottom:0;padding-bottom:4px}
 .term{background:#000}
 .lk a.dl:active,.lk a.dl:focus{color:#f01424;text-decoration-color:#f01424}
 </style>
@@ -431,7 +431,7 @@ function enc(s){return encodeURIComponent(s||'')}
 function formUrl(){return 'apkbuild.html?pid='+enc(p.id)+'&name='+enc(p.name)+'&repo='+enc(p.githubRepo)+'&branch='+enc(p.githubBranch)}
 function toast(t){var el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){el.hidden=true},2600)}
 function leave(){S.stop=true;if(parent!==window&&parent.mbCloseSub)parent.mbCloseSub();else location.href='/'}
-function toForm(){S.stop=true;location.href=formUrl()}
+function toForm(){S.stop=true;var fu=formUrl();if(parent!==window&&parent.mbNavGo)parent.mbNavGo(function(){location.href=fu});else location.href=fu}
 function loadHist(){try{return JSON.parse(localStorage.getItem(KH)||'[]')}catch(e){return []}}
 function addHist(h){var l=loadHist();l.unshift(h);l=l.slice(0,5);try{localStorage.setItem(KH,JSON.stringify(l))}catch(e){}}
 

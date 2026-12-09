@@ -8,7 +8,7 @@
   var MORE = [
     ['editorProjectsBtn', 'Projects'],
     ['editorToolsBtn', 'Tools'],
-    ['editorThemeBtn', 'Colors'],
+    ['editorThemeBtn', 'Theme'],
     ['editorPublishBtn', 'Publish'],
     ['editorFilesBtn', 'Files'],
     ['editorUndoBtn', 'Undo'],
@@ -29,7 +29,8 @@
     '.editor-toolbar .et-ghost{display:none!important}',
     /* hidden originals stay exactly where the More button is, so cards that open under them still land in the right place */
     hid + '{position:absolute!important;right:0!important;top:6px!important;width:42px!important;height:42px!important;min-width:0!important;margin:0!important;opacity:0!important;pointer-events:none!important;z-index:-1}',
-    '.et-file-row #editorNewBtn,.et-file-row #editorPreviewBtn,.et-file-row #editorSaveBtn,.et-file-row #mbMoreBtn{height:42px;width:42px;min-width:42px;flex:0 0 42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:7px}',
+    '.et-file-row #editorNewBtn,.et-file-row #editorPreviewBtn,.et-file-row #editorFullBtn,.et-file-row #editorSaveBtn,.et-file-row #mbMoreBtn{height:36px;width:36px;min-width:36px;flex:0 0 36px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:7px}',
+    '.et-file-row #editorNewBtn svg,.et-file-row #editorPreviewBtn svg,.et-file-row #editorFullBtn svg,.et-file-row #editorSaveBtn svg,.et-file-row #mbMoreBtn svg{width:17px!important;height:17px!important}',
     '.et-file-row #mbMoreBtn{background:#20222a;color:#e6e6e8;border:1px solid #303139;cursor:pointer}',
     '#mbMorePanel{display:none;position:fixed;z-index:10001;width:240px;padding:8px;background:#17181c;border:1px solid #2c2d34;border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.55);grid-template-columns:repeat(3,1fr);gap:6px}',
     '#mbMorePanel.open{display:grid}',

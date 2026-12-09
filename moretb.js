@@ -24,6 +24,7 @@
   var hid = MORE.map(function (m) { return '.editor-toolbar #' + m[0]; }).join(',');
   var css = [
     '.editor-toolbar{position:relative}',
+    'body:has(#editorPage:not([hidden])) .mbRp{display:none!important}',
     /* the second row of icons collapses to nothing */
     '.editor-toolbar .et-actions{height:0!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden!important}',
     '.editor-toolbar .et-ghost{display:none!important}',

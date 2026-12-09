@@ -2,7 +2,7 @@
    Every other toolbar button is kept in the page (hidden) and the More
    menu clicks it for you, so all existing code keeps working. */
 (function () {
-  'use strict';
+  'use strict'; if (window.__mbMoreTb) return; window.__mbMoreTb = 1;
 
   var KEEP = ['editorNewBtn', 'editorPreviewBtn', 'editorFullBtn', 'editorSaveBtn'];
   var MORE = [
@@ -10,11 +10,11 @@
     ['editorToolsBtn', 'Tools'],
     ['editorThemeBtn', 'Theme'],
     ['editorPublishBtn', 'Publish'],
-    ['editorFilesBtn', 'Files'],
+    ['editorFilesBtn', 'Files'], ['editorSettingsBtn', 'Settings'],
     ['editorUndoBtn', 'Undo'],
     ['editorRedoBtn', 'Redo'],
     ['editorSearchBtn', 'Search'],
-    ['editorSettingsBtn', 'Settings']
+    /* settings is listed after Files */
   ];
 
   function $(id) { return document.getElementById(id); }
@@ -24,6 +24,13 @@
   var css = [
     '.editor-toolbar{position:relative}',
     'body:has(#editorPage:not([hidden])) .mbRp{display:none!important}',
+    '.editor-searchbar{column-gap:0!important;row-gap:4px!important}',
+    '#editorSearchInput,#editorReplaceInput{border-radius:8px!important}', '.es-wrap:has(#editorReplaceInput){flex:1 1 45%!important}',
+    '#editorSearchNext,#editorSearchClose,#editorReplaceOne,#editorReplaceAll,.editor-searchbar .editor-search-count{margin-left:0!important}',
+    '#editorSearchPrev,#editorCutBtn{margin-left:6px!important;border-left:1px solid #3a3c46!important}',
+    '#editorReplaceInput,#editorCutBtn,#editorReplaceOne,#editorReplaceAll{margin-top:0!important}',
+    'body #mbFileSheet .mbf-search-wrap.open{height:46px!important;min-height:46px!important;padding:0 8px!important;gap:4px!important;border-bottom-width:1px!important}',
+    'body #mbFileSheet .mbf-search-wrap .mbf-search{padding:8px 12px!important}',
     /* the second row of icons collapses to nothing */
     '.editor-toolbar .et-actions{height:0!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden!important}',
     '.editor-toolbar .et-ghost{display:none!important}',
@@ -103,10 +110,11 @@
       more.addEventListener('click', function (e) {
         e.stopPropagation();
         if (panel.classList.contains('open')) { closePanel(); return; }
-        var ae = document.activeElement;
+        var ae = null;
         if (ae && ae !== document.body && ae.blur) { ae.blur(); setTimeout(function () { openPanel(more); }, 150); }
         else openPanel(more);
       });
+      more.addEventListener('mousedown', function (e) { e.preventDefault(); });
       row.appendChild(more);
     }
     KEEP.forEach(function (id) {
@@ -116,7 +124,8 @@
   }
 
   document.addEventListener('click', closePanel);
-  window.addEventListener('resize', closePanel);
+  var lastW = window.innerWidth;
+  window.addEventListener('resize', function () { if (window.innerWidth !== lastW) { lastW = window.innerWidth; closePanel(); } });
   var ep = $('editorPage');
   if (ep) {
     new MutationObserver(function () { if (ep.hidden) closePanel(); })
@@ -124,6 +133,7 @@
   }
 
   place();
+  document.documentElement.classList.add('mbtb-ready');
   var tb = document.querySelector('.editor-toolbar');
   if (tb) {
     var t = null;

@@ -949,7 +949,7 @@ function selectMatch(){
   if(matchIndex<0||matchIndex>=matches.length)return;
    const s=matches[matchIndex],en=s+(matchLens[matchIndex]||searchInput.value.length);
   ta.setSelectionRange(s,en);
-   scrollToPosition(s);paintMatches();
+   scrollToPosition(s);[60,250,600].forEach(function(ms){setTimeout(function(){if(matches[matchIndex]===s)scrollToPosition(s)},ms)});paintMatches();
   updateSearchCount();
 }
 var __rsN=0;

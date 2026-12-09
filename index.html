@@ -17,6 +17,7 @@
 <meta property="og:url" content="https://multibundle.vercel.app/">
 <meta property="og:image" content="https://multibundle.vercel.app/logo.png">
 <meta name="twitter:card" content="summary">
+<style id="mbTbPre">html:not(.mbtb-ready) .editor-toolbar button{visibility:hidden!important}</style>
 <script src="homeskel.js"></script>
 <style>
 .chatlot-divider{position:relative;display:flex;align-items:center;gap:16px;width:100%;box-sizing:border-box;padding:18px 20px 18px 26px;margin:18px 0;background:linear-gradient(135deg,#14151a 0%,#1a1b22 100%);border:2px solid var(--line);border-radius:5px;cursor:pointer;overflow:hidden;transition:border-color .15s,transform .05s;-webkit-tap-highlight-color:transparent}
@@ -456,7 +457,8 @@ if(sv)sv.insertAdjacentElement('afterend',mk('settings'));
 function save(){try{var o={},n=0;for(var k in ids){var e=document.getElementById(ids[k]);if(e){o[k]=e.innerHTML;n++}}if(n)localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
 function sweep(){var left=0;[].forEach.call(tb.querySelectorAll('.et-ghost'),function(p){if(document.getElementById(ids[p.getAttribute('data-for')]))p.remove();else left++});if(!left){mo.disconnect();save()}}
 var mo=new MutationObserver(sweep);mo.observe(tb,{childList:true,subtree:true});window.addEventListener('load',function(){setTimeout(sweep,300);setTimeout(save,1500)})})();</script>
-    <div class="editor-searchbar" id="editorSearchBar">
+    <script src="moretb.js"></script>
+<div class="editor-searchbar" id="editorSearchBar">
       <textarea id="editorSearchInput" class="editor-search-input" rows="1" placeholder="Search"></textarea>
       <button id="editorSearchPrev" class="editor-btn small" title="Previous" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
       <span id="editorSearchCount" class="editor-search-count">0/0</span>

@@ -25,7 +25,7 @@
     '.editor-toolbar{position:relative}',
     'body:has(#editorPage:not([hidden])) .mbRp{display:none!important}',
     '.editor-searchbar{column-gap:0!important;row-gap:4px!important}',
-    '#editorSearchInput,#editorReplaceInput{border-radius:8px!important}', '.es-wrap:has(#editorReplaceInput){flex:1 1 45%!important}',
+    '#editorSearchInput,#editorReplaceInput{border-radius:8px!important}', '.es-wrap:has(#editorReplaceInput){flex:1 1 45%!important}', '#editorSearchInput.es-active,#editorReplaceInput.es-active,#editorSearchInput:focus,#editorReplaceInput:focus{border-color:rgba(240,170,90,.45)!important;box-shadow:none!important}',
     '#editorSearchNext,#editorSearchClose,#editorReplaceOne,#editorReplaceAll,.editor-searchbar .editor-search-count{margin-left:0!important}',
     '#editorSearchPrev,#editorCutBtn{margin-left:6px!important;border-left:1px solid #3a3c46!important}',
     '#editorReplaceInput,#editorCutBtn,#editorReplaceOne,#editorReplaceAll{margin-top:0!important}',

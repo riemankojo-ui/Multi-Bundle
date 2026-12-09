@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var KEEP = ['editorNewBtn', 'editorPreviewBtn', 'editorSaveBtn'];
+  var KEEP = ['editorNewBtn', 'editorPreviewBtn', 'editorFullBtn', 'editorSaveBtn'];
   var MORE = [
     ['editorProjectsBtn', 'Projects'],
     ['editorToolsBtn', 'Tools'],
@@ -14,7 +14,6 @@
     ['editorUndoBtn', 'Undo'],
     ['editorRedoBtn', 'Redo'],
     ['editorSearchBtn', 'Search'],
-    ['editorFullBtn', 'Full screen'],
     ['editorSettingsBtn', 'Settings']
   ];
 

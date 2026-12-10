@@ -932,6 +932,7 @@ var __fastT=0;
 function __fastApply(nv,caret){
   var old=ta.value,st=ta.scrollTop,sl=ta.scrollLeft;
   ta.value=nv;ta.scrollTop=st;ta.scrollLeft=sl;
+  try{sideSched()}catch(_){}
   __plainMode(true);
   if(undoStack[undoStack.length-1]!==old)undoStack.push(old);
   undoStack.push(nv);trimHist();redoStack=[];
@@ -1496,6 +1497,20 @@ function sideMorph(live,o,n){
   }
   gap(D,I,L[oe]||null);
 }
+var sideRunT=0;
+function sideAutoRun(){
+  clearTimeout(sideRunT);
+  sideRunT=setTimeout(function(){
+    var pn=$('editorPreviewPane'),rb=$('editorPreviewRefresh');
+    if(!pn||!pn.classList.contains('open')||pn.classList.contains('away')||!rb||!rb.onclick)return;
+    var sx=0,sy=0;
+    try{var se=previewFrame.contentDocument.scrollingElement;sx=se.scrollLeft;sy=se.scrollTop}catch(e){}
+    var fn=function(){try{var s2=previewFrame.contentDocument.scrollingElement;s2.scrollLeft=sx;s2.scrollTop=sy}catch(e){}};
+    previewFrame.addEventListener('load',fn,{once:true});
+    setTimeout(function(){previewFrame.removeEventListener('load',fn)},4000);
+    rb.onclick();
+  },500);
+}
 function sideShow(d,od,nd,out,old){
   var se=d.scrollingElement,sy=se?se.scrollTop:0;
   var ls=d.head.querySelectorAll('style'),os=od.head.querySelectorAll('style'),ns=nd.head.querySelectorAll('style');
@@ -1508,7 +1523,7 @@ function sideShow(d,od,nd,out,old){
   sideAttrs(d.body,od.body,nd.body);
   sideMorph(d.body,od.body,nd.body);
   if(se)se.scrollTop=sy;
-  if(sideScripts(out)!==sideScripts(old)&&Date.now()-sideJsAt>4000){sideJsAt=Date.now();toast('JS saved. Tap the refresh button to run it','success')}
+  if(sideScripts(out)!==sideScripts(old))sideAutoRun();
 }
 function sideDoc2(){
   var d;try{d=previewFrame.contentDocument}catch(e){return false}
@@ -1536,7 +1551,7 @@ function sideApply(doc,d,l){
       if(o!=null&&(f.path===shown||((shown===''||/\/$/.test(shown))&&f.path===shown+'index.html'))){var P=new DOMParser();sideShow(d,P.parseFromString(o,'text/html'),P.parseFromString(t,'text/html'),t,o)}
     }else if(x==='js'||x==='mjs')js=true;
   });
-  if(js&&Date.now()-sideJsAt>4000){sideJsAt=Date.now();toast('JS saved. Tap the refresh button to run it','success')}
+  if(js)sideAutoRun();
 }
 function sideHot(){
   var w,d,l;

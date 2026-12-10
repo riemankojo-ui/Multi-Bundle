@@ -20,12 +20,12 @@
 <style id="mbTbPre">html:not(.mbtb-ready) .editor-toolbar button{visibility:hidden!important}</style>
 <script src="homeskel.js"></script>
 <style>
-.chatlot-divider{position:relative;display:flex;align-items:center;gap:16px;width:100%;box-sizing:border-box;padding:18px 20px 18px 26px;margin:18px 0;background:linear-gradient(135deg,#14151a 0%,#1a1b22 100%);border:2px solid var(--line);border-radius:5px;cursor:pointer;overflow:hidden;transition:border-color .15s,transform .05s;-webkit-tap-highlight-color:transparent}
-.chatlot-divider::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--red)}
+.chatlot-divider{position:relative;display:flex;align-items:center;gap:16px;width:100%;box-sizing:border-box;padding:14px 18px;margin:0 0 16px;background:linear-gradient(180deg,#141416 0%,#0a0a0b 100%);border:1px solid #232326;border-radius:5px;cursor:pointer;overflow:hidden;transition:border-color .15s,transform .05s;-webkit-tap-highlight-color:transparent}
+.chatlot-divider::before{display:none}
 .chatlot-divider:active{transform:scale(.995);border-color:var(--red)}
 .chatlot-divider .cl-icon{font-size:34px;line-height:1;flex-shrink:0}
 .chatlot-divider .cl-text{flex:1;min-width:0}
-.chatlot-divider .cl-title{font-size:19px;font-weight:800;letter-spacing:.3px;color:var(--txt);margin-bottom:4px}
+.chatlot-divider .cl-title{font-size:16px;font-weight:700;color:#E9E7E2;margin-bottom:3px}
 .chatlot-divider .cl-sub{font-size:12.5px;color:var(--muted);line-height:1.4}
 .chatlot-divider .cl-arrow{font-size:26px;color:var(--mut);flex-shrink:0;transition:transform .15s,color .15s}
 .chatlot-divider:active .cl-arrow{transform:translateX(3px);color:var(--red)}
@@ -162,7 +162,7 @@ if(rid){rid.innerHTML='<span>'+X(ak)+'</span><button type="button" class="rc-cop
 <div class="chatlot-divider" id="chatlotCard" role="button" tabindex="0"><div class="cl-text"><div class="cl-title">Ask ChatLot</div><div class="cl-sub">Ask ChatLot about your repos</div></div><div class="cl-arrow">›</div></div>
 <section class="card" id="authCard">
   <label class="eyebrow">ACCOUNT</label>
-  <h2>Your account</h2>
+  <!-- -->
   <div id="authBox" style="margin-top:10px;"></div>
 </section>
 <section class="card hero"><label class="eyebrow" id="heroEyebrow">YOUR LOCAL WORKSPACE</label><h1>Build it. <span>Preview it.</span></h1><p>Keep your website files organized, create a TXT bundle, and preview static pages locally on your device.</p><div class="actions"><button id="homeProjectsBtn" class="btn primary">Open Projects</button><button id="homePreviewBtn" class="btn secondary">Open Preview</button></div></section>

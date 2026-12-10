@@ -1479,7 +1479,7 @@ function sideHot(){
     if(x==='css'&&!doc)css.push({p:f.path,pr:pr});
     else if(!/^(md|txt|java|kt|xml|gradle|yml|yaml|properties)$/.test(x))hard=true;
   });
-  /* html and js edits never reload the side preview. Only the refresh button does */
+  if(hard){clearTimeout(window.__sideHT);window.__sideHT=setTimeout(sideReload,800)}
   css.forEach(function(c){c.pr.then(function(){[].forEach.call(d.querySelectorAll('link[rel~="stylesheet"]'),function(a){var u;try{u=new URL(a.href,d.baseURI)}catch(e){return}if(decodeURIComponent(u.pathname)!=='/__live/'+c.p)return;a.href=u.pathname+'?mbv='+Date.now()})})});
   return true;
 }

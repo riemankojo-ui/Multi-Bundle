@@ -136,7 +136,27 @@
   <button type="button" class="rc-ic" aria-label="Workflow" onclick="document.getElementById('drawerWorkflow').click()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H14a3 3 0 0 1 3 3v6.5"/></svg></button>
 </div>
   <div id="recentBox2" class="rc-part"></div>
-<script>try{if(localStorage.getItem('mb_active_project')){document.getElementById('recentBox2').innerHTML='<div class="rc-sk" style="width:46%;height:16px"></div><div class="rc-sk" style="width:18%;height:10px"></div><div class="rc-sk" style="width:70%;height:13px"></div><div class="rc-sk" style="width:56%;height:13px"></div>'}}catch(e){}</script>
+<script>try{(function(){var ak=localStorage.getItem('mb_active_project');if(!ak)return;
+function J(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+function X(v){return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+var c=J('mb_rc_snap'),a=J('mb_an_snap'),r=J('mb_rr_snap'),b2=document.getElementById('recentBox2'),b3=document.getElementById('recentBox3');
+if(!b2||!b3)return;
+var ok=c&&c.id===ak&&c.name;
+if(ok){
+  var h='<div class="rc-name">'+X(c.name)+'</div><div class="rc-label">LINKS</div>';
+  if(c.live)h+='<a class="rc-url" href="'+X(c.live)+'" target="_blank" rel="noopener">'+X(c.live.replace(/^https?:\/\//i,'').replace(/\/$/,''))+'</a>';
+  if(c.repo)h+='<a class="rc-url rc-gh" href="https://github.com/'+X(c.repo)+'" target="_blank" rel="noopener">github.com/'+X(c.repo)+'</a><img class="rc-av" alt="" src="https://github.com/'+X(String(c.repo).split('/')[0])+'.png?size=64" onerror="this.remove()">';
+  h+='<button type="button" class="rc-log" aria-label="Log"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2f7bf6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg></button>';
+  b2.innerHTML=h;
+}else{
+  b2.innerHTML='<div class="rc-sk" style="width:46%;height:16px"></div><div class="rc-sk" style="width:18%;height:10px"></div><div class="rc-sk" style="width:70%;height:13px"></div><div class="rc-sk" style="width:56%;height:13px"></div>';
+}
+if(a&&a.id===ak&&a.h)b3.innerHTML=a.h;
+else b3.innerHTML='<div class="rc-sk" style="width:40%;height:13px;margin:14px 18px"></div>';
+if(r&&r.id===ak&&r.h){var b4=document.createElement('div');b4.id='recentBox4';b4.className='rc-part';b4.innerHTML=r.h;b3.parentNode.insertBefore(b4,b3.nextSibling)}
+var rid=document.getElementById('recentId');
+if(rid){rid.innerHTML='<span>'+X(ak)+'</span><button type="button" class="rc-copy" aria-label="Copy project ID"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8f919b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>';rid.hidden=false}
+})()}catch(e){}</script>
   <div id="recentBox3" class="rc-part"><b class="rc-title">Analysing</b></div>
 </section>
 <div class="chatlot-divider" id="chatlotCard" role="button" tabindex="0"><div class="cl-text"><div class="cl-title">Ask ChatLot</div><div class="cl-sub">Ask ChatLot about your repos</div></div><div class="cl-arrow">›</div></div>

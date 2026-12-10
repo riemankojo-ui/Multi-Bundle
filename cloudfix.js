@@ -10,6 +10,7 @@
 
   function mount() {
     if ($('cfCard')) return true;
+    if ($('cfCheck')) { $('cfCheck').onclick = check; $('cfUp').onclick = upload; $('cfDown').onclick = download; return true; }
     var anchor = $('authCard');
     if (!anchor || !anchor.parentNode) return false;
     var card = document.createElement('section');

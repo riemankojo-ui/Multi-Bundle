@@ -160,13 +160,81 @@ if(rid){rid.innerHTML='<span>'+X(ak)+'</span><button type="button" class="rc-cop
   <script>if(!document.getElementById('recentBox3'))document.write('<div id="recentBox3" class="rc-part"><b class="rc-title">Analysing</b></div>')</script>
 </section>
 <div class="chatlot-divider" id="chatlotCard" role="button" tabindex="0"><div class="cl-text"><div class="cl-title">Ask ChatLot</div><div class="cl-sub">Ask ChatLot about your repos</div></div><div class="cl-arrow">›</div></div>
+<section id="homeRows">
+<style>
+#homePage:not([hidden]){display:flex;flex-direction:column}
+#homePage>*{order:5}
+#homePage>#recentCard{order:1}
+#homePage>#chatlotCard{order:2}
+#homePage>#homeRows{order:3}
+#homePage>#homeDomains{order:90}
+#homePage>#authCard{order:99}
+#homeRows{border:1px solid #232326;border-radius:0;background:transparent;margin:0 0 16px;overflow:hidden}
+#homeRows .hr-row{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;margin:0;padding:15px 16px;background:transparent;border:0;border-radius:0;color:#f5f5f7;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#homeRows .hr-row+.hr-row{border-top:1px solid #1d1e24}
+#homeRows .hr-row:active{background:#15161a}
+#homeRows .hr-row:disabled{opacity:.35;cursor:not-allowed}
+#homeRows .hr-ic{flex:none;display:grid;place-items:center;width:22px;height:22px;color:#E9E7E2}
+#homeRows .hr-t{flex:1;min-width:0}
+#homeRows .hr-t b{display:block;font-size:15px;font-weight:700;color:#f5f5f7}
+#homeRows .hr-t small{display:block;margin-top:2px;font-size:12px;line-height:1.35;color:#8f919b}
+#homeRows .hr-go{flex:none;font-size:24px;line-height:1;color:#8f919b}
+#homeRows .hr-cap{padding:14px 16px;border-top:3px solid #232326;border-bottom:1px solid #1d1e24}
+#homeRows .hr-cap b{display:block;font-size:10px;font-weight:800;letter-spacing:1.4px;color:#E9E7E2}
+#homeRows .hr-cap span{display:block;margin-top:4px;font-size:12px;line-height:1.4;color:#8f919b}
+#homeRows .hr-out{padding:12px 16px;border-top:1px solid #1d1e24;font-size:13px;line-height:1.7;color:#cfd0d8;white-space:pre-wrap}
+#homeRows .hr-out:empty{display:none}
+#homeDomains{background:transparent!important;border:0!important;border-top:3px solid #232326!important;border-radius:0!important;padding:16px 0 0!important;margin:8px 0 0!important}
+#homeDomains .st-head{margin-bottom:10px}
+#homeDomains .pill{background:transparent;border:1px solid #303139;border-radius:0;padding:4px 9px}
+#homeDomains .st-add{display:flex;gap:0;margin:0 0 6px}
+#homeDomains .st-add input{flex:1;min-width:0;border-radius:0;background:transparent;border:1px solid #303139;padding:12px 14px;font-size:14px}
+#homeDomains .st-add .btn{border-radius:0;background:transparent;border:1px solid #303139;border-left:0;color:#f5f5f7;padding:0 20px;font-weight:800}
+#homeDomains .st-add .btn:active{background:#15161a}
+#homeDomains .st-dom{background:transparent;border:0;border-bottom:1px solid #1d1e24;border-radius:0;padding:14px 0;margin:0}
+#homeDomains .st-dom:first-child{border-top:1px solid #1d1e24}
+#homeDomains .st-dom-name{font-size:15px}
+#homeDomains .st-badge{background:transparent;border:1px solid #303139;border-radius:0;color:#cfd0d8}
+#homeDomains .st-dom-btns{gap:6px;margin-top:12px}
+#homeDomains .st-mini{background:transparent;border:1px solid #303139;border-radius:0;padding:8px 12px;font-size:12px;color:#cfd0d8}
+#homeDomains .st-mini.del{color:#ff8a8a}
+#homeDomains .st-mini:active{background:#15161a}
+#homeDomains .st-empty{padding:18px 0;border-top:1px solid #1d1e24;border-bottom:1px solid #1d1e24}
+#homeDomains .st-dns{background:transparent;border:0;border-radius:0;padding:14px 0 0;margin-top:0}
+</style>
+<div class="hr-grp">
+<button type="button" id="homeProjectsBtn" class="hr-row"><span class="hr-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span class="hr-t"><b>Open Projects</b><small>Import, open and manage projects</small></span><span class="hr-go">&#8250;</span></button>
+<button type="button" id="homePreviewBtn" class="hr-row"><span class="hr-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13"/><path d="M8 21h8M12 17v4"/></svg></span><span class="hr-t"><b>Open Preview</b><small>See your pages in the preview tab</small></span><span class="hr-go">&#8250;</span></button>
+<button type="button" id="homeBundleBtn" class="hr-row" disabled><span class="hr-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg></span><span class="hr-t"><b>Create TXT bundle</b><small>Export all files as one TXT</small></span><span class="hr-go">&#8250;</span></button>
+<button type="button" id="homeOpenPreviewBtn" class="hr-row" disabled><span class="hr-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span><span class="hr-t"><b>Preview website</b><small>Open the current project's page</small></span><span class="hr-go">&#8250;</span></button>
+</div>
+<div class="hr-cap"><b>CLOUD SYNC</b><span>Use this if projects on another phone show only a few files.</span></div>
+<div class="hr-grp">
+<button type="button" id="cfCheck" class="hr-row"><span class="hr-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><path d="M9 14l2 2 4-4"/></svg></span><span class="hr-t"><b>Check cloud</b><small>Compare files on this phone and the cloud</small></span><span class="hr-go">&#8250;</span></button>
+<button type="button" id="cfUp" class="hr-row"><span class="hr-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg></span><span class="hr-t"><b>Upload all</b><small>Send every file from this phone to the cloud</small></span><span class="hr-go">&#8250;</span></button>
+<button type="button" id="cfDown" class="hr-row"><span class="hr-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></svg></span><span class="hr-t"><b>Download missing</b><small>Bring missing files from the cloud to this phone</small></span><span class="hr-go">&#8250;</span></button>
+</div>
+<div id="cfOut" class="hr-out"></div>
+</section>
 <section class="card" id="authCard">
-  <label class="eyebrow">ACCOUNT</label>
+  <style>
+#authCard{background:transparent!important;border:0!important;border-top:3px solid #232326!important;border-radius:0!important;padding:16px 0 0!important;margin:8px 0 16px!important}
+#authCard .eyebrow{display:block;font-size:10px;letter-spacing:1.4px}
+#authBox{margin-top:10px!important}
+#authBox .acc-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid #1d1e24;border-bottom:1px solid #1d1e24;cursor:pointer}
+#authBox .acc-txt b{font-size:15px;font-weight:700}
+#authBox .acc-txt small{font-size:12px}
+#authBox .acc-badge{background:transparent!important;border:1px solid #303139;border-radius:0!important;color:#cfd0d8!important;padding:2px 8px!important}
+#authBox .acc-out{background:transparent!important;border:1px solid #303139!important;border-radius:0!important;color:var(--red)!important;padding:9px 14px!important;font-size:12px!important;font-weight:800;letter-spacing:.3px}
+#authBox .acc-out:active{background:#15161a!important}
+#authBox .note{margin:0;padding:14px 0;border-top:1px solid #1d1e24;border-bottom:1px solid #1d1e24}
+</style>
+<label class="eyebrow">ACCOUNT</label>
   <!-- -->
   <div id="authBox" style="margin-top:10px;"></div>
 </section>
-<section class="card hero"><label class="eyebrow" id="heroEyebrow">YOUR LOCAL WORKSPACE</label><h1>Build it. <span>Preview it.</span></h1><p>Keep your website files organized, create a TXT bundle, and preview static pages locally on your device.</p><div class="actions"><button id="homeProjectsBtn" class="btn primary">Open Projects</button><button id="homePreviewBtn" class="btn secondary">Open Preview</button></div></section>
- <section class="card"><label class="eyebrow">CURRENT PROJECT</label><div class="heading"><h2 id="homeProjectName">No project loaded</h2><span id="homeFileCount" class="pill">0 files</span></div><p id="homeStatus">Go to Projects to import a website folder or ZIP.</p><a id="homeLive" class="home-live" href="#" target="_blank" rel="noopener" hidden><div><small>LIVE ADDRESS</small><b id="homeLiveText"></b></div><i>&#8599;</i></a><div class="actions"><button id="homeBundleBtn" class="btn primary" disabled>Create TXT bundle</button><button id="homeOpenPreviewBtn" class="btn secondary" disabled>Preview website</button></div></section>
+<section class="card hero"><label class="eyebrow" id="heroEyebrow">YOUR LOCAL WORKSPACE</label><h1>Build it. <span>Preview it.</span></h1><p>Keep your website files organized, create a TXT bundle, and preview static pages locally on your device.</p></section>
+ <section class="card"><label class="eyebrow">CURRENT PROJECT</label><div class="heading"><h2 id="homeProjectName">No project loaded</h2><span id="homeFileCount" class="pill">0 files</span></div><p id="homeStatus">Go to Projects to import a website folder or ZIP.</p><a id="homeLive" class="home-live" href="#" target="_blank" rel="noopener" hidden><div><small>LIVE ADDRESS</small><b id="homeLiveText"></b></div><i>&#8599;</i></a></section>
  <section class="card note-card"><b>Local workspace</b><p>Best for static HTML, CSS, JavaScript, and images. Server-side features like PHP and databases need a real server. Keep your original files safe.</p></section>
 </section>
 

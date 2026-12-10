@@ -492,6 +492,27 @@ function __addColorSwatches(root){
     nd.n.parentNode.insertBefore(i,nd.n.nextSibling);
   }
 }
+var __hlBig=null;
+function __hlBigRender(v){
+  var L=v.split('\n'),n=L.length,li=Math.floor((ta.scrollTop/Math.max(1,ta.scrollHeight))*n),a=Math.max(0,li-250),b=Math.min(n,li+350);
+  hl.innerHTML=escHtml(L.slice(0,a).join('\n'))+(a?'\n':'')+highlightAll(L.slice(a,b).join('\n'))+(b<n?'\n':'')+escHtml(L.slice(b).join('\n'))+(v.endsWith('\n')?' ':'')+'\n\n\n';
+  hl.scrollTop=ta.scrollTop;hl.scrollLeft=ta.scrollLeft;
+  __hlBig={v:v,a:a,b:b,n:n};
+}
+var __hlScT=0;
+ta.addEventListener('scroll',function(){
+  var v=ta.value;if(v.length<=100000||ta.__plain)return;
+  clearTimeout(__hlScT);
+  __hlScT=setTimeout(function(){
+    if(ta.value!==v||ta.__plain)return;
+    var b=__hlBig;
+    if(b&&b.v===v){
+      var li=Math.floor((ta.scrollTop/Math.max(1,ta.scrollHeight))*b.n);
+      if((b.a===0||li>=b.a+60)&&(b.b>=b.n||li<=b.b-120))return;
+    }
+    __hlBigRender(v);
+  },90);
+},{passive:true});
 var __lastHlText=null;
 function __plainMode(on){
   if(on){
@@ -515,9 +536,19 @@ function refreshHighlight(){
   if(v0!==__lastHlText){__lastHlText=v0;__refreshHighlightCore()}
   __plainMode(false);
 }
+var __hlFullT=0,__hlFull=0;
 function __refreshHighlightCore(){
   if(!hl)return;
   const v=ta.value;
+  clearTimeout(__hlFullT);
+  if(ta.__plain&&!__hlFull&&v.length>15000&&v.length<=100000){
+    var L=v.split('\n'),n=L.length,li=Math.floor((ta.scrollTop/Math.max(1,ta.scrollHeight))*n),a=Math.max(0,li-30),b=Math.min(n,li+150);
+    hl.innerHTML=escHtml(L.slice(0,a).join('\n'))+(a?'\n':'')+highlightAll(L.slice(a,b).join('\n'))+(b<n?'\n':'')+escHtml(L.slice(b).join('\n'))+(v.endsWith('\n')?' ':'')+'\n\n\n';
+    hl.scrollTop=ta.scrollTop;hl.scrollLeft=ta.scrollLeft;
+    __hlFullT=setTimeout(function(){if(ta.value!==v)return;__hlFull=1;try{__refreshHighlightCore()}finally{__hlFull=0}},60);
+    return;
+  }
+  if(v.length>100000){__hlBigRender(v);return}
   hl.innerHTML=(v.length>100000?escHtml(v):highlightAll(v))+(v.endsWith('\n')?' ':'')+'\n\n\n';
   if(v.length<=100000){try{__addColorSwatches(hl)}catch(e){}}
   hl.scrollTop=ta.scrollTop;hl.scrollLeft=ta.scrollLeft;

@@ -1294,7 +1294,7 @@ function renderPreview(){
   if(window.__mbSetLd)window.__mbSetLd(true);previewFrame.onload=function(){previewFrame.onload=null};
   pvDraw();
 }
-$('editorPreviewRefresh').onclick=renderPreview;
+$('editorPreviewRefresh').onclick=function(){renderPreview();if(sideLive)sideMark()};
 (function(){
 var mode='local',cur='',loaded=false,synced=false,tok=0,q=Promise.resolve();
 var K='mbLiveUrl',P='/__live/',ui=$('editorPreviewUrl'),od=pvDraw,rf=$('editorPreviewRefresh'),ready=null;
@@ -1427,7 +1427,7 @@ function sideDoc(){
 }
 function sideH(t){var h=5381,i;for(i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return t.length+':'+h}
 function sideTxt(f){return f.path===currentPath?ta.value:f.text}
-function sideMark(){files.forEach(function(f){var t=sideTxt(f);if(t!=null)sideSeen[f.path]=sideH(t)})}
+function sideMark(){files.forEach(function(f){var t=sideTxt(f);if(t!=null){sideSeen[f.path]=sideH(t);if(/\.(html?|m?js)$/i.test(f.path))sideTxtPrev[f.path]=t}})}
 function sideCache(p,t){var x=(p.split('.').pop()||'').toLowerCase(),T={html:'text/html',htm:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript',json:'application/json',svg:'image/svg+xml',xml:'application/xml'};try{return caches.open('mb-live').then(function(c){return c.put('/__live/'+p.split('/').map(encodeURIComponent).join('/'),new Response(t,{headers:{'Content-Type':T[x]||'text/plain'}}))}).catch(function(){})}catch(e){return Promise.resolve()}}
 function sideHotOld(){
   var w,d,l;
@@ -1462,6 +1462,82 @@ function sideReload(){
   setTimeout(function(){previewFrame.removeEventListener('load',fn)},4000);
   pvDraw();
 }
+var sideTxtPrev={};
+function sideAttrs(live,o,n){
+  if(!live||live.nodeType!==1||!o||!n)return;
+  var i,a;
+  for(i=0;i<n.attributes.length;i++){a=n.attributes[i];if(o.getAttribute(a.name)!==a.value)live.setAttribute(a.name,a.value)}
+  for(i=0;i<o.attributes.length;i++){a=o.attributes[i];if(!n.hasAttribute(a.name))live.removeAttribute(a.name)}
+}
+function sideMorph(live,o,n){
+  var L=[].slice.call(live.childNodes),O=[].slice.call(o.childNodes),N=[].slice.call(n.childNodes),doc=live.ownerDocument,i,j,p=0,s=0;
+  if(L.length!==O.length)return;
+  while(p<O.length&&p<N.length&&O[p].isEqualNode(N[p]))p++;
+  while(s<O.length-p&&s<N.length-p&&O[O.length-1-s].isEqualNode(N[N.length-1-s]))s++;
+  var oe=O.length-s,ne=N.length-s,T=[];
+  for(i=p;i<=oe;i++){T[i-p]=[];for(j=p;j<=ne;j++)T[i-p][j-p]=0}
+  for(i=oe-1;i>=p;i--)for(j=ne-1;j>=p;j--)T[i-p][j-p]=O[i].isEqualNode(N[j])?T[i-p+1][j-p+1]+1:Math.max(T[i-p+1][j-p],T[i-p][j-p+1]);
+  function gap(D,I,ref){
+    var q=Math.min(D.length,I.length),t;
+    for(t=0;t<q;t++){
+      var Lo=L[D[t]],Oo=O[D[t]],No=N[I[t]];
+      if(Oo.nodeType===1&&No.nodeType===1&&Oo.nodeName===No.nodeName){sideAttrs(Lo,Oo,No);sideMorph(Lo,Oo,No)}
+      else if(Oo.nodeType===No.nodeType&&Oo.nodeType!==1)Lo.data=No.data;
+      else live.replaceChild(doc.importNode(No,true),Lo);
+    }
+    for(t=q;t<D.length;t++)live.removeChild(L[D[t]]);
+    for(t=q;t<I.length;t++)live.insertBefore(doc.importNode(N[I[t]],true),ref);
+  }
+  var D=[],I=[];i=p;j=p;
+  while(i<oe||j<ne){
+    if(i<oe&&j<ne&&O[i].isEqualNode(N[j])){gap(D,I,L[i]);D=[];I=[];i++;j++}
+    else if(j>=ne||(i<oe&&T[i-p+1][j-p]>=T[i-p][j-p+1])){D.push(i);i++}
+    else{I.push(j);j++}
+  }
+  gap(D,I,L[oe]||null);
+}
+function sideShow(d,od,nd,out,old){
+  var se=d.scrollingElement,sy=se?se.scrollTop:0;
+  var ls=d.head.querySelectorAll('style'),os=od.head.querySelectorAll('style'),ns=nd.head.querySelectorAll('style');
+  if(ls.length===os.length){
+    if(os.length===ns.length)[].forEach.call(ls,function(s,i){if(s.textContent!==ns[i].textContent)s.textContent=ns[i].textContent});
+    else{[].forEach.call(ls,function(s){s.remove()});[].forEach.call(ns,function(s){d.head.appendChild(d.importNode(s,true))})}
+  }
+  if(nd.title&&d.title!==nd.title)d.title=nd.title;
+  sideAttrs(d.documentElement,od.documentElement,nd.documentElement);
+  sideAttrs(d.body,od.body,nd.body);
+  sideMorph(d.body,od.body,nd.body);
+  if(se)se.scrollTop=sy;
+  if(sideScripts(out)!==sideScripts(old)&&Date.now()-sideJsAt>4000){sideJsAt=Date.now();toast('JS saved. Tap the refresh button to run it','success')}
+}
+function sideDoc2(){
+  var d;try{d=previewFrame.contentDocument}catch(e){return false}
+  var cur=previewFrame.srcdoc;
+  if(!d||!d.body||!cur||!pvIsHtml(pvPath))return false;
+  var f=files.find(function(x){return x.path===pvPath}),txt=(pvPath===currentPath||!f||f.text==null)?ta.value:f.text;
+  var cf=files.find(function(x){return x.path===currentPath}),keep,swap=false,out;
+  if(cf&&cf.text!=null&&ta.value!==cf.text){keep=cf.text;cf.text=ta.value;swap=true}
+  try{out=htmlRewrite(txt,pvPath||currentPath)}finally{if(swap)cf.text=keep}
+  if(sideDocBase!==cur){sideDocBase=cur;sideDocLast=cur}
+  if(out===sideDocLast)return true;
+  var P=new DOMParser();
+  sideShow(d,P.parseFromString(sideDocLast,'text/html'),P.parseFromString(out,'text/html'),out,sideDocLast);
+  sideDocLast=out;
+  return true;
+}
+function sideApply(doc,d,l){
+  if(doc){sideDoc2();return}
+  var shown=decodeURIComponent(l.pathname.slice(8)),js=false;
+  files.forEach(function(f){
+    var x=(f.path.split('.').pop()||'').toLowerCase(),t=sideTxt(f),o=sideTxtPrev[f.path];
+    if(t==null||o===t)return;
+    sideTxtPrev[f.path]=t;
+    if(/^html?$/.test(x)){
+      if(o!=null&&(f.path===shown||((shown===''||/\/$/.test(shown))&&f.path===shown+'index.html'))){var P=new DOMParser();sideShow(d,P.parseFromString(o,'text/html'),P.parseFromString(t,'text/html'),t,o)}
+    }else if(x==='js'||x==='mjs')js=true;
+  });
+  if(js&&Date.now()-sideJsAt>4000){sideJsAt=Date.now();toast('JS saved. Tap the refresh button to run it','success')}
+}
 function sideHot(){
   var w,d,l;
   try{w=previewFrame.contentWindow;l=w.location;d=w.document}catch(e){return false}
@@ -1479,7 +1555,7 @@ function sideHot(){
     if(x==='css'&&!doc)css.push({p:f.path,pr:pr});
     else if(!/^(md|txt|java|kt|xml|gradle|yml|yaml|properties)$/.test(x))hard=true;
   });
-  if(hard){clearTimeout(window.__sideHT);window.__sideHT=setTimeout(sideReload,800)}
+  if(hard)sideApply(doc,d,l);
   css.forEach(function(c){c.pr.then(function(){[].forEach.call(d.querySelectorAll('link[rel~="stylesheet"]'),function(a){var u;try{u=new URL(a.href,d.baseURI)}catch(e){return}if(decodeURIComponent(u.pathname)!=='/__live/'+c.p)return;a.href=u.pathname+'?mbv='+Date.now()})})});
   return true;
 }

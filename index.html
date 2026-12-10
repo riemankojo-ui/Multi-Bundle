@@ -152,8 +152,8 @@ if(ok){
   b2.innerHTML='<div class="rc-sk" style="width:46%;height:16px"></div><div class="rc-sk" style="width:18%;height:10px"></div><div class="rc-sk" style="width:70%;height:13px"></div><div class="rc-sk" style="width:56%;height:13px"></div>';
 }
 if(a&&a.id===ak&&a.h)b3.innerHTML=a.h;
-else b3.innerHTML='<div class="rc-sk" style="width:40%;height:13px;margin:14px 18px"></div>';
-if(r&&r.id===ak&&r.h){var b4=document.createElement('div');b4.id='recentBox4';b4.className='rc-part';b4.innerHTML=r.h;b3.parentNode.insertBefore(b4,b3.nextSibling)}
+else b3.innerHTML='<div class="rr-skrow" style="border-bottom:0"><span class="rr-skl"><i class="rc-sk" style="width:90px;height:13px"></i></span><i class="rc-sk" style="width:46px;height:12px"></i></div>';
+var rw='<div class="rr-skrow"><span class="rr-skl"><i class="rc-sk" style="width:90px;height:13px"></i><i class="rc-sk" style="width:130px;height:10px"></i></span><i class="rc-sk" style="width:46px;height:12px"></i></div>';var b4=document.createElement('div');b4.id='recentBox4';b4.className='rc-part';b4.innerHTML=(r&&r.id===ak&&r.h)?r.h:rw+rw+rw;b3.parentNode.insertBefore(b4,b3.nextSibling);
 var rid=document.getElementById('recentId');
 if(rid){rid.innerHTML='<span>'+X(ak)+'</span><button type="button" class="rc-copy" aria-label="Copy project ID"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8f919b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>';rid.hidden=false}
 })()}catch(e){}</script>

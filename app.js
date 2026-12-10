@@ -898,7 +898,7 @@ function __rcRestore(b){
   if(c.repo)__rcGh(b,c.repo);
 }
 try{__rcRestore($('recentBox2'))}catch(e){}
-setTimeout(function(){window.__liveSettled=true;try{recentShow()}catch(e){}var s=$('recentBox2');if(s&&s.querySelector('.rc-sk')&&!files.length)s.textContent=''},4000);
+setTimeout(function(){window.__liveSettled=true;try{recentShow()}catch(e){}},4000);
 try{(function(){var ak=localStorage.getItem('mb_active_project')||'';if(!ak)return;var a=JSON.parse(localStorage.getItem('mb_an_snap')||'null'),r=JSON.parse(localStorage.getItem('mb_rr_snap')||'null'),b3=$('recentBox3');if(!b3)return;if(a&&a.id===ak)b3.innerHTML=a.h;if(r&&r.id===ak){var b4=$('recentBox4');if(!b4){b4=document.createElement('div');b4.id='recentBox4';b4.className='rc-part';b3.parentNode.insertBefore(b4,b3.nextSibling)}b4.innerHTML=r.h;b4.hidden=false}try{recentId()}catch(e){}})()}catch(e){}
 function recentShow(){
   var b=$('recentBox2');if(!b)return;

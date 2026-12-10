@@ -114,7 +114,7 @@ main{max-width:1200px;margin:auto;padding:16px}
 #homePage>#recentCard{background:linear-gradient(180deg,#141416 0%,#0a0a0b 100%);border:1px solid #232326;border-radius:5px;padding:12px;margin-bottom:16px}
 #recentCard .rc-part{min-height:100px;background:transparent;border-top:1px solid #1c1c1f;margin:12px -12px 0}
 .rc-sk{display:block;border-radius:6px;background:linear-gradient(90deg,#161618 25%,#232327 50%,#161618 75%);background-size:200% 100%;animation:rcsk 1.2s linear infinite}
-@keyframes rcsk{to{background-position:-200% 0}}
+@keyframes rcsk{to{background-position:-200% 0}}.rr-skrow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 18px;border-bottom:1px solid #1c1c1f}.rr-skrow:last-child{border-bottom:0}.rr-skl{display:flex;flex-direction:column;gap:6px}
 #recentCard .rc-part:last-child{margin-bottom:-12px}
 #recentBox2{padding:14px 18px;display:flex;flex-direction:column;justify-content:center;gap:6px}
 #recentBox2 .rc-name{color:#E9E7E2;font-size:16px;font-weight:700;overflow-wrap:anywhere}

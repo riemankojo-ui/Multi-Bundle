@@ -140,7 +140,7 @@
 function J(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
 function X(v){return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 var c=J('mb_rc_snap'),a=J('mb_an_snap'),r=J('mb_rr_snap'),b2=document.getElementById('recentBox2'),b3=document.getElementById('recentBox3');
-if(!b2||!b3)return;
+if(!b2)return;if(!b3){b3=document.createElement('div');b3.id='recentBox3';b3.className='rc-part';b2.parentNode.insertBefore(b3,b2.nextSibling)}
 var ok=c&&c.id===ak&&c.name;
 if(ok){
   var h='<div class="rc-name">'+X(c.name)+'</div><div class="rc-label">LINKS</div>';
@@ -157,7 +157,7 @@ var rw='<div class="rr-skrow"><span class="rr-skl"><i class="rc-sk" style="width
 var rid=document.getElementById('recentId');
 if(rid){rid.innerHTML='<span>'+X(ak)+'</span><button type="button" class="rc-copy" aria-label="Copy project ID"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8f919b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>';rid.hidden=false}
 })()}catch(e){}</script>
-  <div id="recentBox3" class="rc-part"><b class="rc-title">Analysing</b></div>
+  <script>if(!document.getElementById('recentBox3'))document.write('<div id="recentBox3" class="rc-part"><b class="rc-title">Analysing</b></div>')</script>
 </section>
 <div class="chatlot-divider" id="chatlotCard" role="button" tabindex="0"><div class="cl-text"><div class="cl-title">Ask ChatLot</div><div class="cl-sub">Ask ChatLot about your repos</div></div><div class="cl-arrow">›</div></div>
 <section class="card" id="authCard">

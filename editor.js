@@ -1540,6 +1540,22 @@ function sideDoc2(){
   sideDocLast=out;
   return true;
 }
+function sideJs(d,ps){
+  var w=previewFrame.contentWindow,bad=false,done=0,list=[].slice.call(d.querySelectorAll('script[src]'));
+  function onerr(e){if(/already been declared|redeclaration/i.test(String(e&&e.message||'')))bad=true}
+  try{w.addEventListener('error',onerr,true)}catch(x){}
+  ps.forEach(function(p){
+    list.forEach(function(s){
+      var u;try{u=new URL(s.getAttribute('src'),d.baseURI)}catch(e){return}
+      if(decodeURIComponent(u.pathname)!=='/__live/'+p)return;
+      var n=d.createElement('script');
+      [].forEach.call(s.attributes,function(a){if(a.name!=='src')n.setAttribute(a.name,a.value)});
+      n.src=u.pathname+'?mbv='+Date.now();
+      s.parentNode.replaceChild(n,s);done++;
+    });
+  });
+  setTimeout(function(){try{w.removeEventListener('error',onerr,true)}catch(x){}if(bad||!done)sideAutoRun()},800);
+}
 function sideApply(doc,d,l){
   if(doc){sideDoc2();return}
   var shown=decodeURIComponent(l.pathname.slice(8)),js=false;
@@ -1549,9 +1565,9 @@ function sideApply(doc,d,l){
     sideTxtPrev[f.path]=t;
     if(/^html?$/.test(x)){
       if(o!=null&&(f.path===shown||((shown===''||/\/$/.test(shown))&&f.path===shown+'index.html'))){var P=new DOMParser();sideShow(d,P.parseFromString(o,'text/html'),P.parseFromString(t,'text/html'),t,o)}
-    }else if(x==='js'||x==='mjs')js=true;
+    }else if(x==='js'||x==='mjs')js=(js||[]).concat(f.path);
   });
-  if(js)sideAutoRun();
+  if(js)sideJs(d,js);
 }
 function sideHot(){
   var w,d,l;
@@ -1570,7 +1586,7 @@ function sideHot(){
     if(x==='css'&&!doc)css.push({p:f.path,pr:pr});
     else if(!/^(md|txt|java|kt|xml|gradle|yml|yaml|properties)$/.test(x))hard=true;
   });
-  if(hard)sideApply(doc,d,l);
+  if(hard){if(doc)sideApply(doc,d,l);else Promise.all(ps).then(function(){sideApply(doc,d,l)})}
   css.forEach(function(c){c.pr.then(function(){[].forEach.call(d.querySelectorAll('link[rel~="stylesheet"]'),function(a){var u;try{u=new URL(a.href,d.baseURI)}catch(e){return}if(decodeURIComponent(u.pathname)!=='/__live/'+c.p)return;a.href=u.pathname+'?mbv='+Date.now()})})});
   return true;
 }

@@ -1472,7 +1472,14 @@ function sideAttrs(live,o,n){
 }
 function sideMorph(live,o,n){
   var L=[].slice.call(live.childNodes),O=[].slice.call(o.childNodes),N=[].slice.call(n.childNodes),doc=live.ownerDocument,i,j,p=0,s=0;
-  if(L.length!==O.length)return;
+  var L0=L,k=0,m,q;L=[];
+  for(i=0;i<O.length;i++){
+    q=-1;
+    for(m=k;m<L0.length;m++){if(L0[m].isEqualNode(O[i])){q=m;break}}
+    if(q<0)for(m=k;m<L0.length;m++){if(L0[m].nodeType===O[i].nodeType&&(O[i].nodeType!==1||(L0[m].nodeName===O[i].nodeName&&L0[m].id===O[i].id))){q=m;break}}
+    if(q<0){window.__mbBad=1;return}
+    L.push(L0[q]);k=q+1;
+  }
   while(p<O.length&&p<N.length&&O[p].isEqualNode(N[p]))p++;
   while(s<O.length-p&&s<N.length-p&&O[O.length-1-s].isEqualNode(N[N.length-1-s]))s++;
   var oe=O.length-s,ne=N.length-s,T=[];
@@ -1502,7 +1509,7 @@ function sideAutoRun(){
   clearTimeout(sideRunT);
   sideRunT=setTimeout(function(){
     var pn=$('editorPreviewPane'),rb=$('editorPreviewRefresh');
-    if(!pn||!pn.classList.contains('open')||pn.classList.contains('away')||!rb||!rb.onclick)return;
+    if(!pn||!rb||!rb.onclick)return;if(!pn.classList.contains('open')||pn.classList.contains('away')){window.__mbStale=1;return}
     var sx=0,sy=0;
     try{var se=previewFrame.contentDocument.scrollingElement;sx=se.scrollLeft;sy=se.scrollTop}catch(e){}
     var fn=function(){try{var s2=previewFrame.contentDocument.scrollingElement;s2.scrollLeft=sx;s2.scrollTop=sy}catch(e){}};
@@ -1521,7 +1528,9 @@ function sideShow(d,od,nd,out,old){
   if(nd.title&&d.title!==nd.title)d.title=nd.title;
   sideAttrs(d.documentElement,od.documentElement,nd.documentElement);
   sideAttrs(d.body,od.body,nd.body);
+  window.__mbBad=0;
   sideMorph(d.body,od.body,nd.body);
+  if(window.__mbBad){window.__mbBad=0;sideAutoRun()}
   if(se)se.scrollTop=sy;
   if(sideScripts(out)!==sideScripts(old))sideAutoRun();
 }
@@ -1605,6 +1614,7 @@ function sideOpen(){
   var sg=sideSig();
   if(first){sideLive=false;sideSeen={};sideLast=sg;renderPreview();sideLive=true;sideMark();return}
   sideLast=sg;if(!sideHot())renderPreview();
+  if(window.__mbStale){window.__mbStale=0;sideAutoRun()}
   if(sg!==sideLast){sideLast=sg;var rb=$('editorPreviewRefresh');if(rb&&rb.onclick)rb.onclick()}
   if(sg!==sideLast){sideLast=sg;var rb=$('editorPreviewRefresh');if(rb&&rb.onclick)rb.onclick()}
 }

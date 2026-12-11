@@ -1528,6 +1528,7 @@ function sideShow(d,od,nd,out,old){
   if(nd.title&&d.title!==nd.title)d.title=nd.title;
   sideAttrs(d.documentElement,od.documentElement,nd.documentElement);
   sideAttrs(d.body,od.body,nd.body);
+  if(d.querySelector('script')&&[].map.call(od.body.querySelectorAll('*'),function(e){return e.nodeName}).join()!==[].map.call(nd.body.querySelectorAll('*'),function(e){return e.nodeName}).join()){sideAutoRun();return}
   window.__mbBad=0;
   sideMorph(d.body,od.body,nd.body);
   if(window.__mbBad){window.__mbBad=0;sideAutoRun()}

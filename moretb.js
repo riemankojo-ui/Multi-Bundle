@@ -67,6 +67,7 @@
     panel.innerHTML = '';
     MORE.forEach(function (m) {
       var orig = $(m[0]);
+      if (m[0] === 'editorRedoBtn') return;
       if (!orig) return;
       var b = document.createElement('button');
       b.type = 'button';
@@ -80,16 +81,50 @@
       var s = document.createElement('span');
       s.textContent = m[1];
       b.appendChild(s);
-      b.disabled = !!orig.disabled;
+      b.disabled = m[0] === 'editorUndoBtn' ? false : !!orig.disabled;
       b.addEventListener('click', function (e) {
         e.stopPropagation();
         closePanel();
+        if (m[0] === 'editorUndoBtn') { openUR(); return; }
         orig.click();
       });
       panel.appendChild(b);
     });
   }
 
+  var urSheet = null;
+  function closeUR() { if (urSheet) { urSheet.remove(); urSheet = null; } }
+  function openUR() {
+    closeUR();
+    var bd = document.createElement('div');
+    bd.style.cssText = 'position:fixed;left:0;right:0;top:0;bottom:0;z-index:10002;background:transparent';
+    var sh = document.createElement('div');
+    sh.style.cssText = 'position:absolute;left:0;right:0;bottom:0;height:56px;box-sizing:border-box;background:rgba(0,0,0,.88);border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;gap:2px;padding:0 12px env(safe-area-inset-bottom,0px);transform:translateY(100%);transition:transform .22s ease';
+    [['editorUndoBtn', 'Undo'], ['editorRedoBtn', 'Redo']].forEach(function (m) {
+      var orig = $(m[0]);
+      if (!orig) return;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.style.cssText = 'flex:0 0 auto;min-width:96px;height:44px;display:flex;align-items:center;justify-content:center;gap:8px;background:transparent;color:#E9E7E2;border:0;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent';
+      var svg = orig.querySelector('svg');
+      if (svg) { var c = svg.cloneNode(true); c.setAttribute('width', '22'); c.setAttribute('height', '22'); b.appendChild(c); }
+      var s = document.createElement('span'); s.textContent = m[1]; b.appendChild(s);
+      b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      function sync() { b.disabled = !!orig.disabled; b.style.opacity = b.disabled ? '.35' : '1'; }
+      sync();
+      b._sync = sync;
+      b.addEventListener('click', function (e) {
+        e.stopPropagation(); orig.click();
+        Array.prototype.forEach.call(sh.querySelectorAll('button'), function (x) { if (x._sync) x._sync(); });
+      });
+      sh.appendChild(b);
+    });
+    bd.appendChild(sh);
+    bd.addEventListener('click', function (e) { if (e.target === bd) closeUR(); });
+    document.body.appendChild(bd);
+    urSheet = bd;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { sh.style.transform = 'translateY(0)'; }); });
+  }
   function openPanel(more) {
     fillPanel();
     var r = more.getBoundingClientRect();

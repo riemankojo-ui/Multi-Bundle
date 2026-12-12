@@ -38,7 +38,12 @@
     hid + '{position:absolute!important;right:0!important;top:6px!important;width:42px!important;height:42px!important;min-width:0!important;margin:0!important;opacity:0!important;pointer-events:none!important;z-index:-1}',
     '.et-file-row #editorNewBtn,.et-file-row #editorPreviewBtn,.et-file-row #editorFullBtn,.et-file-row #editorSaveBtn,.et-file-row #mbMoreBtn{height:36px;width:36px;min-width:36px;flex:0 0 36px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:7px}',
     '.et-file-row #editorNewBtn svg,.et-file-row #editorPreviewBtn svg,.et-file-row #editorFullBtn svg,.et-file-row #editorSaveBtn svg,.et-file-row #mbMoreBtn svg{width:17px!important;height:17px!important}',
-    '.et-file-row #mbMoreBtn{background:#20222a;color:#e6e6e8;border:1px solid #303139;cursor:pointer}',
+    '.et-file-row #mbMoreBtn{cursor:pointer}',
+    '.et-file-row #editorNewBtn,.et-file-row #editorPreviewBtn,.et-file-row #editorFullBtn,.et-file-row #editorSaveBtn,.et-file-row #mbMoreBtn{color:#E9E7E2!important}',
+    '.et-file-row #editorNewBtn,.et-file-row #editorPreviewBtn,.et-file-row #editorFullBtn,.et-file-row #editorSaveBtn,.et-file-row #mbMoreBtn{height:40px!important;width:40px!important;min-width:40px!important;flex:0 0 40px!important}',
+    '.et-file-row #editorNewBtn svg,.et-file-row #editorPreviewBtn svg,.et-file-row #editorFullBtn svg,.et-file-row #editorSaveBtn svg,.et-file-row #mbMoreBtn svg{width:22px!important;height:22px!important}',
+    '.et-file-row #editorNewBtn,.et-file-row #editorPreviewBtn,.et-file-row #editorFullBtn,.et-file-row #editorSaveBtn,.et-file-row #mbMoreBtn{background:transparent!important;border:0!important;box-shadow:none!important}',
+    '.et-file-row #editorNewBtn:active,.et-file-row #editorPreviewBtn:active,.et-file-row #editorFullBtn:active,.et-file-row #editorSaveBtn:active,.et-file-row #mbMoreBtn:active{background:transparent!important}',
     '#mbMorePanel{display:none;position:fixed;z-index:10001;width:240px;padding:8px;background:#17181c;border:1px solid #2c2d34;border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.55);grid-template-columns:repeat(3,1fr);gap:6px}',
     '#mbMorePanel.open{display:grid}',
     '#mbMorePanel button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px 2px;background:#20222a;color:#e5e6ea;border:1px solid #303139;border-radius:8px;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer}',
@@ -51,7 +56,7 @@
   document.head.appendChild(st);
 
   /* ---------- the More button and menu ---------- */
-  var DOTS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+  var DOTS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>';
   var panel = document.createElement('div');
   panel.id = 'mbMorePanel';
   document.body.appendChild(panel);

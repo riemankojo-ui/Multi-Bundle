@@ -336,7 +336,7 @@ body:not(.kb-open) #editorPage:not([hidden]) .editor-shell:not(.fullscreen){heig
 }
 .bottom span svg{display:none}
 .bottom small{font-size:14px;letter-spacing:0;font-weight:500}
-.bottom .selected{color:#D8D6D1;font-weight:600;background:none;border-bottom:2px solid #f78166}
+.bottom .selected{color:#D8D6D1;font-weight:600;background:none;border-bottom:2px solid #2f7bf6}
 .bottom [data-tab="services"]{order:1}
 @media(max-width:380px){.bottom small{font-size:13px}}
 

@@ -1339,6 +1339,7 @@ function updateApkCardLocal(){
   if(typeof o==='function')window.showTab=function(n){var r=o.apply(this,arguments);try{updateApkCard()}catch(e){}return r};
   window.addEventListener('load',function(){setTimeout(updateApkCard,600)});
 })();
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'#apkCard{display:none!important}'}));
 async function apkPrep(){
   if(window.__apkBusy)return;
   if(window.__apkHref&&window.__apkPid===currentProjectId)return;

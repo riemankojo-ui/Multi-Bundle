@@ -70,7 +70,21 @@
   var vst = document.createElement('style');
   vst.textContent = '.vx-card{border-radius:0!important;border:2px solid #3a3c46!important;padding:0!important;overflow:hidden}.vx-head{padding:14px 16px;border-bottom:4px solid #2e2f37}.vx-row{display:flex;align-items:center;gap:10px;padding:16px}.vx-k{flex:1;min-width:0}.vx-k b{display:block;font-size:14px;color:#fff}.vx-k small{display:block;font-size:12px;color:#8f919b;margin-top:2px}.vx-btn{flex:none;padding:9px 18px;border-radius:0;border:2px solid #3a3c46;background:#1c1d22;color:#fff;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer}.vx-btn.on{background:#ededed;color:#0a0a0a;border-color:#ededed}.vx-panel{border-top:4px solid #2e2f37;padding:16px;background:#0b0c0f}.vx-panel[hidden]{display:none}.vx-lab{display:block;font-size:10px;font-weight:800;letter-spacing:1px;color:#8f919b;text-transform:uppercase;margin:12px 0 5px}.vx-in{width:100%;box-sizing:border-box;padding:12px;border-radius:0;border:2px solid #2e2f37;background:#0f1013;color:#fff;font-family:inherit;font-size:14px}.vx-chk{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:13px;color:#cfd0d8}.vx-acts{display:flex;gap:8px;margin-top:16px}.vx-acts .vx-btn{flex:1}.vx-note{font-size:12px;color:#8f919b;line-height:1.5;margin:0}.vx-names{font-size:12px;color:#8f919b;margin-top:12px;overflow-wrap:anywhere}';
   document.head.appendChild(vst);
+  var ast = document.createElement('style'); ast.textContent = '.pp-apk{flex:none;display:block;box-sizing:border-box;max-width:58%;padding:0;border-radius:0;border:0;background:transparent;color:#c9cbd3;font-family:system-ui,sans-serif;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}.pp-apk[hidden]{display:none}.pp-apkh{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;line-height:1.2}.pp-apk .pp-wf{margin-top:1px;padding-top:0;border-top:0}.pp-apk .pp-wfr{padding:0}.pp-apk .pp-wfn{color:#fff;text-decoration:underline;text-decoration-color:#fff;text-underline-offset:3px;transition:color .25s ease,text-decoration-color .25s ease}.pp-apk:active .pp-wfn,.pp-apk.pp-tap .pp-wfn{color:#3b82f6!important;text-decoration-color:#3b82f6}.pp-apk,.pp-mini,.pp-btn,.pp-del,.vx-btn{transition:transform .14s ease,opacity .14s ease,background .14s ease}.pp-apk:active,.pp-mini:active,.pp-btn:active,.pp-del:active,.vx-btn:active{transform:scale(.96)}'; document.head.appendChild(ast);
 
+  function ppWfInner() {
+    var wf = []; try { wf = files.filter(isApkWf); } catch (e) {}
+    if (!wf.length) return '';
+    return wf.map(function (f) {
+      var has = typeof f.text === 'string', r = null;
+      try { r = has ? wfLint(f.text) : null; } catch (e) {}
+      var col = (r || window.__apkRunBad) ? '#ff4d5a' : (has ? '#2fd27a' : '#6c6e78');
+      var s = '<div class="pp-wfr"><span class="pp-wfd" style="background:' + col + '"></span><span class="pp-wfn"' + (r ? ' style="color:#ff8a93"' : '') + '>' + h(f.path.split('/').pop()) + '</span></div>';
+      if (r) s += '<div class="pp-wfe">Line ' + r.line + ': ' + h(r.msg) + '</div><div class="pp-wfc">' + h(r.text) + '</div>';
+      return s;
+    }).join('');
+  }
+  var wst = document.createElement('style'); wst.textContent = '.pp-wf{margin-top:14px;padding-top:12px;border-top:1px solid #2a2b32}.pp-wf:empty{display:none}.pp-wfr{display:flex;align-items:center;gap:8px;padding:3px 0}.pp-wfd{width:7px;height:7px;border-radius:50%;flex:none}.pp-wfn{font-size:12px;color:#c9cbd3;overflow-wrap:anywhere}.pp-wfe{font-size:12px;color:#ff8a93;margin:3px 0 0 15px}.pp-wfc{font-size:12px;margin:3px 0 0 15px;padding:4px 8px;background:#2a0f13;color:#ffb3b9;font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere}'; document.head.appendChild(wst);
   var VT = 'mb_vercel_token';
   function vTok() { try { return localStorage.getItem(VT) || ''; } catch (e) { return ''; } }
   
@@ -453,8 +467,9 @@
     view.innerHTML =
       '<section class="card">' +
         '<button id="ppBack" class="pp-back" type="button" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#a2a3ad" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><polyline points="15 18 9 12 15 6"/></svg></button>' +
-        '<div class="pp-top"><div style="min-width:0"><h2 class="pp-name" id="detailProjectName">' + h(p.name || 'Untitled') + '</h2><div class="pp-sub">' + h(repo || 'Local project') + '</div></div></div>' +
+        '<div class="pp-top"><div style="min-width:0;flex:1"><h2 class="pp-name" id="detailProjectName">' + h(p.name || 'Untitled') + '</h2><div class="pp-sub">' + h(repo || 'Local project') + '</div></div>' + (function () { var o = false; try { o = files.some(isApkWf); } catch (e) {} return '<div class="pp-apk" id="ppApk" data-pp="apk"' + (o ? '' : ' hidden') + '><div class="pp-apkh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg><span>Build APK</span></div><div class="pp-wf" id="ppWf">' + ppWfInner() + '</div></div>'; })() + '</div>' +
         '<div class="pp-chips">' + chip1 + '<span class="pp-chip">' + n + ' file' + (n === 1 ? '' : 's') + '</span><span class="pp-chip">' + h(timeAgo(p.savedAt)) + '</span></div>' +
+        '' +
         
       '</section>' +
       '<section class="card vx-card"><div class="vx-head"><label class="eyebrow">PROJECT SETTINGS</label></div>' +
@@ -478,12 +493,14 @@
 
     $('ppBack').onclick = function () { var go = function () { if (typeof showProjectsList === 'function') showProjectsList(); }; if (window.mbNavGo) window.mbNavGo(go); else go(); };
     bindVercel(p);
+    try { Promise.resolve(apkRunCheck()).then(function () { var b = $('ppWf'); if (b) b.innerHTML = ppWfInner(); }); } catch (e) {}
 
     view.querySelectorAll('[data-pp]').forEach(function (b) {
       b.onclick = async function () {
         var a = b.getAttribute('data-pp');
         if (a === 'copylink') copy(link);
         else if (a === 'openlink') window.open(link, '_blank');
+        else if (a === 'apk') { b.classList.add('pp-tap'); setTimeout(function () { b.classList.remove('pp-tap'); }, 600); try { if (typeof currentProjectId !== 'undefined' && currentProjectId !== p.id) currentProjectId = p.id; } catch (e) {} openApkPage(); }
         else if (a === 'rename') {
           var v = await window.showPrompt('Rename project', p.name || '', { confirmText: 'Rename' });
           if (v == null) return; v = v.trim(); if (!v) return;

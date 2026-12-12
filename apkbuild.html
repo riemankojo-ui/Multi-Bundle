@@ -221,7 +221,7 @@ $('wfCard').onclick=function(e){
   try{localStorage.setItem(K,JSON.stringify(v))}catch(e2){}
   var runUrl='run.html?pid='+enc(p.id)+'&name='+enc(p.name)+'&repo='+enc(p.githubRepo)+'&branch='+enc(p.githubBranch)+'&wf='+enc(row.getAttribute('data-f'))+'&aname='+enc(v.name)+'&aid='+enc(v.id)+'&ver='+enc(v.ver)+'&t='+Date.now();if(parent!==window&&parent.mbNavGo)parent.mbNavGo(function(){location.href=runUrl});else location.href=runUrl;
 };
-loadWf();
+loadWf().then(pullHist);
 $('backBtn').onclick=function(){if(parent!==window&&parent.mbCloseSub)parent.mbCloseSub();else location.href='/'};
 })();
 </script>

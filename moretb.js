@@ -46,9 +46,17 @@
     '.et-file-row #editorNewBtn:active,.et-file-row #editorPreviewBtn:active,.et-file-row #editorFullBtn:active,.et-file-row #editorSaveBtn:active,.et-file-row #mbMoreBtn:active{background:transparent!important}',
     '#mbMorePanel{display:none;position:fixed;z-index:10001;width:240px;padding:8px;background:#17181c;border:1px solid #2c2d34;border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.55);grid-template-columns:repeat(3,1fr);gap:6px}',
     '#mbMorePanel.open{display:grid}',
-    '#mbMorePanel button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px 2px;background:#20222a;color:#e5e6ea;border:1px solid #303139;border-radius:8px;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer}',
+    '#mbMorePanel button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px 2px;background:transparent;color:#E9E7E2;border:0;border-radius:8px;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer}',
     '#mbMorePanel button:active{background:#2d303a}',
-    '#mbMorePanel button:disabled{opacity:.35}'
+    '#mbMorePanel button:disabled{opacity:.35}',
+    '#mbRail{display:none;position:fixed;left:290px;top:0;bottom:0;width:52px;z-index:60;flex-direction:column;align-items:center;gap:4px;padding:10px 0;background:#0e0e11;border-right:1px solid #1f2026}',
+    'body.menu-closed #mbRail{left:0}',
+    '@media(min-width:850px){body.editor-full .drawer{transform:translateX(-100%)!important}body.editor-full{padding-left:0!important}body.editor-full #mbRail{left:0!important;z-index:150}body.editor-full #editorPage #editorShell.fullscreen{left:52px!important}}',
+    '#mbRail button{width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:transparent;color:#E9E7E2;border:0;border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+    '#mbRail button:hover{background:#1c1d23}',
+    '#mbRail button:active{background:#262830}',
+    '#mbRail button:disabled{opacity:.35;cursor:default;background:transparent}',
+    '@media(min-width:850px){#mbMoreBtn{display:none!important}#mbMorePanel{display:none!important}body:has(#editorPage:not([hidden])) #mbRail{display:flex}main:has(#editorPage:not([hidden])){padding-left:64px!important}}'
   ].join('\n');
   var st = document.createElement('style');
   st.id = 'mbMoreStyle';
@@ -74,8 +82,8 @@
       var svg = orig.querySelector('svg');
       if (svg) {
         var c = svg.cloneNode(true);
-        c.setAttribute('width', '20');
-        c.setAttribute('height', '20');
+        c.setAttribute('width', '26');
+        c.setAttribute('height', '26');
         b.appendChild(c);
       }
       var s = document.createElement('span');
@@ -125,6 +133,40 @@
     urSheet = bd;
     requestAnimationFrame(function () { requestAnimationFrame(function () { sh.style.transform = 'translateY(0)'; }); });
   }
+  var rail = document.createElement('div');
+  rail.id = 'mbRail';
+  document.body.appendChild(rail);
+  var railKey = '';
+  function fillRail() {
+    var key = MORE.filter(function (m) { return $(m[0]); }).map(function (m) { return m[0]; }).join();
+    if (key !== railKey) {
+      railKey = key;
+      rail.innerHTML = '';
+      MORE.forEach(function (m) {
+        var orig = $(m[0]);
+        if (!orig) return;
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.title = m[1];
+        b.setAttribute('aria-label', m[1]);
+        var svg = orig.querySelector('svg');
+        if (svg) {
+          var c = svg.cloneNode(true);
+          c.setAttribute('width', '22');
+          c.setAttribute('height', '22');
+          b.appendChild(c);
+        }
+        b._o = orig;
+        b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        b.addEventListener('click', function (e) { e.stopPropagation(); orig.click(); });
+        rail.appendChild(b);
+      });
+    }
+    Array.prototype.forEach.call(rail.children, function (b) { b.disabled = !!b._o.disabled; });
+  }
+  fillRail();
+  setInterval(fillRail, 400);
+
   function openPanel(more) {
     fillPanel();
     var r = more.getBoundingClientRect();

@@ -86,7 +86,7 @@ main{max-width:1200px;margin:auto;padding:16px}
 .drawer-nav a svg{flex-shrink:0;opacity:.9}
 .drawer-nav a[data-tab="home"],.drawer-nav a[data-tab="projects"],.drawer-nav a[data-tab="editor"],.drawer-nav a[data-tab="services"],.drawer-nav a[data-tab="bundle"],.drawer-nav a[data-tab="backups"]{display:none}
 .drawer-nav a.selected svg{opacity:1}
-@media(min-width:850px){.drawer{transform:translateX(0)!important}.drawer-backdrop{display:none!important}body{padding-left:290px}body.menu-closed{padding-left:0}body.menu-closed .drawer{transform:translateX(-100%)!important}body .bottom{left:290px}body.menu-closed .bottom{left:0}}
+@media(min-width:850px){.drawer{transform:translateX(0)!important}.drawer-backdrop{display:none!important}body{padding-left:290px}body.menu-closed{padding-left:0}body.menu-closed .drawer{transform:translateX(-100%)!important}body .bottom{left:290px}body.menu-closed .bottom{left:0}body:not(.menu-closed) #menuBtn{visibility:hidden;pointer-events:none}}
 .drawer-section{
   padding:12px 18px;border-top:1px solid var(--line);margin-top:6px;
   display:flex;flex-direction:column;gap:6px;
@@ -561,9 +561,9 @@ html.mb-noln #editorShell .editor-gutter{display:none}
 .editor-preview-wrap .preview-loader{border-radius:0;background:transparent!important;pointer-events:none;transition:none!important}
 .editor-preview-wrap .preview-loader.cover{background:transparent!important}
 .editor-preview-wrap .preview-loader{display:block!important}
-.editor-preview-wrap .preview-loader .pvbar{position:absolute;left:0;top:0;height:3px;width:100%;background:var(--red);box-shadow:0 0 8px var(--red);transform-origin:left center;transform:scaleX(1);opacity:0;transition:opacity .3s ease .12s}
-.editor-preview-wrap .preview-loader.show .pvbar{opacity:1;transform:scaleX(0);transition:none;animation:pvGrow 12s cubic-bezier(.08,.6,.2,1) forwards}
-@keyframes pvGrow{to{transform:scaleX(.92)}}
+.editor-preview-wrap .preview-loader .pvbar{position:absolute;left:0;top:0;height:2px;width:100%;background:#3b82f6;box-shadow:0 0 5px #3b82f6;transform-origin:left center;transform:scaleX(1);opacity:0;transition:opacity .3s ease .12s}
+.editor-preview-wrap .preview-loader.show .pvbar{opacity:1;transform:scaleX(0);transition:none;animation:pvGrow 8s linear forwards}
+@keyframes pvGrow{0%{transform:scaleX(0)}4%{transform:scaleX(.18)}14%{transform:scaleX(.18)}18%{transform:scaleX(.4)}34%{transform:scaleX(.4)}38%{transform:scaleX(.62)}58%{transform:scaleX(.62)}62%{transform:scaleX(.8)}85%{transform:scaleX(.8)}90%{transform:scaleX(.9)}100%{transform:scaleX(.92)}}
 .editor-preview-pane.pvfull .editor-preview-bar{display:none}
 .editor-preview-bar .editor-btn{background:transparent!important;border:0!important;box-shadow:none!important;color:#c4c4cb!important;width:44px;height:40px;min-width:0;padding:0!important;font-size:24px!important;font-weight:400!important}
 .editor-preview-bar .editor-btn svg{width:22px!important;height:22px!important}

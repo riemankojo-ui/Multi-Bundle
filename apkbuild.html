@@ -96,6 +96,7 @@ function defId(repo){
 var q=new URLSearchParams(location.search);
 var p={id:q.get('pid')||'',name:q.get('name')||'App',githubRepo:q.get('repo')||'',githubBranch:q.get('branch')||'main'};
 var K='mb_apk_'+p.id,KH='mb_apk_hist_'+p.id;
+var apkWf='build-apk.yml';try{apkWf=localStorage.getItem('mb_apk_wf_'+p.id)||apkWf}catch(e){}
 var saved={};try{saved=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
 
 function toast(t){var el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){el.hidden=true},2600)}
@@ -105,7 +106,7 @@ function renderHist(){
   var l=loadHist();$('histBox').hidden=!l.length;
   if(!l.length)return;
   var h=l[0];
-  $('hist').innerHTML='<div class="hist" data-f="pkg"><span class="d'+(h.ok?'':' x')+'"></span><div class="t">Latest package<small>v'+esc(h.ver)+' \u00b7 '+(h.ok?'Ready':'Failed')+' \u00b7 '+esc(fmt(h.t))+'</small></div><span class="mini">Open</span></div>';
+  $('hist').innerHTML='<div class="hist" data-f="pkg"><span class="d'+(h.ok?'':' x')+'"></span><div class="t">Latest package'+(h.n?' \u00b7 build '+h.n:'')+'<small>v'+esc(h.ver)+' \u00b7 '+(h.ok?'Ready':'Failed')+' \u00b7 '+esc(fmt(h.t))+'</small></div><span class="mini">Open</span></div>';
 }
 function renderHistOld(){
   var l=loadHist();$('histBox').hidden=!l.length;
@@ -149,9 +150,9 @@ $('bMajor').onclick=function(){bump('major')};
 renderHist();
 window.addEventListener('pageshow',renderHist);
 async function pullHist(){
-  if(!okRepo||!okTk||loadHist().length)return;
+  if(!okRepo||!okTk)return;
   try{
-    var res=await Promise.all([gh('/repos/'+p.githubRepo+'/actions/workflows/build-apk.yml/runs?per_page=10'),gh('/repos/'+p.githubRepo+'/releases?per_page=30')]);
+    var res=await Promise.all([gh('/repos/'+p.githubRepo+'/actions/workflows/'+apkWf+'/runs?per_page=10'),gh('/repos/'+p.githubRepo+'/releases?per_page=30')]);
     var rel={};(res[1]||[]).forEach(function(r){rel[r.tag_name]=r});
     var l=[];
     (res[0].workflow_runs||[]).forEach(function(r){
@@ -159,7 +160,7 @@ async function pullHist(){
       var rl=rel['apk-'+r.run_number];
       var a=rl&&(rl.assets||[]).find(function(x){return /\.apk$/i.test(x.name)});
       var m=/(\d+(?:\.\d+){0,2})\s*$/.exec((rl&&rl.body)||'');
-      l.push({ok:r.conclusion==='success',ver:m?m[1]:'',t:r.created_at,url:a?a.browser_download_url:'',run:r.html_url});
+      l.push({ok:r.conclusion==='success',n:r.run_number,ver:m?m[1]:'',t:r.created_at,url:a?a.browser_download_url:'',run:r.html_url});
     });
     if(!l.length)return;
     try{localStorage.setItem(KH,JSON.stringify(l))}catch(e){}
@@ -170,7 +171,7 @@ async function pullHist(){
 pullHist();
 async function preloadRuns(){
   if(!okRepo||!okTk)return;
-  var res=await Promise.all([gh('/repos/'+p.githubRepo+'/actions/workflows/build-apk.yml/runs?per_page=10'),gh('/repos/'+p.githubRepo+'/releases?per_page=30')]);
+  var res=await Promise.all([gh('/repos/'+p.githubRepo+'/actions/workflows/'+apkWf+'/runs?per_page=10'),gh('/repos/'+p.githubRepo+'/releases?per_page=30')]);
   var rel={};(res[1]||[]).forEach(function(r){rel[r.tag_name]=r});
   var rows=(res[0].workflow_runs||[]).map(function(r){
     var rl=rel['apk-'+r.run_number];
@@ -180,14 +181,14 @@ async function preloadRuns(){
   });
   if(rows.length)try{localStorage.setItem('mb_pkg_rows_'+p.id,JSON.stringify(rows))}catch(e){}
 }
-var pkgBusy=false;
+var pkgBusy=false;window.addEventListener('pageshow',function(){pkgBusy=false});
 $('hist').onclick=async function(e){
   if(!(e.target.closest&&e.target.closest('[data-f]')))return;
   if(pkgBusy)return;pkgBusy=true;
-  var pkgUrl='Package.html?pid='+enc(p.id)+'&name='+enc(p.name)+'&repo='+enc(p.githubRepo)+'&branch='+enc(p.githubBranch);
+  var pkgUrl='Package.html?pid='+enc(p.id)+'&name='+enc(p.name)+'&repo='+enc(p.githubRepo)+'&branch='+enc(p.githubBranch)+'&wf='+enc(apkWf);
   if(parent!==window&&parent.mbHold&&parent.mbBar)parent.mbHold();
   try{await preloadRuns()}catch(err){}
-  location.href=pkgUrl;
+  if(parent!==window&&parent.mbRelease)parent.mbRelease(function(){location.href=pkgUrl});else location.href=pkgUrl;
 };
 
 /* workflows: tap a row anywhere to open the build log page */
@@ -201,7 +202,7 @@ async function loadWf(){
     var found=(d.workflows||[]).filter(function(w){return w.state==='active'&&/^\.github\/workflows\//.test(w.path)}).map(function(w){return {name:w.name,file:w.path.split('/').pop()}});
     if(found.length){
       if(!found.some(function(w){var x=w.file+' '+w.name;return w.file==='build-apk.yml'||(/apk|android|build/i.test(x)&&!/aab|bundle|ios/i.test(x))}))found.unshift(list[0]);
-      list=found;
+      list=found;var ap=found.filter(function(w){return w.file==='build-apk.yml'})[0]||found.filter(function(w){var x=w.file+' '+w.name;return /apk|android|build/i.test(x)&&!/aab|bundle|ios|apple|ipa/i.test(x)})[0];if(ap&&ap.file!==apkWf){apkWf=ap.file;try{localStorage.setItem('mb_apk_wf_'+p.id,apkWf)}catch(e){}}
     }
   }catch(e){}
   box.innerHTML=list.map(function(w){return wfRow(w.name,w.file)}).join('');

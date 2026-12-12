@@ -153,6 +153,42 @@ main{max-width:1200px;margin:auto;padding:16px}
 .eyebrow{color:var(--red);font-size:10px;font-weight:800;letter-spacing:1.4px}
 #bundlePage .eyebrow{color:#E9E7E2}
 #homePage .eyebrow,#bundlePage .eyebrow{color:#E9E7E2}
+#bundleProjectsCard{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:16px 0 0;overflow:visible;margin-top:18px}
+#bundlePage #bundleProjectsCard>.eyebrow,#bundlePage #bundleProjectsCard>h2,#bundlePage #bundleProjectsCard>.note{padding:0}
+#bundlePage #bundleProjectsCard .file-row{padding:8px 0}
+#bundlePage #bundleProjectsCard .file-meta{display:flex;align-items:baseline;gap:10px}
+#bundlePage #bundleProjectsCard .file-path{margin-top:0}
+#bundleMainCard .bm-top>.heading{padding-bottom:14px;border-bottom:1px solid var(--line)}
+#bundleMainCard #bundleStatus{margin:0;padding:14px 0;border-bottom:1px solid var(--line)}
+#bundleMainCard #bundleBtn{margin:14px 0}
+#bundleMainCard .bm-top>.note{margin:0;padding:14px 0 0;border-top:1px solid var(--line)}
+#bundlePage>#bundleMainCard{background:#15161a;border:1px solid var(--line);border-radius:5px;padding:12px!important;margin-bottom:16px}
+#bundlePage #bundleMainCard .bm-top>.heading{margin:-12px -12px 0;padding:14px 18px;border-bottom:1px solid var(--line)}
+#bundlePage #bundleMainCard #bundleStatus{margin:0 -12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+#bundlePage #bundleMainCard #bundleBtn{margin:14px 6px}
+#bundlePage #bundleMainCard .bm-top>.note{margin:0 -12px;padding:14px 18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#bundlePage #bundleProjectsCard{margin:0 -12px -12px;padding:0}
+#bundlePage #bundleProjectsCard>.eyebrow{display:block;padding:14px 18px 0}
+#bundlePage #bundleProjectsCard>h2{padding:0 18px}
+#bundlePage #bundleProjectsCard>.note{margin:4px 0 0!important;padding:0 18px 14px;border-bottom:1px solid var(--line)}
+#bundlePage #bundleProjectsCard .file-row{padding:12px 18px;border-top:0;border-bottom:1px solid var(--line)}
+#bundlePage #bundleProjectsCard .file-row:last-child{border-bottom:0}
+#bundlePage #bundleMainCard .bm-top>.heading{border-bottom:0;padding-bottom:0}
+#bundlePage #bundleMainCard #bundleStatus{border-bottom:0;padding:8px 18px 0}
+#bundlePage #bundleMainCard .bm-top>.note{border-top:0;padding:0 18px 14px}
+#bundlePage #bundleProjectsCard .file-row{padding:20px 18px;min-height:64px}
+#bundlePage #bundleProjectsCard .file-meta{display:block}
+#bundlePage #bundleProjectsCard .file-name{font-size:15px}
+#bundlePage #bundleProjectsCard .file-path{font-size:12px;margin-top:4px}
+#bundlePage #bundleProjectsCard .file-size{font-size:12px}
+#bundlePage>.card.hero{background:#15161a;border:1px solid var(--line);border-bottom:0;border-radius:5px 5px 0 0;padding:18px 18px 4px!important;margin-bottom:0}
+#bundlePage>#bundleMainCard{border-top:0;border-radius:0 0 5px 5px}
+#bundlePage #bundleProjectsCard .file-row:active{background:transparent}
+#bundleProjectsCard>.eyebrow,#bundleProjectsCard>h2,#bundleProjectsCard>.note{display:block;padding:0 18px}
+#bundleProjectsCard .file-row{padding:14px 18px;border-bottom:1px solid var(--line);transition:background .15s}
+#bundleProjectsCard .note + .file-row{border-top:1px solid var(--line)}
+#bundleProjectsCard .file-row:last-child{border-bottom:0}
+#bundleProjectsCard .file-row:active{background:var(--panel2)}
 h1{font-size:clamp(28px,6vw,42px);line-height:1.08;letter-spacing:-1px;margin:10px 0}
 h2{font-size:16px;margin:5px 0 0;overflow-wrap:anywhere}
 p{font-size:13px;color:var(--muted);line-height:1.55}

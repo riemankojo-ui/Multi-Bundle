@@ -54,6 +54,7 @@ document.head.appendChild(fs);
 window.mbHold = function () { window.__mbT0 = Date.now(); window.mbBar.start(); [[0,18],[300,42],[650,42],[900,68],[1300,68],[1450,86],[1800,93]].forEach(function (s) { setTimeout(function () { if (window.__mbT0 && window.mbBar.set) window.mbBar.set(s[1]); }, s[0]); }); };
 window.mbRelease = function (fn) { var d = Date.now() - (window.__mbT0 || 0); setTimeout(function () { window.__mbT0 = 0; try { fn(); } finally { window.mbBar.done(); } }, Math.max(0, 2000 - d)); };
 window.mbNavGo = function (fn) { window.mbHold(); window.mbRelease(fn); };
+(function(){var h=window.mbHold,r=window.mbRelease,w;window.mbHold=function(){if(window.__mbT0)return;clearTimeout(w);w=setTimeout(function(){if(window.__mbT0){window.__mbT0=0;window.mbBar.done()}},12000);return h.apply(this,arguments)};window.mbRelease=function(){clearTimeout(w);return r.apply(this,arguments)}})();
 window.mbBar.end = function () { if (busy) return; clearTimeout(t1); clearTimeout(t2); el.style.transition = 'width .2s ease,opacity .3s ease .15s'; el.style.width = '100%'; t1 = setTimeout(function () { el.style.opacity = '0'; }, 200); t2 = setTimeout(function () { el.style.width = '0'; }, 600); };
   window.mbBar.set = function (p) {
     p = Math.max(0, Math.min(99, p));

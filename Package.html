@@ -84,7 +84,7 @@ function localRows(){
 }
 $('hdrName').textContent=p.name;$('pName').textContent=p.name;
 $('pRepo').textContent=p.githubRepo||'No GitHub repo';
-$('backBtn').onclick=function(){location.href='apkbuild.html?pid='+enc(p.id)+'&name='+enc(p.name)+'&repo='+enc(p.githubRepo)+'&branch='+enc(p.githubBranch)};
+$('backBtn').onclick=function(){var bu='apkbuild.html?pid='+enc(p.id)+'&name='+enc(p.name)+'&repo='+enc(p.githubRepo)+'&branch='+enc(p.githubBranch);if(parent!==window&&parent.mbNavGo)parent.mbNavGo(function(){location.href=bu});else location.href=bu};
 
 function dayKey(t){var d=new Date(t);return isNaN(d)?'':d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()}
 function dayLabel(t){

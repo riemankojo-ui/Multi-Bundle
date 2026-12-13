@@ -2,7 +2,7 @@
   var ta = document.getElementById('editorTextarea');
   if (!ta || !ta.parentNode) return;
   var wrap = ta.parentNode;
-  var hl = wrap.querySelector('.editor-hl');
+  var hl = wrap.querySelector('.editor-hl');(function(){var s=document.createElement('style');s.textContent='html.mb-wrap #editorShell .editor-hl{-webkit-text-size-adjust:none!important;text-size-adjust:none!important;font-synthesis:none!important}';document.head.appendChild(s);function cal(){if(!hl)return;try{if(!document.documentElement.classList.contains('mb-wrap')){if(hl.style.paddingRight)hl.style.removeProperty('padding-right');return}var d=hl.clientWidth-ta.clientWidth,pr=Math.max(0,12+d);if(hl.style.paddingRight!==pr+'px')hl.style.setProperty('padding-right',pr+'px','important')}catch(e){}}cal();if(window.ResizeObserver){var ro=new ResizeObserver(cal);ro.observe(ta);ro.observe(hl)}new MutationObserver(cal).observe(document.documentElement,{attributes:true,attributeFilter:['class']});window.addEventListener('resize',cal);setInterval(cal,1200)})();
   var st = document.createElement('style');
   st.textContent = '.editor-code #editorTextarea{caret-color:transparent!important}' +
     '#mbCaret{position:absolute;z-index:3;width:2px;border-radius:1px;background:#aeb2bd;pointer-events:none;display:none;animation:mbBlink 1s steps(1) infinite}' +
@@ -53,11 +53,11 @@
   function draw() {
     if (document.activeElement !== ta || ta.selectionStart !== ta.selectionEnd) { c.style.display = 'none'; return; }
     var pos = ta.selectionStart;
-    var p = viaHL(pos) || viaMirror(pos, getComputedStyle(ta));
+    var p = document.documentElement.classList.contains('mb-wrap') ? (viaMirror(pos, getComputedStyle(ta)) || viaHL(pos)) : (viaHL(pos) || viaMirror(pos, getComputedStyle(ta)));
     if (p.y < -p.h || p.y > wrap.clientHeight) { c.style.display = 'none'; return; }
     c.style.display = 'block';
     c.style.left = p.x + 'px';
-    var lh = parseFloat(getComputedStyle(ta).lineHeight) || p.h * 1.3, hh = Math.max(p.h, lh) + 12;
+    var lh = parseFloat(getComputedStyle(ta).lineHeight) || p.h * 1.3, hh = Math.max(p.h, lh);
     c.style.top = (p.y - (hh - p.h) / 2) + 'px';
     c.style.height = hh + 'px';
     if (p.x !== lx || p.y !== ly) { lx = p.x; ly = p.y; c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; }

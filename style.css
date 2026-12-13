@@ -440,7 +440,7 @@ body:not(.kb-open) #editorPage:not([hidden]) .editor-shell:not(.fullscreen){heig
 .editor-btn.small svg{width:14px;height:14px}
 .et-file-row #editorThemeBtn{height:42px!important;min-width:42px!important}
 .et-file-row #editorPublishBtn,.et-file-row .et-ghost[data-for="publish"],.et-file-row #editorToolsBtn,.et-file-row .et-ghost[data-for="tools"]{background:#20222a!important;color:#e6e6e8!important;border-color:#303139!important}
-.editor-btn,.et-file-row .editor-file-select,.et-file-row #editorThemeBtn,.editor-search-input{border-radius:0!important}
+.editor-btn,.et-file-row .editor-file-select,.et-file-row #editorThemeBtn,.editor-search-input{border-radius:0!important}html body .et-file-row .editor-file-select{border-radius:5px!important}html body .ed-shine{border-radius:8px!important}
 
 /* ========== Editor search bar ========== */
 .editor-searchbar{
@@ -469,7 +469,7 @@ body:not(.kb-open) #editorPage:not([hidden]) .editor-shell:not(.fullscreen){heig
 #editorSearchPrev,#editorSearchNext,#editorSearchClose{width:30px;min-width:30px}
 #editorCutBtn,#editorReplaceOne,#editorReplaceAll{width:40px;min-width:40px}
 #editorSearchNext,#editorSearchClose,#editorReplaceOne,#editorReplaceAll{border-left:0!important;margin-left:-6px}
-.editor-searchbar .editor-btn.small,.editor-searchbar .editor-btn.small svg{color:#e9e9ee!important}
+.editor-searchbar .editor-btn.small,.editor-searchbar .editor-btn.small svg{color:#e9e9ee!important}html body .editor-searchbar .editor-btn.small,html body .editor-searchbar .editor-search-count{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}html body .editor-searchbar #editorSearchPrev,html body .editor-searchbar #editorCutBtn{border-left:0!important}html body .editor-searchbar .editor-btn.small:active{background:rgba(255,255,255,.07)!important}html body .editor-searchbar .editor-btn.small,html body .editor-searchbar .editor-btn.small svg{color:#cfcdc7!important}html body .editor-searchbar .editor-btn svg{width:20px!important;height:20px!important}html body .editor-searchbar .editor-search-count{color:#a9a7a1!important;margin-left:0!important}html body .editor-searchbar #editorSearchNext,html body .editor-searchbar #editorSearchClose,html body .editor-searchbar #editorReplaceOne,html body .editor-searchbar #editorReplaceAll{margin-left:0!important}
 .editor-searchbar .editor-search-count{box-sizing:border-box;flex:none;width:30px;height:40px;margin:0 0 0 -6px;display:flex;align-items:center;justify-content:center;background:#16171c;border:1px solid #3a3c46;border-left:0;border-radius:0;font-size:10px;white-space:nowrap}
 #editorReplaceInput{margin-right:0;flex:1 1 0}
 .editor-search-input{white-space:pre;overflow:hidden;resize:none;box-sizing:border-box;height:40px;line-height:18px;font-family:inherit}

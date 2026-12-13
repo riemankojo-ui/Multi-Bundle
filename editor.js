@@ -280,7 +280,7 @@ async function __doRename(oldPath,raw){
 window.__renameCurrentFile=async function(){
   if(!currentPath){toast('Open a file first','error');return}
   const old=currentPath;
-  const nn=await promptFn('Rename this file',old,{message:'Type the new name. A folder path like pages/about.html moves it.',confirmText:'Rename'});
+  if(!document.getElementById('mbLpNoSel')){const __st=document.createElement('style');__st.id='mbLpNoSel';__st.textContent='#editorFileSelect{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}';document.head.appendChild(__st)}const __pr=window.__inlineFileName();const __i=document.getElementById('mbNewFilePath');if(__i){__i.value=old;setTimeout(function(){try{__i.focus();__i.setSelectionRange(old.length,old.length)}catch(e){}},250)}const nn=await __pr;if(nn!=null&&String(nn).trim()===old)return;
   if(nn==null)return;
   if(await __doRename(old,nn))toast('Renamed to '+String(nn).trim(),'success');
 };

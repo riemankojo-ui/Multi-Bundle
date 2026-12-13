@@ -1922,7 +1922,7 @@ document.addEventListener('focusin', function (e) { window.__edLastFocus = e.tar
 if (ta) {
   ta.addEventListener('touchstart', function () { __edTouching = true; }, { passive: true });
   ta.addEventListener('scroll', function () { window.__edLastScroll = Date.now(); }, { passive: true });
-  ta.addEventListener('touchend', function () { setTimeout(function () { __edTouching = false; }, 1500); }, { passive: true });
+  ta.addEventListener('touchend', function () { setTimeout(function () { __edTouching = false; }, 350); }, { passive: true });
 }
 document.addEventListener('selectionchange', function () {
   if (!ta || __edRestoring) return;

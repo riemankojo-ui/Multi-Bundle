@@ -13,7 +13,7 @@
     ['editorFilesBtn', 'Files'], ['editorSettingsBtn', 'Settings'],
     ['editorUndoBtn', 'Undo'],
     ['editorRedoBtn', 'Redo'],
-    ['editorSearchBtn', 'Search'],
+    ['editorSearchBtn', 'Search'], ['editorCharsBtn', 'Code'],
     /* settings is listed after Files */
   ];
 
@@ -59,7 +59,7 @@
     '@media(min-width:850px){#mbMoreBtn{display:none!important}#mbMorePanel{display:none!important}body:has(#editorPage:not([hidden])) #mbRail{display:flex}main:has(#editorPage:not([hidden])){padding-left:64px!important}}'
   ].join('\n');
   var st = document.createElement('style');
-  st.id = 'mbMoreStyle';
+  st.id = 'mbMoreStyle';(function(){var css=document.createElement('style');css.textContent='.mb-xrow{display:flex;justify-content:flex-end;margin:-2px 0 2px;position:sticky;top:0;z-index:3}.mb-x{width:30px;height:26px;padding:0;border:0!important;background:transparent!important;box-shadow:none!important;color:#cfcdc7;line-height:1;border-radius:6px!important;cursor:pointer;display:flex;align-items:center;justify-content:center}.mb-x:active{background:rgba(255,255,255,.1)!important}.ed-tools-card .mb-xrow{background:#17181c}';document.head.appendChild(css);var SEL='#editorSettingsCard,#editorToolsCard,#editorThemeCard';function add(){var n=0;[].forEach.call(document.querySelectorAll(SEL),function(c){n++;if(c.querySelector(':scope > .mb-xrow'))return;var r=document.createElement('div');r.className='mb-xrow';var b=document.createElement('button');b.type='button';b.className='mb-x';b.setAttribute('aria-label','Cancel');b.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>';b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();c.classList.remove('open')});b.addEventListener('mousedown',function(e){e.preventDefault()});r.appendChild(b);c.insertBefore(r,c.firstChild)});return n}var tries=0,t=setInterval(function(){tries++;if(add()>=3||tries>40)clearInterval(t)},250);add()})();
   st.textContent = css;
   document.head.appendChild(st);
 

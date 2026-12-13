@@ -544,12 +544,12 @@ delfiles: function () { closeCard(); if (typeof window.__openDeleteFiles === 'fu
   var btn = document.createElement('button');
   btn.id = 'editorToolsBtn'; btn.className = 'editor-btn small'; btn.title = 'Quick tools'; btn.setAttribute('aria-label', 'Quick tools'); btn.innerHTML = SVG;
   var theme = $('editorThemeBtn');
-  if (theme) row.insertBefore(btn, theme); else row.appendChild(btn);
+  if (theme) row.insertBefore(btn, theme); else row.appendChild(btn);var cbtn = document.createElement('button'); cbtn.id = 'editorCharsBtn'; cbtn.className = 'editor-btn small'; cbtn.title = 'Code characters'; cbtn.setAttribute('aria-label', 'Code characters'); cbtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg>'; cbtn.addEventListener('click', function () { if (ACTIONS.chars) ACTIONS.chars(); }); if (theme) row.insertBefore(cbtn, theme); else row.appendChild(cbtn);
 
   var card = document.createElement('div');
   card.id = 'editorToolsCard'; card.className = 'ed-tools-card';
   card.innerHTML =
-    '<button data-a="chars" class="et-chars">&lt;/&gt; Code characters</button><div hidden><div class="et-grid">' +
+    '<div hidden><div class="et-grid">' +
     '<button data-a="all">Select all</button><button data-a="copy">Copy all</button>' +
     '<button data-a="cut">Cut selected</button><button data-a="delsel">Delete selected</button>' +
     '<button data-a="clear">Clear all code</button><button data-a="bksp">\u232b Backspace</button></div></div>' +
@@ -745,7 +745,7 @@ if (editorPage) {
     '.cc-grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}',
     '.cc-grid6{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}',
     '.cc-b{background:#20222a;color:#e5e6ea;border:1px solid #303139;border-radius:8px;padding:7px 4px;font-size:12px;font-weight:700;font-family:ui-monospace,Menlo,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}',
-    '.cc-b:active{transform:scale(.95);background:#2d303a}'
+    '.cc-b:active{transform:scale(.95);background:#2d303a}',    '#ccPanel .cc-b,#ccPanel #ccClose{background:transparent!important;border:0!important;box-shadow:none!important}',    '#ccPanel .cc-b:active,#ccPanel #ccClose:active{background:rgba(255,255,255,.08)!important}'
   ].join('\n');
   document.head.appendChild(ccSt);
 

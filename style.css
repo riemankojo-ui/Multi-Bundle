@@ -528,7 +528,7 @@ body:not(.kb-open) #editorPage:not([hidden]) .editor-shell:not(.fullscreen){heig
 .editor-code #editorTextarea::placeholder{color:#5c5d66;-webkit-text-fill-color:#5c5d66}
 html.mb-wrap #editorShell .editor-hl,html.mb-wrap #editorShell .editor-code #editorTextarea{white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:normal!important;overflow-x:hidden!important}
 html.mb-wrap #editorShell .editor-code #editorTextarea{scrollbar-width:none}
-html.mb-wrap #editorShell .editor-hl,html.mb-wrap #editorShell .editor-code #editorTextarea{padding-bottom:48px!important}
+html.mb-wrap #editorShell .editor-hl,html.mb-wrap #editorShell .editor-code #editorTextarea{padding-bottom:48px!important}html.mb-wrap body #editorShell .editor-hl,html.mb-wrap body #editorShell .editor-code #editorTextarea{word-break:break-all!important;overflow-wrap:anywhere!important}
 html.mb-noln #editorShell .editor-gutter{display:none}
 
 /* ========== Syntax colors ========== */

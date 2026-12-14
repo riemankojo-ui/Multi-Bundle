@@ -41,7 +41,7 @@ main{max-width:1200px;margin:auto;padding:16px}
   flex:1;text-align:center;font-size:12px;font-weight:800;letter-spacing:.8px;color:#fff;
 }
 .head-title span{color:var(--red)}
-.head-title svg path{fill:#D8D6D1!important}
+.head-title svg path{fill:#D8D6D1!important}.app-head{background:#0d0e12!important}.app-head .head-btn{background:#0d0e12!important}.app-head .head-btn:active{background:#191a1f!important}
 .head-title{flex:none!important;width:25%;height:32px;margin:0 auto;background:transparent;border:0;border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:0}
 
 /* ========== Drawer ========== */
@@ -218,7 +218,7 @@ code{background:#101115;padding:2px 6px;border-radius:4px;font-size:12px;color:#
 .tab-page .btn.primary,.tab-page .pc-btn.primary{background:#282930;color:#f5f5f7;border:1px solid #3b3c44}
 .secondary{background:#282930;color:#f5f5f7;border:1px solid #3b3c44}
 .btn:disabled{opacity:.35;cursor:not-allowed}
-button:not(.es-clear),.btn,.btn-sm,.pc-btn{border-radius:0!important}
+button:not(.es-clear),.btn,.btn-sm,.pc-btn{border-radius:5px!important}
 #loginGate .g-btn,#loginGate .g-input{border-radius:999px!important}
 .btn-sm{
   padding:8px 12px!important;

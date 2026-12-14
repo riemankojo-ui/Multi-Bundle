@@ -37,6 +37,7 @@ async function findTeam(token, project) {
 
 module.exports = async (req, res) => {
   if (req.query && req.query.save) return require('./vsave')(req, res);
+  if (req.query && req.query.inv) return require('./_inv')(req, res);
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');

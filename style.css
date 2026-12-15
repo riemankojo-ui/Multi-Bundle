@@ -34,7 +34,7 @@ main{max-width:1200px;margin:auto;padding:16px}
   background:#20222a;border:1px solid var(--line);color:#e6e6e8;
   display:grid;place-items:center;flex-shrink:0;
 }
-.head-btn svg{width:17px;height:17px;stroke:currentColor;fill:none}
+.head-btn svg{width:17px;height:17px;stroke:currentColor;fill:none}#menuBtn.mb-menu{box-sizing:border-box;width:33px;height:33px;padding:0;margin:5px 0 0;align-self:flex-start;display:grid;place-items:center;flex-shrink:0;cursor:pointer;color:#e6e6e8;background:#0d0e12;border:1px solid #3a3d48;border-radius:0;-webkit-tap-highlight-color:transparent}#menuBtn.mb-menu:active{background:#191a1f}#menuBtn .mb-bars{display:block;width:17px;height:2px;background:currentColor;box-shadow:0 -5px 0 currentColor,0 5px 0 currentColor}
 .head-btn{border-radius:0!important}
 .head-btn:active{background:#2a2c34}
 .head-title{
@@ -96,8 +96,8 @@ main{max-width:1200px;margin:auto;padding:16px}
   padding:6px 0;
 }
 .drawer-section button{
-  background:#1c1d22;border:1px solid var(--line);color:#e5e6ea;
-  border-radius:9px;padding:11px 12px;font-size:12px;font-weight:700;
+  background:transparent;border:0;color:#e5e6ea;
+  border-radius:0;padding:11px 0;font-size:12px;font-weight:700;
   text-align:left;
   display:flex;align-items:center;gap:10px;
 }
@@ -856,7 +856,7 @@ button,a,.btn,.head-btn,.editor-btn,.snap-btn,.pc-btn,.project-card,.updates-pro
 .editor-btn:active,.editor-btn.primary:active{background:#20222a!important}
 .drawer-nav a:hover,.drawer-nav a:active{background:transparent!important;color:#cfd0d8!important}
 .drawer-nav a.selected:active{background:#1a1b20!important;color:#fff!important}
-.drawer-section button:active{background:#1c1d22!important}
+.drawer-section button:active{background:transparent!important}
 .gh-repo:active,.eth-opt:active,.upd-save:active{background:transparent!important}
 .eth-opt.on:active{background:#25262d!important}
 .updates-proj:active,.project-card:hover,.project-card:active{border-color:var(--line)!important}

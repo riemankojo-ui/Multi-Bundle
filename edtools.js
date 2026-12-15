@@ -7,7 +7,7 @@
   function toast(m, t) { if (window.showToast) window.showToast(m, t); }
   function get(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v === '1'; } catch (e) { return d; } }
   function put(k, v) { try { localStorage.setItem(k, v ? '1' : '0'); } catch (e) {} }
-  var S = { wrap: get('mb_ed_wrap', false), ln: get('mb_ed_ln', true), awake: get('mb_ed_awake', false), autofix: get('mb_ed_autofix', true), autocreate: get('mb_ed_autocreate', true) };
+  var S = { wrap: get('mb_ed_wrap', false), ln: get('mb_ed_ln', true), awake: get('mb_ed_awake', false), autofix: get('mb_ed_autofix', true), autocreate: get('mb_ed_autocreate', true), clip: get('mb_ed_clip', false) };
 
   /* ---------- Limit lines ---------- */
   var mirror = document.createElement('div');
@@ -135,7 +135,7 @@
     row('ln', 'Line numbers', 'Show the numbers on the left') +
     row('awake', 'Keep screen on', 'Screen stays awake while you code') +
     row('autofix', 'Auto Fix Error', 'Show Fix Error in the error card More menu') +
-    row('autocreate', 'Auto Create Files', 'Let the app add workflow files to GitHub') + row('side', 'Side preview', 'Preview slides in from the right and never restarts');
+    row('autocreate', 'Auto Create Files', 'Let the app add workflow files to GitHub') + row('side', 'Side preview', 'Preview slides in from the right and never restarts') + row('clip', 'Clipboard cards', 'Tap Search or Replace to pick from your 4 latest copies');
   document.body.appendChild(card);
 
   function paint() {
@@ -162,7 +162,7 @@
     if (k === 'wrap') applyWrap();
     else if (k === 'ln') applyLn();
     else if (k === 'side') { if (window.__mbSide) window.__mbSide.set(S.side); toast('Side preview ' + (S.side ? 'on' : 'off'), 'success'); }
-    else if (k === 'autofix' || k === 'autocreate') { toast((k === 'autofix' ? 'Auto Fix Error ' : 'Auto Create Files ') + (S[k] ? 'on' : 'off'), 'success'); }
+    else if (k === 'clip') { toast('Clipboard cards ' + (S.clip ? 'on' : 'off'), 'success'); if (window.__mbClipSet) window.__mbClipSet(S.clip); } else if (k === 'autofix' || k === 'autocreate') { toast((k === 'autofix' ? 'Auto Fix Error ' : 'Auto Create Files ') + (S[k] ? 'on' : 'off'), 'success'); }
     else if (S.awake) {
       lock().then(function () { toast('Screen will stay on', 'success'); }).catch(function () {
         S.awake = false; put('mb_ed_awake', false); paint(); toast('Keep screen on is not supported here', 'error');
@@ -775,5 +775,68 @@ if (editorPage) {
   ACTIONS.chars = function () { if (cc.classList.contains('open')) ccClose(); else ccOpen(); };
   if (editorPage) new MutationObserver(function () { if (editorPage.hidden) ccClose(); }).observe(editorPage, { attributes: true });
 
+  (function () {
+    var KEY = 'mb_clip_hist', MAX = 4, cur = null;
+    var si = document.getElementById('editorSearchInput'), ri = document.getElementById('editorReplaceInput'), bar = document.getElementById('editorSearchBar');
+    if (!si || !ri || !bar) return;
+    function on() { try { return localStorage.getItem('mb_ed_clip') === '1'; } catch (e) { return false; } }
+    function load() { try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a.filter(function (x) { return typeof x === 'string' && x; }).slice(0, MAX) : []; } catch (e) { return []; } }
+    function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a.slice(0, MAX))); } catch (e) {} }
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    var stl = document.createElement('style');
+    stl.textContent = '#mbClipCard{display:none;position:fixed;z-index:9990;left:8px;right:8px;padding:8px;background:#15161a;border:1px solid #24262d;border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.4);flex-direction:column;gap:5px;max-height:46vh;overflow-y:auto}#mbClipCard.open{display:flex}#mbClipCard .mbc-t{font-size:9px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#6c7281;margin:2px 4px 3px}#mbClipCard .mbc-i{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;width:100%;box-sizing:border-box;text-align:left;background:#1a1b21;border:0;border-radius:10px;padding:9px 11px;color:#8b93a6;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;overflow:hidden;word-break:break-all;cursor:pointer}#mbClipCard .mbc-i:active{background:#23252d;color:#aab2c4}';
+    document.head.appendChild(stl);
+    var card = document.createElement('div');
+    card.id = 'mbClipCard';
+    document.body.appendChild(card);
+    function place() { var r = bar.getBoundingClientRect(); card.style.top = (r.bottom + 6) + 'px'; }
+    function hide() { card.classList.remove('open'); }
+    function show(el) {
+      if (!on() || !bar.classList.contains('open')) return;
+      var a = load();
+      if (!a.length) { hide(); return; }
+      cur = el;
+      card.innerHTML = '<div class="mbc-t">' + (el === ri ? 'Pick the replace text' : 'Pick the search text') + '</div>' + a.map(function (t, i) { return '<button type="button" class="mbc-i" data-i="' + i + '">' + esc(t.replace(/\s+/g, ' ').trim().slice(0, 160)) + '</button>'; }).join('');
+      place();
+      card.classList.add('open');
+    }
+    function grab() {
+      if (!on()) return;
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.readText) return;
+        navigator.clipboard.readText().then(function (t) {
+          if (!t || !t.trim() || t.length > 5000) return;
+          var a = load();
+          if (a.indexOf(t) < 0) {
+            a.unshift(t); save(a);
+            var f = document.activeElement;
+            if (f === si || f === ri) show(f);
+          }
+        }, function () {});
+      } catch (e) {}
+    }
+    [si, ri].forEach(function (el) {
+      el.addEventListener('focus', function () { if (!on()) return; show(el); grab(); });
+      el.addEventListener('blur', function () { setTimeout(function () { var f = document.activeElement; if (f !== si && f !== ri) hide(); }, 150); });
+      el.addEventListener('input', function (e) { if (e.isTrusted) hide(); });
+    });
+    card.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    card.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.mbc-i'); if (!b) return;
+      var t = load()[Number(b.getAttribute('data-i'))]; if (t == null) return;
+      var el = cur || si;
+      el.value = t;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      if (el === si) {
+        setTimeout(function () { ri.focus(); try { ri.setSelectionRange(ri.value.length, ri.value.length); } catch (x) {} }, 150);
+      } else { hide(); }
+    });
+    new MutationObserver(function () { if (!bar.classList.contains('open')) hide(); }).observe(bar, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(grab, 300); });
+    window.addEventListener('focus', function () { setTimeout(grab, 300); });
+    window.addEventListener('resize', function () { if (card.classList.contains('open')) place(); });
+    setInterval(function () { if (card.classList.contains('open')) place(); }, 500);
+    window.__mbClipSet = function (v) { if (!v) hide(); else { var f = document.activeElement; if (f === si || f === ri) show(f); } };
+  })();
   window.__edt = { ops: { lineRange: lineRange, selectLineOp: selectLineOp, dupOp: dupOp, delOp: delOp, indentOp: indentOp, outdentOp: outdentOp, commentOp: commentOp, kindFor: kindFor }, actions: ACTIONS };
 })();

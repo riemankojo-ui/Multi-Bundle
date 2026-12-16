@@ -163,6 +163,7 @@ async function dbSetAll(arr){__projCache=arr;__cacheUid=__uid();clearTimeout(__s
 window.addEventListener('pagehide',function(){if(__saveTimer)__flushProjects()});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&__saveTimer)__flushProjects()});
 async function dbSetAllNow(arr,uid){
+  try{var __u2=(uid===undefined)?__uid():uid;if(window.cloudBundle&&arr&&arr.length&&__u2&&__u2!=='local'){window.__cbLatest=arr;clearTimeout(window.__cbT);window.__cbT=setTimeout(function(){window.cloudBundle.save(window.__cbLatest)},6000)}}catch(e){}
   if(uid===undefined)uid=__uid();if(uid===null)return;
       try{const db=await openDB();const tx=db.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put(arr,__key(uid));await new Promise(function(res){tx.oncomplete=res;tx.onerror=tx.onabort=function(){try{if(window.showToast&&!window.__stoWarn){window.__stoWarn=1;window.showToast('Storage may be full - your latest changes were not saved on this device.','error')}}catch(e){}res()}})}catch(e){console.warn(e)}
   try{if(window.cloudProj&&uid&&uid!=='local'&&arr&&arr.length){window.__cpLatest=arr;clearTimeout(window.__cpT);window.__cpT=setTimeout(function(){window.cloudProj.save(window.__cpLatest)},5000)}}catch(e){}
@@ -173,6 +174,7 @@ function __tombKey(){const u=window.getCloudUser&&window.getCloudUser();return '
 function __tombs(){try{return JSON.parse(localStorage.getItem(__tombKey())||'[]')}catch(e){return[]}}
 function __setTombs(a){try{localStorage.setItem(__tombKey(),JSON.stringify(a.slice(-500)))}catch(e){}}
 async function __cloudRemoveProject(id){
+  {const __cu=firebase.auth().currentUser;if(__cu){const __d=firebase.firestore(),__bref=__d.doc('users/'+__cu.uid+'/bundles/'+encodeURIComponent(id));const __ps=await __bref.collection('parts').get();for(let i=0;i<__ps.docs.length;i+=400){const __b=__d.batch();__ps.docs.slice(i,i+400).forEach(function(x){__b.delete(x.ref)});await __b.commit()}await __bref.delete()}}
   const cu=firebase.auth().currentUser;if(!cu)throw new Error('no user');
   const db=firebase.firestore();
   const ref=db.doc('users/'+cu.uid+'/projects/'+encodeURIComponent(id));
@@ -194,9 +196,36 @@ async function __restoreFromCloud(){
     const cu=firebase.auth().currentUser;if(!cu||!window.cloudProj)return false;
     const fk='mb_restored2_'+cu.uid;
     const all=await dbGetAll();
-    if(localStorage.getItem(fk)&&all.length){window.__cloudRestoreDone=true;return false}window.__cloudRestoreDone=false;
+    if(localStorage.getItem(fk)&&localStorage.getItem('mb_restB_'+cu.uid)&&all.length){window.__cloudRestoreDone=true;return false}window.__cloudRestoreDone=false;
     window.__cloudLoadOK=false;
     const dead=__tombs();
+    try{
+      const __bm=(window.cloudBundle&&window.cloudBundle.list)?await window.cloudBundle.list():null;
+      if(__bm){
+        let ch=false,fail=0;
+        for(const m of __bm){
+          if(dead.indexOf(m.id)>=0)continue;
+          const lp=all.find(function(x){return x.id===m.id});
+          const have=lp?(lp.files||[]).length:0;
+          if(lp&&(lp.savedAt||0)>=(m.savedAt||0)&&have>=(m.fc||0))continue;
+          try{
+            const cp=await window.cloudBundle.fetch(m);
+            if(!lp){all.push(cp);ch=true;continue}
+            const newer=(cp.savedAt||0)>(lp.savedAt||0);
+            if(!lp.files)lp.files=[];
+            for(const f of cp.files){
+              const i=lp.files.findIndex(function(x){return x.path===f.path});
+              if(i<0){lp.files.push(f);ch=true}
+              else if(newer&&!lp.files[i].blob&&typeof f.text==='string'&&lp.files[i].text!==f.text){lp.files[i]=f;ch=true}
+            }
+            ['logo','githubShas','deploy'].forEach(function(k){if(cp[k]&&!lp[k]){lp[k]=cp[k];ch=true}});
+            if(cp.githubRepo&&!lp.githubRepo){lp.githubRepo=cp.githubRepo;lp.githubBranch=cp.githubBranch;ch=true}
+          }catch(e1){fail++;window.__cbErr=(e1&&(e1.code||e1.message))||String(e1)}
+        }
+        if(ch){await dbSetAll(all);await __flushProjects();if(typeof window.__refreshProjects==='function')window.__refreshProjects()}
+        if(!fail&&(__bm.length||localStorage.getItem(fk))){localStorage.setItem('mb_restB_'+cu.uid,String(Date.now()));localStorage.setItem(fk,String(Date.now()));window.__cloudRestoreDone=true;return ch}
+      }
+    }catch(e0){window.__cbErr=(e0&&(e0.code||e0.message))||String(e0)}
     const cloud=(await window.cloudProj.load()).filter(function(p){return !p.deleted&&dead.indexOf(p.id)<0});
     if(!window.__cloudLoadOK)return false;
     let changed=false;
@@ -804,7 +833,7 @@ async function importRepo(fullName,branch,isPublic){
     if(!r.ok){statusFn('Could not list files.');return}
     const tree=await r.json();const blobs=(tree.tree||[]).filter(function(x){return x.type==='blob'});window.__ghShas={};blobs.forEach(function(n){window.__ghShas[n.path]=n.sha});
     if(!blobs.length){statusFn('Repo has no files.');return}
-    statusFn('Downloading '+blobs.length+' files…');let done=0;window.__ghRawOK=false;const namePromise=showPrompt('Name this project',window.__ghPullName||repo,{message:'Give your project a name. If a project with this name exists, it will be updated.',icon:'+'});
+    statusFn('Downloading '+blobs.length+' files…');let done=0;window.__ghRawOK=false;const namePromise=(async function(){const __all=await dbGetAll();const __ex=__all.find(function(p){return p.githubRepo&&String(p.githubRepo).toLowerCase()===fullName.toLowerCase()&&(p.githubBranch||'main')===bn});if(__ex&&__ex.name)return __ex.name;return showPrompt('Name this project',window.__ghPullName||repo,{message:'Give your project a name. If a project with this name exists, it will be updated.',icon:'+'})})();
     const result=await Promise.all(blobs.map(async function(node){
       const path=node.path;const isText=textExt.has(ext(path));
       try{
@@ -1732,6 +1761,63 @@ restoreLastProject().then(() => {
   } catch (e) {}
 });
 
+/* Deep links: /<user>-mb/<project>/<tab>/<sub> opens that place */
+(function(){
+  if(window.self!==window.top)return;
+  var m=location.pathname.match(/^\/([a-z0-9-]+-mb)(?:\/(.*))?$/);
+  if(!m)return;
+  var TABS={home:'home',projects:'projects',bundle:'bundle',editor:'editor',files:'backups',github:'github',updates:'updates',settings:'settings'};
+  function slug(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')}
+  var segs=(m[2]||'').split('/').filter(Boolean).map(function(x){try{return decodeURIComponent(x)}catch(e){return x}});
+  if(!segs.length)return;
+  var tries=0,done=false,iv=null;
+  async function apply(){
+    var all=await dbGetAll();
+    var s0=slug(segs[0]);
+    var p=all.find(function(x){return slug(x.name)===s0});
+    if(!p&&!TABS[s0]){if(!all.length)return false;showToast('Project not found: '+segs[0],'error');return true}
+    var i=p?1:0,tab=TABS[slug(segs[i]||'')]||(p?'editor':null),sub=slug(segs[i+1]||'');
+    if(p&&currentProjectId!==p.id){await loadProjectIntoMemory(p.id);render();try{await renderProjectCards()}catch(e){}}
+    if(tab)showTab(tab);
+    if(tab==='editor'&&typeof window.__restoreEditor==='function')window.__restoreEditor();
+    if(sub==='publish'&&typeof window.openPublish==='function')setTimeout(function(){window.openPublish()},400);
+    return true;
+  }
+  setTimeout(function(){
+    iv=setInterval(async function(){
+      tries++;
+      if(done||tries>80){clearInterval(iv);return}
+      if(!window.__authKnown||!window.getCloudUser||!window.getCloudUser())return;
+      try{if(await apply()){done=true;clearInterval(iv)}}catch(e){}
+    },500);
+  },1500);
+  /*DL-END*/
+})();
+/* Address bar follows the project, tab and Publish sheet (only on /<user>-mb addresses) */
+(function(){
+  if(window.self!==window.top)return;
+  var m=location.pathname.match(/^\/([a-z0-9-]+-mb)(?:\/|$)/);
+  if(!m)return;
+  var base='/'+m[1],tabNow='';
+  var BACK={home:'home',projects:'projects',bundle:'bundle',editor:'editor',backups:'files',github:'github',updates:'updates',settings:'settings'};
+  function slug(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')}
+  function addr(sub){
+    try{
+      var nm=currentProjectId?slug(currentProjectName()):'';
+      var t=BACK[tabNow]||'';
+      var u=base+(nm?'/'+nm:'')+(t?'/'+t:'')+(sub?'/'+sub:'');
+      if(location.pathname!==u)history.replaceState(history.state,'',u+location.search);
+    }catch(e){}
+  }
+  var st=window.showTab;
+  window.showTab=function(n){var r=st.apply(this,arguments);if(n!=='services'){tabNow=n;addr('')}return r};
+  var lp=loadProjectIntoMemory;
+  loadProjectIntoMemory=async function(id){var r=await lp(id);if(r)addr('');return r};
+  function hookPub(){var op=window.openPublish;if(!op||op.__dl)return;var w=function(){addr('publish');return op.apply(this,arguments)};w.__dl=1;window.openPublish=w}
+  var hk=setInterval(function(){hookPub();if(window.openPublish&&window.openPublish.__dl)clearInterval(hk)},800);
+  new MutationObserver(function(){if(location.pathname.slice(-8)==='/publish'&&!document.getElementById('pbBack'))addr('')}).observe(document.body,{childList:true});
+  setTimeout(function(){var s=document.querySelector('.bottom span.selected');if(s&&!tabNow){tabNow=s.dataset.tab;addr('')}},1800);
+})();
 // --- NEW: GitHub Repos in Projects Tab ---
 var __ghLoading = false, __ghLast = 0;
 async function loadGithubReposForProjects() {

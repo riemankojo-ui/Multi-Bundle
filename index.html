@@ -962,6 +962,84 @@ ps.docs.forEach(function(d,i){var m=d.data();if(out[i]){if(m.logo)out[i].logo=m.
   };
 })();
 </script>
+<script>
+(function(){
+  var CH=700000,MAXB=8*1024*1024,sigC={},sigU='',running=false;
+  function who(){return new Promise(function(r){var un=firebase.auth().onAuthStateChanged(function(u){un();r(u)})})}
+  function u8b64(u){var s='';for(var i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
+  function toB64(blob){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(String(r.result).split(',')[1]||'')};r.onerror=function(){rej(r.error)};r.readAsDataURL(blob)})}
+  async function gz(str){var st=new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'));return new Uint8Array(await new Response(st).arrayBuffer())}
+  function loadSig(u){if(sigU===u.uid)return;sigU=u.uid;try{sigC=JSON.parse(localStorage.getItem('mb_cbsig_'+u.uid)||'{}')}catch(e){sigC={}}}
+  function saveSig(u){try{localStorage.setItem('mb_cbsig_'+u.uid,JSON.stringify(sigC))}catch(e){}}
+  function sigOf(p){var t=0,fl=p.files||[];fl.forEach(function(f){t+=(f.size||0)+((typeof f.text==='string')?f.text.length:0)});return (p.savedAt||0)+':'+(p.name||'')+':'+fl.length+':'+t+':'+(p.logo||'')}
+  async function pack(p){
+    var out=[],skipped=[];
+    for(var f of (p.files||[])){
+      if(typeof f.text==='string'){out.push({p:f.path,n:f.name||'',t:f.type||'',s:f.size||0,x:f.text});continue}
+      if(f.blob){if(f.blob.size>MAXB){skipped.push(f.path);continue}out.push({p:f.path,n:f.name||'',t:f.blob.type||f.type||'',s:f.blob.size,b:await toB64(f.blob)})}
+    }
+    return {skipped:skipped,obj:{v:1,meta:{id:p.id,name:p.name||'',savedAt:p.savedAt||0,createdAt:p.createdAt||0,source:p.source||'',githubRepo:p.githubRepo||'',githubBranch:p.githubBranch||'',logo:p.logo||'',githubShas:p.githubShas||null,deploy:p.deploy||null},files:out}};
+  }
+  async function saveOne(db,u,p){
+    var sg=sigOf(p);if(sigC[p.id]===sg)return false;
+    var base='users/'+u.uid+'/bundles/'+encodeURIComponent(p.id);
+    var pk=await pack(p);
+    var z=u8b64(await gz(JSON.stringify(pk.obj)));
+    var n=Math.max(1,Math.ceil(z.length/CH)),v=Date.now();
+    var old=await db.doc(base).get();var oldN=old.exists?(old.data().n||0):0;
+    for(var i=0;i<n;i+=3){
+      var b=db.batch();
+      for(var j=i;j<Math.min(n,i+3);j++)b.set(db.doc(base+'/parts/'+j),{i:j,v:v,d:z.slice(j*CH,(j+1)*CH)});
+      await b.commit();
+    }
+    await db.doc(base).set({id:p.id,name:p.name||'',savedAt:p.savedAt||0,createdAt:p.createdAt||0,source:p.source||'',githubRepo:p.githubRepo||'',githubBranch:p.githubBranch||'',n:n,v:v,fc:pk.obj.files.length,sg:sg,skipped:pk.skipped});
+    for(var k=n;k<oldN;k++){try{await db.doc(base+'/parts/'+k).delete()}catch(e){}}
+    sigC[p.id]=sg;return true;
+  }
+  window.cloudBundle={
+    save:async function(arr){
+      if(running)return;running=true;
+      try{
+        var u=await who();if(!u||!arr)return;
+        if(window.__cloudRestoreDone===false)return;
+        loadSig(u);
+        arr=arr.filter(function(x){return !(window.__delChk&&window.__delChk[x&&x.id])});
+        var db=firebase.firestore(),fails=0;
+        for(var p of arr){
+          try{if(!p||!p.id)continue;await saveOne(db,u,p);saveSig(u)}
+          catch(e){fails++;window.__cbErr=(e&&(e.code||e.message))||String(e);console.warn('Bundle backup failed',p&&p.name,e)}
+        }
+        if(fails&&window.showToast&&!window.__cbWarn){window.__cbWarn=1;window.showToast('Cloud bundle backup failed: '+window.__cbErr,'error')}
+      }catch(e0){window.__cbErr=(e0&&(e0.code||e0.message))||String(e0)}
+      finally{running=false}
+    }
+  };
+  function b64u8(b){var bin=atob(b),n=bin.length,u=new Uint8Array(n);for(var i=0;i<n;i++)u[i]=bin.charCodeAt(i);return u}
+  async function unGz(b){var st=new Blob([b64u8(b)]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(st).text()}
+  window.cloudBundle.list=async function(){
+    var u=await who();if(!u)return null;
+    var ps=await firebase.firestore().collection('users/'+u.uid+'/bundles').get();
+    var out=[];ps.forEach(function(d){out.push(d.data())});return out;
+  };
+  window.cloudBundle.fetch=async function(m){
+    var u=await who();if(!u)throw new Error('not signed in');
+    var base='users/'+u.uid+'/bundles/'+encodeURIComponent(m.id);
+    var snap=await firebase.firestore().collection(base+'/parts').get();
+    var parts=[];snap.forEach(function(x){var c=x.data();if(c.v===m.v)parts[c.i]=c.d});
+    for(var k=0;k<m.n;k++){if(typeof parts[k]!=='string')throw new Error('incomplete bundle '+(m.name||m.id)+' part '+k)}
+    var obj=JSON.parse(await unGz(parts.join('')));
+    var files=(obj.files||[]).map(function(f){
+      if(typeof f.x==='string')return {path:f.p,name:f.n,size:f.s,type:f.t,text:f.x};
+      return {path:f.p,name:f.n,size:f.s,type:f.t,text:null,blob:new Blob([b64u8(f.b)],{type:f.t||'application/octet-stream'})};
+    });
+    var mt=obj.meta||{};
+    var p={id:mt.id||m.id,name:mt.name||m.name,savedAt:mt.savedAt||m.savedAt,createdAt:mt.createdAt||m.createdAt,files:files,history:[]};
+    ['source','githubRepo','githubBranch','logo','githubShas','deploy'].forEach(function(k){if(mt[k])p[k]=mt[k]});
+    return p;
+  };
+  /*CB-END*/
+})();
+</script>
 <script src="folder-access.js"></script>
 <script>document.addEventListener('contextmenu',function(e){var t=e.target;if(t&&t.closest&&t.closest('input,textarea,[contenteditable="true"],pre,code,.selectable'))return;e.preventDefault()},true)</script>
 <script>

@@ -493,6 +493,7 @@ if (previousUid && previousUid !== user.uid) resetScreen();
         await new Promise(function (r) { setTimeout(r, Math.min(1500 + tries * 1000, 6000)); });
       }
       clearTimeout(skipT);
+      try{if(window.cloudBundle&&typeof dbGetAll==='function'){dbGetAll().then(function(a){if(a&&a.length)setTimeout(function(){window.cloudBundle.save(a)},4000)})}}catch(e){}
       if (typeof window.__refreshProjects === "function") await window.__refreshProjects();
   }
   

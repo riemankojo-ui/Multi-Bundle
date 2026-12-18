@@ -194,10 +194,84 @@
     }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ('Error ' + r.status)); return j; }); });
   }
   
+  function mkGh(path, method, body) {
+    return fetch('https://api.github.com' + path, { method: method || 'GET', headers: { Authorization: 'Bearer ' + getToken(), Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }).then(function (r) { return r.json().then(function (j) { return { status: r.status, data: j }; }); });
+  }
+  function mkRepo(name) {
+    return mkGh('/user/repos', 'POST', { name: name, private: true, auto_init: false, description: 'APK builds' }).then(function (r) {
+      if (r.status !== 422) return r;
+      return mkGh('/user').then(function (u) { return mkGh('/repos/' + u.data.login + '/' + name); });
+    }).then(function (r) { if (!r.data.full_name) throw new Error(r.data.message || 'Could not create the repo'); return r.data.full_name; });
+  }
+  function mkAuth(path, method, body) {
+    return firebase.auth().currentUser.getIdToken().then(function (t) {
+      return fetch(path, { method: method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: body ? JSON.stringify(body) : undefined });
+    }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ('Error ' + r.status)); return j; }); });
+  }
+  async function mkKey(repo) {
+    var all = await mkAuth('/api/keys', 'GET');
+    for (var i = 0; i < all.keys.length; i++) {
+      var k = all.keys[i];
+      if (k.name === 'DropKit builds' && (k.repos || []).indexOf(repo) > -1) await mkAuth('/api/keys', 'DELETE', { key: k.key });
+    }
+    return mkAuth('/api/keys', 'POST', { name: 'DropKit builds', description: 'Builds APKs in ' + repo, permissions: { publish: true, workflow: true }, repos: [repo] });
+  }
+  async function mkVercel(p, nk, repo) {
+    var pj = vProj(p);
+    await vCall({ action: 'add', project: pj, key: 'MB_API_KEY', value: nk.key });
+    await vCall({ action: 'add', project: pj, key: 'MB_API_SECRET', value: nk.secret, sensitive: true });
+    await vCall({ action: 'add', project: pj, key: 'MB_BUILD_REPO', value: repo });
+    try { await vCall({ action: 'redeploy', project: pj }); } catch (e) {}
+  }
+  async function makeTokens(p) {
+    var btn = $('vxMk');
+    if (!getToken()) { toast('Connect GitHub in Multi Bundle first', 'error'); return; }
+    var name = await window.showPrompt('Name for the build repo', 'dropkit-apks', { confirmText: 'Create' });
+    if (name == null) return;
+    name = name.trim();
+    if (!/^[\w.-]+$/.test(name)) { toast('Use letters, numbers, - . _ only', 'error'); return; }
+    if (btn) { btn.disabled = true; btn.textContent = 'Working...'; }
+    try {
+      var repo = await mkRepo(name);
+      var nk = await mkKey(repo);
+      var txt = 'MB_API_KEY=' + nk.key + '\nMB_API_SECRET=' + nk.secret + '\nMB_BUILD_REPO=' + repo;
+      await mkAuth('/api/vercel-env?inv=1', 'POST', { action: 'import', pid: String(p.id), overwrite: true, text: txt });
+      var vm = '';
+      if (vTok() || vProf()) { try { await mkVercel(p, nk, repo); vm = ' and Vercel'; } catch (e) { toast('Vercel was not updated: ' + e.message, 'error'); } }
+      toast('Created ' + repo + ', saved 3 variables in Multi Bundle' + vm, 'success');
+    } catch (e) { toast(String((e && e.message) || e), 'error'); }
+    if (btn) { btn.disabled = false; btn.textContent = 'Create'; }
+  }
+  async function makeTokensOld(p) {
+    var btn = $('vxMk');
+    if (!getToken()) { toast('Connect GitHub in Multi Bundle first', 'error'); return; }
+    var name = await window.showPrompt('Name for the build repo', 'dropkit-apks', { confirmText: 'Create' });
+    if (name == null) return;
+    name = name.trim();
+    if (!/^[\w.-]+$/.test(name)) { toast('Use only letters, numbers, dashes, dots and underscores', 'error'); return; }
+    if (btn) { btn.disabled = true; btn.textContent = 'Working...'; }
+    try {
+      var repo = await mkRepo(name);
+      var nk = await mkKey(repo);
+      var pj = vProj(p);
+      await vCall({ action: 'add', project: pj, key: 'MB_API_KEY', value: nk.key });
+      await vCall({ action: 'add', project: pj, key: 'MB_API_SECRET', value: nk.secret, sensitive: true });
+      await vCall({ action: 'add', project: pj, key: 'MB_BUILD_REPO', value: repo });
+      try { await vCall({ action: 'redeploy', project: pj }); } catch (e) {}
+      toast('Created ' + repo + ' and saved 3 variables in Vercel', 'success');
+    } catch (e) { toast(String((e && e.message) || e), 'error'); }
+    if (btn) { btn.disabled = false; btn.textContent = 'Create'; }
+  }
+  function tokensCard() {
+    return '<section class="card vx-card" style="padding:22px 18px"><div class="vx-head"><label class="eyebrow">BUILD TOKENS</label></div>' +
+      '<div class="vx-row"><div class="vx-k"><b>Create tokens</b><small>Make a private build repo and its key, saved in Multi Bundle (and Vercel if connected)</small></div><button id="vxMk" class="vx-btn">Create</button></div></section>';
+  }
   function vercelCard(p) {
     var pr = vProf(), has = !!vTok();
     var head = '<div class="vx-head"><label class="eyebrow">VERCEL</label></div>';
     var openRow = '<div class="vx-row"><div class="vx-k"><b>Environment variables</b><small>Manage secrets for your Vercel project</small></div><button id="vxOpen" class="vx-btn">Open</button></div>';
+    var oldTokensRow =
+      '<div class="vx-row"><div class="vx-k"><b>Create tokens</b><small>Make a private build repo and its key, then save them as variables</small></div><button id="vxMk" class="vx-btn">Create</button></div>';
     if (pr) {
       return '<section class="card vx-card" id="vxCard" style="padding:22px 18px">' + head +
         '<div id="vxProf" style="display:flex;align-items:center;gap:10px;margin:12px 0 14px;padding:0 14px;cursor:pointer">' + vAvatar(pr, 40) +
@@ -230,6 +304,7 @@
   function bindVercel(p) {
     var pf = $('vxProf'); if (pf) pf.onclick = function () { openVercelToken(p); };
     var tb = $('vxToken'); if (tb) tb.onclick = function () { openVercelToken(p); };
+    var mk = $('vxMk'); if (mk) mk.onclick = function () { makeTokens(p); };
     bindVercelOld(p);
   }
 
@@ -480,7 +555,7 @@
         row('Last saved', h(timeAgo(p.savedAt))) +
         row('Files', n + ' file' + (n === 1 ? '' : 's')) +
       '</section>' +
-      vercelCard(p) +
+      vercelCard(p) + tokensCard() +
       '<section class="card pp-danger">' +
         '<div class="heading"><div><label class="eyebrow" style="color:#ff6b75">DANGER ZONE</label><h2>Delete project</h2></div></div>' +
         '<p class="note">' + (repo ? 'This permanently deletes the GitHub repository <b>' + h(repo) + '</b> and removes the project from this app. It cannot be undone.' : 'This removes the project from this app. It cannot be undone.') + '</p>' +

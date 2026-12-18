@@ -488,6 +488,8 @@ if (ep3) new MutationObserver(function () { if (ep3.hidden) closeAiSheet(); }).o
 if (window.visualViewport) { visualViewport.addEventListener('resize', aivLift); visualViewport.addEventListener('scroll', aivLift); }
 }
 function openAiSheet() {
+if (aivIsApi()) { aivBuild(); aivChatBuild(); aivEl.classList.add('api'); aivSet('ai'); return; }
+if (aivEl) aivEl.classList.remove('api');
 var url = aiRead('mb_custom_ai_url');
 if (!url) { openAiSetup(); return; }
 aivBuild();
@@ -501,6 +503,162 @@ aivEl.classList.remove('show', 'ai');
 aivEl.style.bottom = '0px';
 }
 function openAiSetup() { openAiSetupOld(); }
+
+/* ---------- Built-in AI chat (Anthropic API key) ---------- */
+var aivChat = { msgs: [], busy: false, err: '' };
+var AIV_SYS = 'You are a coding assistant inside a phone code editor. Keep answers short. When code must change, give the full line to search for and the full replacement line, each in its own code block, one edit at a time, so they can be copied into search and replace.';
+var AIV_SEND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>';
+function aivIsApi() { return /^sk-ant-/.test(aiRead('mb_custom_ai_key').trim()); }
+function aivCopy(t) {
+function ok() { aiToast('Copied', 'success'); }
+function fb() {
+var x = document.createElement('textarea');
+x.value = t;
+x.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+document.body.appendChild(x);
+x.select();
+try { document.execCommand('copy'); ok(); } catch (e) {}
+x.remove();
+}
+try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(ok, fb); return; } } catch (e) {}
+fb();
+}
+function aivChatCss() {
+if (document.getElementById('mbAivChatStyle')) return;
+var st = document.createElement('style');
+st.id = 'mbAivChatStyle';
+st.textContent = [
+'#mbAiFull .aiv-chat{flex:1;min-height:0;display:none;flex-direction:column}',
+'#mbAiFull.api .aiv-chat{display:flex}',
+'#mbAiFull.api iframe,#mbAiFull.api .aiv-note,#mbAiFull.api #aivOut{display:none}',
+'#mbAiFull .aiv-log{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 6px}',
+'#mbAiFull .aiv-hint{color:#8f919b;font-size:13px;line-height:1.5;padding:8px 2px}',
+'#mbAiFull .aiv-m{margin:0 0 14px;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}',
+'#mbAiFull .aiv-m.u{background:#1c1d23;border-radius:12px;padding:9px 12px;margin-left:34px}',
+'#mbAiFull .aiv-think,#mbAiFull .aiv-err{color:#8f919b}',
+'#mbAiFull .aiv-err{color:#ff8a93}',
+'#mbAiFull .aiv-cb{position:relative;margin:8px 0;background:#13141a;border:1px solid #25262d;border-radius:10px}',
+'#mbAiFull .aiv-cb pre{margin:0;padding:10px 62px 10px 12px;overflow-x:auto;white-space:pre;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#E9E7E2}',
+'#mbAiFull .aiv-cpy{position:absolute;top:6px;right:6px;height:26px;padding:0 10px;border-radius:8px;border:1px solid #303139;background:#20222a;color:#E9E7E2;font:700 11px system-ui,sans-serif;cursor:pointer}',
+'#mbAiFull .aiv-cpy:active{background:#2d303a}',
+'#mbAiFull .aiv-all{display:inline-block;margin-top:4px;padding:0;border:0;background:transparent;color:#8f919b;font:700 11px system-ui,sans-serif;cursor:pointer}',
+'#mbAiFull .aiv-inrow{display:flex;align-items:flex-end;gap:8px;padding:8px 10px 10px;border-top:1px solid rgba(255,255,255,.08);background:#0a0b0e;flex:none}',
+'#mbAiFull .aiv-inrow textarea{flex:1;min-width:0;max-height:120px;resize:none;box-sizing:border-box;background:#0d0e12;border:1px solid #2c2d34;color:#fff;border-radius:12px;padding:10px 12px;font:16px/1.35 system-ui,sans-serif;outline:none}',
+'#mbAiFull .aiv-inrow button{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:#E9E7E2;color:#0a0b0e;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}'
+].join('');
+document.head.appendChild(st);
+}
+function aivMsgEl(role, text) {
+var d = document.createElement('div');
+d.className = 'aiv-m ' + (role === 'user' ? 'u' : 'a');
+if (role === 'user') { d.textContent = text; return d; }
+function addText(s) {
+s = s.replace(/^\n+|\n+$/g, '');
+if (!s) return;
+var p = document.createElement('div');
+p.textContent = s;
+d.appendChild(p);
+}
+var re = /```[^\n]*\n([\s\S]*?)```/g, last = 0, m;
+while ((m = re.exec(text))) {
+addText(text.slice(last, m.index));
+var code = m[1].replace(/\n$/, '');
+var w = document.createElement('div');
+w.className = 'aiv-cb';
+var pre = document.createElement('pre');
+pre.textContent = code;
+var b = document.createElement('button');
+b.type = 'button';
+b.className = 'aiv-cpy';
+b.textContent = 'Copy';
+b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+(function (c) { b.addEventListener('click', function () { aivCopy(c); }); })(code);
+w.appendChild(pre);
+w.appendChild(b);
+d.appendChild(w);
+last = re.lastIndex;
+}
+addText(text.slice(last));
+var all = document.createElement('button');
+all.type = 'button';
+all.className = 'aiv-all';
+all.textContent = 'Copy all';
+all.addEventListener('mousedown', function (e) { e.preventDefault(); });
+all.addEventListener('click', function () { aivCopy(text); });
+d.appendChild(all);
+return d;
+}
+function aivChatPaint() {
+var log = aivEl && aivEl.querySelector('#aivLog');
+if (!log) return;
+log.textContent = '';
+if (!aivChat.msgs.length && !aivChat.busy) {
+var h = document.createElement('div');
+h.className = 'aiv-hint';
+h.textContent = 'Ask for code help. Answers come with Copy buttons for search and replace. Tap the reload button for a new chat.';
+log.appendChild(h);
+}
+aivChat.msgs.forEach(function (m) { log.appendChild(aivMsgEl(m.role, m.content)); });
+if (aivChat.busy) {
+var t = document.createElement('div');
+t.className = 'aiv-m aiv-think';
+t.textContent = 'Thinking...';
+log.appendChild(t);
+}
+if (aivChat.err) {
+var er = document.createElement('div');
+er.className = 'aiv-m aiv-err';
+er.textContent = aivChat.err;
+log.appendChild(er);
+}
+log.scrollTop = log.scrollHeight;
+}
+async function aivChatSend() {
+if (aivChat.busy) return;
+var ta = aivEl.querySelector('#aivIn'), text = ta.value.trim();
+if (!text) return;
+var key = aiRead('mb_custom_ai_key').trim();
+aivChat.msgs.push({ role: 'user', content: text });
+ta.value = '';
+ta.style.height = '';
+aivChat.busy = true;
+aivChat.err = '';
+aivChatPaint();
+try {
+var r = await fetch('https://api.anthropic.com/v1/messages', {
+method: 'POST',
+headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+body: JSON.stringify({ model: aiRead('mb_ai_model') || 'claude-sonnet-5-5', max_tokens: 4096, system: AIV_SYS, messages: aivChat.msgs })
+});
+var j = {};
+try { j = await r.json(); } catch (e1) {}
+if (!r.ok) throw new Error((j && j.error && j.error.message) || ('Error ' + r.status));
+var out = (j.content || []).map(function (c) { return c.type === 'text' ? c.text : ''; }).join('');
+aivChat.msgs.push({ role: 'assistant', content: out || '(empty answer)' });
+} catch (e) {
+aivChat.msgs.pop();
+ta.value = text;
+aivChat.err = /failed to fetch|network/i.test((e && e.message) || '') ? 'No connection. Check your internet and try again.' : ((e && e.message) || 'Could not reach the AI');
+}
+aivChat.busy = false;
+aivChatPaint();
+}
+function aivChatBuild() {
+aivChatCss();
+if (aivEl.querySelector('.aiv-chat')) return;
+var c = document.createElement('div');
+c.className = 'aiv-chat';
+c.innerHTML = '<div class="aiv-log" id="aivLog"></div><div class="aiv-inrow"><textarea id="aivIn" rows="1" placeholder="Ask AI"></textarea><button type="button" id="aivSend" aria-label="Send">' + AIV_SEND + '</button></div>';
+aivEl.querySelector('.aiv-pane').appendChild(c);
+var ta = c.querySelector('#aivIn'), sb = c.querySelector('#aivSend');
+ta.addEventListener('input', function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; });
+sb.addEventListener('mousedown', function (e) { e.preventDefault(); });
+sb.addEventListener('click', aivChatSend);
+aivEl.querySelector('#aivRefresh').addEventListener('click', function () {
+if (aivEl.classList.contains('api') && !aivChat.busy) { aivChat.msgs = []; aivChat.err = ''; aivChatPaint(); }
+});
+aivChatPaint();
+}
 function aiLift() {
 if (!aiBd) return;
 var vv = window.visualViewport;

@@ -297,7 +297,7 @@
     '#editorShell.mb-wrap .editor-code #editorTextarea{scrollbar-width:none}',
     '#editorShell.mb-wrap .editor-code #editorTextarea::-webkit-scrollbar{display:none}',
     '#editorShell.mb-noln .editor-gutter{display:none}',
-    '.ed-set-card{display:none;position:fixed;z-index:9999;width:250px;padding:8px;background:#17181c;border:1px solid #2c2d34;border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.55)}',
+    '.ed-set-card{display:none;position:fixed;z-index:9999;width:250px;max-height:80vh;overflow-y:auto;padding:8px;background:#17181c;border:1px solid #2c2d34;border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.55)}',
     '.ed-set-card.open{display:block}',
     '.ed-set-card .es-ttl{font-size:9px;font-weight:800;letter-spacing:1.2px;color:var(--red);text-transform:uppercase;margin:4px 4px 8px}',
     '.ed-set-card{touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .2s ease,box-shadow .2s ease,opacity .2s ease}',
@@ -833,7 +833,24 @@ if (editorPage) {
     });
     new MutationObserver(function () { if (!bar.classList.contains('open')) hide(); }).observe(bar, { attributes: true, attributeFilter: ['class'] });
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(grab, 300); });
-    window.addEventListener('focus', function () { setTimeout(grab, 300); });
+window.addEventListener('focus', function () { setTimeout(grab, 300); });
+document.addEventListener('copy', function (e) {
+if (!on()) return;
+var t = '';
+try {
+var ae = document.activeElement;
+if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) {
+t = ae.value.substring(ae.selectionStart, ae.selectionEnd);
+} else {
+t = (window.getSelection() || '').toString();
+}
+} catch (x) {}
+if (!t || !t.trim() || t.length > 5000) return;
+var a = load();
+if (a.indexOf(t) < 0) {
+a.unshift(t); save(a);
+}
+});
     window.addEventListener('resize', function () { if (card.classList.contains('open')) place(); });
     setInterval(function () { if (card.classList.contains('open')) place(); }, 500);
     window.__mbClipSet = function (v) { if (!v) hide(); else { var f = document.activeElement; if (f === si || f === ri) show(f); } };

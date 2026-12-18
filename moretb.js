@@ -15,7 +15,7 @@
 ['editorRedoBtn', 'Redo'],
 ['editorSearchBtn', 'Search'], ['editorCharsBtn', 'Code'],
 ['editorAiBtn', 'Add AI'],
-['mbViewCommits', 'View Commits'],
+['mbViewCommits', 'Commits'],
 ['mbViewLogs', 'View Logs'],
 /* settings is listed after Files */
 ];

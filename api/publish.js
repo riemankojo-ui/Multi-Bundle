@@ -4,6 +4,25 @@ const { getGithubToken, checkAccess, gh, validRepo } = require('./_github');
 const MAX_FILES = 20;
 const MAX_FILE_CHARS = 1000000;
 
+async function writeFiles(res, token, repo, br, files, msg) {
+  const base = '/repos/' + repo + '/contents/';
+  let hasBranch = (await gh(token, '/repos/' + repo + '/branches/' + encodeURIComponent(br))).ok;
+  const done = [];
+  for (const f of files) {
+    const enc = f.path.split('/').map(encodeURIComponent).join('/');
+    const body = { message: msg, content: Buffer.from(f.content, 'utf8').toString('base64') };
+    if (hasBranch) {
+      body.branch = br;
+      const cur = await gh(token, base + enc + '?ref=' + encodeURIComponent(br));
+      if (cur.ok && cur.data && cur.data.sha) body.sha = cur.data.sha;
+    }
+    const put = await gh(token, base + enc, { method: 'PUT', body: JSON.stringify(body) });
+    if (!put.ok) return res.status(502).json({ error: (put.data && put.data.message) || ('GitHub status ' + put.status), written: done });
+    hasBranch = true;
+    done.push(f.path);
+  }
+  return res.status(200).json({ ok: true, repo, branch: br, files: done });
+}
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-api-key, x-api-secret');
@@ -40,4 +59,14 @@ async function handle(req, res) {
 
   const access = await checkAccess(req, 'publish', repo);
   if (!access.ok) return res.status(403).json({ error: access.error });
-  if (files.some(f => f.path.startsWith('.git
+  if (files.some(f => f.path.startsWith('.git/'))) {
+    return res.status(400).json({ error: 'Files cannot go inside .git' });
+  }
+  const token = await getGithubToken(uid);
+  if (!token) return res.status(400).json({ error: 'Connect GitHub in Multi Bundle first' });
+  const info = await gh(token, '/repos/' + repo);
+  if (info.status === 401) return res.status(401).json({ error: 'Your saved GitHub access stopped working. Reconnect GitHub in Multi Bundle.' });
+  if (!info.ok) return res.status(404).json({ error: 'Repo not found or no access: ' + repo });
+  const br = String(branch || info.data.default_branch || 'main');
+  return writeFiles(res, token, repo, br, files, String(message || 'Update from Multi Bundle API').slice(0, 200));
+}

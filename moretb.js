@@ -6,18 +6,43 @@
 
   var KEEP = ['editorNewBtn', 'editorPreviewBtn', 'editorFullBtn', 'editorSaveBtn'];
   var MORE = [
-    ['editorProjectsBtn', 'Projects'],
-    ['editorToolsBtn', 'Tools'],
-    ['editorThemeBtn', 'Theme'],
-    ['editorPublishBtn', 'Publish'],
-    ['editorFilesBtn', 'Files'], ['editorSettingsBtn', 'Settings'],
-    ['editorUndoBtn', 'Undo'],
-    ['editorRedoBtn', 'Redo'],
-    ['editorSearchBtn', 'Search'], ['editorCharsBtn', 'Code'],
-    /* settings is listed after Files */
-  ];
+['editorProjectsBtn', 'Projects'],
+['editorToolsBtn', 'Tools'],
+['editorThemeBtn', 'Theme'],
+['editorPublishBtn', 'Publish'],
+['editorFilesBtn', 'Files'], ['editorSettingsBtn', 'Settings'],
+['editorUndoBtn', 'Undo'],
+['editorRedoBtn', 'Redo'],
+['editorSearchBtn', 'Search'], ['editorCharsBtn', 'Code'],
+['editorAiBtn', 'Add AI'],
+['mbViewCommits', 'View Commits'],
+['mbViewLogs', 'View Logs'],
+/* settings is listed after Files */
+];
 
   function $(id) { return document.getElementById(id); }
+
+  /* extra More-menu buttons: View Commits and View Logs (hidden, the menu clicks them) */
+  (function () {
+    var IC = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+    function mk(id, inner, fn) {
+      if (document.getElementById(id)) return;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.id = id;
+      b.style.display = 'none';
+      b.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" ' + IC + '>' + inner + '</svg>';
+      b.addEventListener('click', fn);
+      document.body.appendChild(b);
+    }
+    mk('mbViewCommits', '<circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="12" r="2.2"/><circle cx="6" cy="19" r="2.2"/><path d="M6 7.2v2.6M6 14.2v2.6"/><path d="M12 5h8M12 12h8M12 19h5"/>', function () {
+      if (typeof window.openVersions === 'function') window.openVersions();
+      else if (typeof window.openPublish === 'function') window.openPublish();
+    });
+    mk('mbViewLogs', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 10l3 2.5L7 15"/><path d="M12.5 15H17"/>', function () {
+      if (typeof window.recentLogOpen === 'function') window.recentLogOpen();
+    });
+  })();
 
   /* ---------- styles ---------- */
   var hid = MORE.map(function (m) { return '.editor-toolbar #' + m[0]; }).join(',');
@@ -64,7 +89,7 @@
   document.head.appendChild(st);
 
   /* ---------- the More button and menu ---------- */
-  var DOTS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>';
+  var DOTS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="15" y2="18"/></svg>';
   var panel = document.createElement('div');
   panel.id = 'mbMorePanel';
   document.body.appendChild(panel);
@@ -72,11 +97,25 @@
   function closePanel() { panel.classList.remove('open'); }
 
   function fillPanel() {
-    panel.innerHTML = '';
-    MORE.forEach(function (m) {
-      var orig = $(m[0]);
-      if (m[0] === 'editorRedoBtn') return;
-      if (!orig) return;
+panel.innerHTML = '';
+MORE.forEach(function (m) {
+var orig = $(m[0]);
+if (m[0] === 'editorRedoBtn') return;
+if (m[0] === 'editorAiBtn') {
+var hasAi = false;
+try { hasAi = !!(localStorage.getItem('mb_custom_ai_url') || localStorage.getItem('mb_custom_ai_key')); } catch (e0) {}
+var b = document.createElement('button');
+b.type = 'button';
+b.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg><span>' + (hasAi ? 'AI' : 'Add AI') + '</span>';
+b.addEventListener('click', function (e) {
+e.stopPropagation();
+closePanel();
+openAiSheet();
+});
+panel.appendChild(b);
+return;
+}
+if (!orig) return;
       var b = document.createElement('button');
       b.type = 'button';
       var svg = orig.querySelector('svg');
@@ -138,13 +177,25 @@
   document.body.appendChild(rail);
   var railKey = '';
   function fillRail() {
-    var key = MORE.filter(function (m) { return $(m[0]); }).map(function (m) { return m[0]; }).join();
-    if (key !== railKey) {
-      railKey = key;
-      rail.innerHTML = '';
-      MORE.forEach(function (m) {
-        var orig = $(m[0]);
-        if (!orig) return;
+var key = MORE.filter(function (m) { return $(m[0]) || m[0] === 'editorAiBtn'; }).map(function (m) { return m[0]; }).join();
+if (key !== railKey) {
+railKey = key;
+rail.innerHTML = '';
+MORE.forEach(function (m) {
+if (m[0] === 'editorAiBtn') {
+var ab = document.createElement('button');
+ab.type = 'button';
+ab.title = 'AI';
+ab.setAttribute('aria-label', 'AI');
+ab.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>';
+ab._o = { disabled: false };
+ab.addEventListener('mousedown', function (e) { e.preventDefault(); });
+ab.addEventListener('click', function (e) { e.stopPropagation(); openAiSheet(); });
+rail.appendChild(ab);
+return;
+}
+var orig = $(m[0]);
+if (!orig) return;
         var b = document.createElement('button');
         b.type = 'button';
         b.title = m[1];
@@ -225,8 +276,346 @@
     }).observe(tb, { childList: true, subtree: true });
   }
   var n = 0;
-  var iv = setInterval(function () {
-    place();
-    if (++n > 40) clearInterval(iv);
-  }, 500);
+var iv = setInterval(function () {
+place();
+if (++n > 40) clearInterval(iv);
+}, 500);
+
+function openAiSetupOld() {
+if (document.getElementById('mbAiSetupCard')) return;
+var savedKey = '';
+try { savedKey = localStorage.getItem('mb_custom_ai_key') || ''; } catch(e) {}
+var savedUrl = '';
+try { savedUrl = localStorage.getItem('mb_custom_ai_url') || ''; } catch(e) {}
+
+var card = document.createElement('div');
+card.id = 'mbAiSetupCard';
+card.style.cssText = 'position:fixed;z-index:10005;left:12px;right:12px;bottom:12px;max-width:400px;margin:0 auto;background:#17181c;border:1px solid #2c2d34;border-radius:16px;padding:16px;box-shadow:0 14px 34px rgba(0,0,0,.55);font-family:system-ui,sans-serif;color:#fff;';
+card.innerHTML = '<div style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#f01424;margin-bottom:10px;">ADD AI</div>' +
+  '<label style="display:block;font-size:10px;font-weight:700;color:#8f919b;margin-bottom:4px;">AI API KEY</label>' +
+  '<input id="mbAiKeyIn" type="password" placeholder="Paste your AI API key" value="' + savedKey + '" style="width:100%;box-sizing:border-box;background:#0d0e12;border:1px solid #25262d;color:#fff;border-radius:8px;padding:10px;font-size:14px;margin-bottom:12px;outline:none;">' +
+  '<label style="display:block;font-size:10px;font-weight:700;color:#8f919b;margin-bottom:4px;">AI WEBSITE URL</label>' +
+  '<input id="mbAiUrlIn" type="url" placeholder="https://your-ai-site.com" value="' + savedUrl + '" style="width:100%;box-sizing:border-box;background:#0d0e12;border:1px solid #25262d;color:#fff;border-radius:8px;padding:10px;font-size:14px;margin-bottom:16px;outline:none;">' +
+  '<div style="display:flex;gap:8px;">' +
+  '<button id="mbAiCancel" style="flex:1;padding:12px;border-radius:10px;border:1px solid #303139;background:transparent;color:#fff;font-weight:700;cursor:pointer;">Cancel</button>' +
+  '<button id="mbAiSave" style="flex:1;padding:12px;border-radius:10px;border:0;background:#f01424;color:#fff;font-weight:800;cursor:pointer;">Save</button>' +
+  '</div>';
+  
+document.body.appendChild(card);
+
+card.querySelector('#mbAiCancel').onclick = function() { card.remove(); };
+card.querySelector('#mbAiSave').onclick = function() {
+  var k = card.querySelector('#mbAiKeyIn').value.trim();
+  var u = card.querySelector('#mbAiUrlIn').value.trim();
+  try {
+    if (k) localStorage.setItem('mb_custom_ai_key', k); else localStorage.removeItem('mb_custom_ai_key');
+    if (u) {
+      if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+      localStorage.setItem('mb_custom_ai_url', u);
+      if (window.showToast) window.showToast('AI saved', 'success');
+      card.remove();
+      openAiSheet();
+    } else {
+      localStorage.removeItem('mb_custom_ai_url');
+      if (window.showToast) window.showToast('AI removed', 'success');
+      card.remove();
+    }
+  } catch(e) {}
+};
+}
+
+function openAiSheetOld() {
+var url = '';
+try { url = localStorage.getItem('mb_custom_ai_url') || ''; } catch(e) {}
+if (!url) { openAiSetup(); return; }
+
+if (document.getElementById('mbAiSheet')) return;
+
+var bd = document.createElement('div');
+bd.id = 'mbAiSheet';
+bd.style.cssText = 'position:fixed;left:0;right:0;top:0;bottom:0;z-index:10003;background:transparent';
+
+var sh = document.createElement('div');
+sh.style.cssText = 'position:absolute;left:0;right:0;bottom:0;height:65vh;box-sizing:border-box;background:rgba(15,16,19,.92);border-top:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;transform:translateY(100%);transition:transform .26s cubic-bezier(.2,.8,.25,1);font-family:system-ui,sans-serif;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)';
+
+sh.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.3);flex:none">' +
+    '<b style="font-size:14px;color:#fff">AI</b>' +
+    '<div style="display:flex;gap:8px">' +
+    '<button id="mbAiRefresh" style="width:32px;height:32px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center" title="Refresh"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>' +
+    '<button id="mbAiSetup" style="height:32px;padding:0 10px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#fff;font-size:12px;font-weight:700;cursor:pointer" title="Change AI">Change</button>' +
+    '<button id="mbAiClose" style="width:32px;height:32px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center" title="Close">✕</button>' +
+    '</div></div>' +
+    '<iframe id="mbAiFrame" src="' + url + '" style="flex:1;width:100%;border:0;background:#fff"></iframe>';
+    
+bd.appendChild(sh);
+document.body.appendChild(bd);
+
+bd.addEventListener('click', function (e) { if (e.target === bd) closeAiSheet(); });
+sh.querySelector('#mbAiClose').onclick = closeAiSheet;
+sh.querySelector('#mbAiRefresh').onclick = function() { var f = sh.querySelector('#mbAiFrame'); f.src = f.src; };
+sh.querySelector('#mbAiSetup').onclick = function() { closeAiSheet(); openAiSetup(); };
+
+requestAnimationFrame(function () { requestAnimationFrame(function () { sh.style.transform = 'translateY(0)'; }); });
+}
+
+function closeAiSheetOld() {
+var bd = document.getElementById('mbAiSheet');
+if (!bd) return;
+var sh = bd.firstChild;
+sh.style.transform = 'translateY(100%)';
+setTimeout(function () { bd.remove(); }, 260);
+}
+
+/* ---------- Add Ai: light bottom sheet with Multi Bundle / AI tabs ---------- */
+var AI_IC = {
+refresh: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
+edit: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+out: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>',
+x: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>'
+};
+function aiRead(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+function aiStore(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
+function aiToast(m, t) { if (window.showToast) window.showToast(m, t); }
+function aiFixUrl(v) {
+var u = String(v || '').trim();
+if (!u) return '';
+if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+try { var p = new URL(u); if (p.hostname.indexOf('.') < 0 && p.hostname !== 'localhost') return ''; return p.href; } catch (e) { return ''; }
+}
+function aiCss() {
+if (document.getElementById('mbAiStyle')) return;
+var st = document.createElement('style');
+st.id = 'mbAiStyle';
+st.textContent = [
+'#mbAiSheet{position:fixed;left:0;right:0;top:0;bottom:0;z-index:10002;background:transparent;pointer-events:none}',
+'#mbAiSheet.open{pointer-events:auto}',
+'#mbAiSheet .ai-sh{position:absolute;left:0;right:0;bottom:0;height:64%;max-height:620px;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;background:rgba(10,11,14,.92);border-top:1px solid rgba(255,255,255,.08);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transform:translateY(102%);visibility:hidden;transition:transform .26s cubic-bezier(.2,.8,.25,1),visibility 0s linear .26s;padding-bottom:env(safe-area-inset-bottom,0px);font-family:system-ui,-apple-system,sans-serif;color:#E9E7E2}',
+'#mbAiSheet.open .ai-sh{transform:none;visibility:visible;transition:transform .26s cubic-bezier(.2,.8,.25,1)}',
+'#mbAiSheet .ai-tabs{display:flex;align-items:stretch;gap:2px;padding:0 6px;background:rgba(0,0,0,.35);border-bottom:1px solid rgba(255,255,255,.08);flex:none}',
+'#mbAiSheet .ai-tab{flex:1;height:46px;background:transparent;border:0;border-bottom:2px solid transparent;color:#8f919b;font:700 14px system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+'#mbAiSheet .ai-tab.on{color:#E9E7E2;border-bottom-color:var(--red,#f01424)}',
+'#mbAiSheet .ai-ib{flex:none;width:40px;height:46px;display:flex;align-items:center;justify-content:center;background:transparent;border:0;color:#8f919b;cursor:pointer;padding:0}',
+'#mbAiSheet .ai-ib:active{color:#E9E7E2}',
+'#mbAiSheet .ai-note{display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:11px;line-height:1.4;color:#8f919b;background:rgba(0,0,0,.3);border-bottom:1px solid rgba(255,255,255,.06);flex:none}',
+'#mbAiSheet .ai-note span{flex:1;min-width:0}',
+'#mbAiSheet .ai-note button{flex:none;background:transparent;border:0;color:#8f919b;cursor:pointer;padding:2px;display:flex}',
+'#mbAiSheet .ai-note[hidden]{display:none}',
+'#mbAiSheet iframe{flex:1;width:100%;border:0;background:#fff}',
+'#mbAiSetupBd .ai-set{scrollbar-width:thin;scrollbar-color:#3a3c46 rgba(255,255,255,.05)}',
+'#mbAiSetupBd .ai-set::-webkit-scrollbar{width:8px}',
+'#mbAiSetupBd .ai-set::-webkit-scrollbar-track{background:rgba(255,255,255,.05)}',
+'#mbAiSetupBd .ai-set::-webkit-scrollbar-thumb{background:#3a3c46;border-radius:4px}',
+'#mbAiSetupBd .ai-set::-webkit-scrollbar-thumb:hover{background:#4a4c58}',
+'body:has(#mbAiSheet.open) #toastRoot,body:has(#mbAiSetupBd) #toastRoot{z-index:10010}'
+].join('');
+document.head.appendChild(st);
+}
+var aiBd = null, aiSh = null, aiFrame = null;
+var aivEl = null, aivFrame = null;
+function aivCss() {
+if (document.getElementById('mbAivStyle')) return;
+var st = document.createElement('style');
+st.id = 'mbAivStyle';
+st.textContent = [
+'#mbAiFull{position:fixed;left:0;right:0;top:0;bottom:0;z-index:10002;display:none;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;color:#E9E7E2}',
+'#mbAiFull.show{display:block}',
+'#mbAiFull .aiv-pane{position:absolute;left:0;right:0;top:0;bottom:calc(56px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);background:#0a0b0e;visibility:hidden;pointer-events:none}',
+'#mbAiFull.ai .aiv-pane{visibility:visible;pointer-events:auto}',
+'#mbAiFull .aiv-note{display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:11px;line-height:1.4;color:#8f919b;background:rgba(0,0,0,.3);border-bottom:1px solid rgba(255,255,255,.06);flex:none}',
+'#mbAiFull .aiv-note span{flex:1;min-width:0}',
+'#mbAiFull .aiv-note button{flex:none;background:transparent;border:0;color:#8f919b;cursor:pointer;padding:2px;display:flex}',
+'#mbAiFull .aiv-note[hidden]{display:none}',
+'#mbAiFull iframe{flex:1;width:100%;border:0;background:#fff}',
+'#mbAiFull .aiv-bar{position:absolute;left:0;right:0;bottom:0;height:calc(56px + env(safe-area-inset-bottom,0px));box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:2px;padding:0 8px env(safe-area-inset-bottom,0px);background:rgba(0,0,0,.88);border-top:1px solid rgba(255,255,255,.08);pointer-events:auto}',
+'#mbAiFull.ai .aiv-bar{background:#000}',
+'#mbAiFull .aiv-tab{flex:1 1 0;min-width:0;max-width:150px;height:40px;background:transparent;border:0;border-radius:10px;color:#8f919b;font:700 13px system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+'#mbAiFull .aiv-tab.on{color:#E9E7E2;background:rgba(255,255,255,.09)}',
+'#mbAiFull .aiv-ib{flex:none;width:34px;height:40px;display:flex;align-items:center;justify-content:center;background:transparent;border:0;color:#8f919b;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}',
+'#mbAiFull .aiv-ib:active{color:#E9E7E2}',
+'#mbAiFull .aiv-ai-only{display:none}',
+'#mbAiFull.ai .aiv-ai-only{display:flex}',
+'body:has(#mbAiFull.show) #toastRoot{z-index:10010}'
+].join('');
+document.head.appendChild(st);
+}
+function aivLift() {
+if (!aivEl) return;
+var vv = window.visualViewport;
+aivEl.style.bottom = (vv && aivEl.classList.contains('ai')) ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + 'px' : '0px';
+}
+function aivSet(m) {
+if (!aivEl) return;
+aivEl.classList.add('show');
+aivEl.classList.toggle('ai', m === 'ai');
+aivEl.querySelector('#aivTabAi').classList.toggle('on', m === 'ai');
+aivEl.querySelector('#aivTabMb').classList.toggle('on', m !== 'ai');
+try { var ae = document.activeElement; if (ae && ae !== document.body && ae.blur) ae.blur(); } catch (e) {}
+aivLift();
+}
+function aivBuild() {
+if (aivEl) return;
+aivCss();
+aivEl = document.createElement('div');
+aivEl.id = 'mbAiFull';
+aivEl.innerHTML =
+'<div class="aiv-pane">' +
+'<div class="aiv-note" id="aivNote"><span>If the site stays blank, it blocks embedding. Use the open-in-browser button below.</span><button type="button" id="aivNoteX" aria-label="Dismiss">' + AI_IC.x + '</button></div>' +
+'<iframe id="aivFrame" title="AI" allow="clipboard-write; microphone; fullscreen"></iframe>' +
+'</div>' +
+'<div class="aiv-bar">' +
+'<button type="button" class="aiv-tab" id="aivTabMb">Multi Bundle</button>' +
+'<button type="button" class="aiv-tab on" id="aivTabAi">AI</button>' +
+'<button type="button" class="aiv-ib aiv-ai-only" id="aivRefresh" title="Reload AI" aria-label="Reload AI">' + AI_IC.refresh + '</button>' +
+'<button type="button" class="aiv-ib aiv-ai-only" id="aivChange" title="Change AI" aria-label="Change AI">' + AI_IC.edit + '</button>' +
+'<button type="button" class="aiv-ib aiv-ai-only" id="aivOut" title="Open in browser" aria-label="Open in browser">' + AI_IC.out + '</button>' +
+'<button type="button" class="aiv-ib" id="aivClose" title="Close AI" aria-label="Close AI">' + AI_IC.x + '</button>' +
+'</div>';
+document.body.appendChild(aivEl);
+aivFrame = aivEl.querySelector('#aivFrame');
+Array.prototype.forEach.call(aivEl.querySelectorAll('.aiv-bar button'), function (b) { b.addEventListener('mousedown', function (e) { e.preventDefault(); }); });
+aivEl.querySelector('#aivTabMb').addEventListener('click', function () { aivSet('mb'); });
+aivEl.querySelector('#aivTabAi').addEventListener('click', function () { aivSet('ai'); });
+aivEl.querySelector('#aivRefresh').addEventListener('click', function () { var u = aivFrame.getAttribute('data-src'); if (u) aivFrame.src = u; });
+aivEl.querySelector('#aivChange').addEventListener('click', function () { closeAiSheet(); openAiSetup(); });
+aivEl.querySelector('#aivOut').addEventListener('click', function () { var u = aiRead('mb_custom_ai_url'); if (u) window.open(u, '_blank', 'noopener'); });
+aivEl.querySelector('#aivClose').addEventListener('click', closeAiSheet);
+aivEl.querySelector('#aivNoteX').addEventListener('click', function () { aiStore('mb_ai_note_x', '1'); aivEl.querySelector('#aivNote').hidden = true; });
+document.addEventListener('keydown', function (e) {
+if (e.key === 'Escape' && aivEl && aivEl.classList.contains('ai')) aivSet('mb');
+});
+var ep3 = document.getElementById('editorPage');
+if (ep3) new MutationObserver(function () { if (ep3.hidden) closeAiSheet(); }).observe(ep3, { attributes: true, attributeFilter: ['hidden'] });
+if (window.visualViewport) { visualViewport.addEventListener('resize', aivLift); visualViewport.addEventListener('scroll', aivLift); }
+}
+function openAiSheet() {
+var url = aiRead('mb_custom_ai_url');
+if (!url) { openAiSetup(); return; }
+aivBuild();
+if (aivFrame.getAttribute('data-src') !== url) { aivFrame.setAttribute('data-src', url); aivFrame.src = url; }
+aivEl.querySelector('#aivNote').hidden = aiRead('mb_ai_note_x') === '1';
+aivSet('ai');
+}
+function closeAiSheet() {
+if (!aivEl) return;
+aivEl.classList.remove('show', 'ai');
+aivEl.style.bottom = '0px';
+}
+function openAiSetup() { openAiSetupOld(); }
+function aiLift() {
+if (!aiBd) return;
+var vv = window.visualViewport;
+aiBd.style.bottom = (vv && aiBd.classList.contains('open')) ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + 'px' : '0px';
+}
+function aiBuild() {
+if (aiBd) return;
+aiCss();
+aiBd = document.createElement('div');
+aiBd.id = 'mbAiSheet';
+aiSh = document.createElement('div');
+aiSh.className = 'ai-sh';
+aiSh.innerHTML =
+'<div class="ai-tabs">' +
+'<button type="button" class="ai-tab" id="aiTabMb">Multi Bundle</button>' +
+'<button type="button" class="ai-tab on" id="aiTabAi">AI</button>' +
+'<button type="button" class="ai-ib" id="aiRefresh" title="Reload AI" aria-label="Reload AI">' + AI_IC.refresh + '</button>' +
+'<button type="button" class="ai-ib" id="aiChange" title="Change AI" aria-label="Change AI">' + AI_IC.edit + '</button>' +
+'<button type="button" class="ai-ib" id="aiOut" title="Open in browser" aria-label="Open in browser">' + AI_IC.out + '</button>' +
+'</div>' +
+'<div class="ai-note" id="aiNote"><span>If the site stays blank, it blocks embedding. Use the open-in-browser button above.</span><button type="button" id="aiNoteX" aria-label="Dismiss">' + AI_IC.x + '</button></div>' +
+'<iframe id="aiFrame" title="AI" allow="clipboard-write; microphone; fullscreen"></iframe>';
+aiBd.appendChild(aiSh);
+document.body.appendChild(aiBd);
+aiFrame = aiSh.querySelector('#aiFrame');
+aiBd.addEventListener('click', function (e) { if (e.target === aiBd) closeAiSheet(); });
+aiSh.querySelector('#aiTabMb').addEventListener('click', closeAiSheet);
+aiSh.querySelector('#aiTabAi').addEventListener('click', function () { aiBd.classList.add('open'); aiLift(); });
+aiSh.querySelector('#aiRefresh').addEventListener('click', function () { var u = aiFrame.getAttribute('data-src'); if (u) aiFrame.src = u; });
+aiSh.querySelector('#aiChange').addEventListener('click', function () { closeAiSheet(); openAiSetup(); });
+aiSh.querySelector('#aiOut').addEventListener('click', function () { var u = aiRead('mb_custom_ai_url'); if (u) window.open(u, '_blank', 'noopener'); });
+aiSh.querySelector('#aiNoteX').addEventListener('click', function () { aiStore('mb_ai_note_x', '1'); aiSh.querySelector('#aiNote').hidden = true; });
+document.addEventListener('keydown', function (e) {
+if (e.key === 'Escape' && aiBd && aiBd.classList.contains('open')) closeAiSheet();
+});
+var ep2 = document.getElementById('editorPage');
+if (ep2) new MutationObserver(function () { if (ep2.hidden) closeAiSheet(); }).observe(ep2, { attributes: true, attributeFilter: ['hidden'] });
+if (window.visualViewport) { visualViewport.addEventListener('resize', aiLift); visualViewport.addEventListener('scroll', aiLift); }
+}
+function openAiSetupOld() {
+aiCss();
+var old = document.getElementById('mbAiSetupBd'); if (old) old.remove();
+closeAiSheet();
+var key = aiRead('mb_custom_ai_key'), url = aiRead('mb_custom_ai_url');
+var bd = document.createElement('div');
+bd.id = 'mbAiSetupBd';
+bd.style.cssText = 'position:fixed;left:0;right:0;top:0;bottom:0;z-index:10004;background:transparent';
+var sh = document.createElement('div');
+sh.className = 'ai-set';
+sh.style.cssText = 'position:absolute;left:0;right:0;bottom:0;box-sizing:border-box;max-height:100%;overflow-y:auto;background:rgba(10,11,14,.92);border-top:1px solid rgba(255,255,255,.08);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateY(102%);transition:transform .26s cubic-bezier(.2,.8,.25,1);font-family:system-ui,-apple-system,sans-serif;color:#E9E7E2';
+var lbl = 'display:block;font-size:10px;font-weight:800;letter-spacing:1.2px;color:#8f919b;margin:12px 0 5px';
+var inp = 'width:100%;box-sizing:border-box;background:#0d0e12;border:1px solid #2c2d34;color:#fff;border-radius:10px;padding:12px 13px;font-size:15px;font-family:inherit;outline:none';
+sh.innerHTML =
+'<div style="display:flex;align-items:center;justify-content:space-between">' +
+'<b style="font-size:11px;font-weight:800;letter-spacing:2px;color:var(--red,#f01424)">ADD AI</b>' +
+'<button type="button" id="aiSetUpX" aria-label="Close" style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:transparent;border:0;color:#8f919b;cursor:pointer;padding:0">' + AI_IC.x + '</button></div>' +
+'<label style="' + lbl + '" for="aiSetKey">AI API KEY</label>' +
+'<input id="aiSetKey" type="password" autocomplete="off" placeholder="Paste your AI API key" style="' + inp + '">' +
+'<label style="' + lbl + '" for="aiSetUrl">AI WEBSITE URL</label>' +
+'<input id="aiSetUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://chat.openai.com" style="' + inp + '">' +
+'<div id="aiSetErr" style="display:none;color:#ff6b75;font-size:12px;margin-top:8px"></div>' +
+'<div style="font-size:12px;color:#8f919b;line-height:1.55;margin-top:12px">The API key is saved for AI Chat. The link opens right here inside Multi Bundle, in a light card over your code. Tap Multi Bundle any time to go back, and your AI chat stays as you left it.</div>' +
+'<div style="display:flex;gap:8px;margin-top:14px">' +
+'<button type="button" id="aiSetCancel" style="flex:1;height:46px;border-radius:12px;border:1px solid #3a3c46;background:transparent;color:#E9E7E2;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer">Cancel</button>' +
+'<button type="button" id="aiSetSave" style="flex:2;height:46px;border-radius:12px;border:0;background:var(--red,#f01424);color:#fff;font-size:14px;font-weight:800;font-family:inherit;cursor:pointer">Save</button>' +
+'</div>';
+bd.appendChild(sh);
+document.body.appendChild(bd);
+var kEl = sh.querySelector('#aiSetKey'), uEl = sh.querySelector('#aiSetUrl'), er = sh.querySelector('#aiSetErr');
+kEl.value = key; uEl.value = url;
+var gone = false;
+function lift() { var vv = window.visualViewport; bd.style.bottom = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + 'px' : '0px'; }
+function onKey(e) { if (e.key === 'Escape') shut(); }
+function shut() {
+if (gone) return; gone = true;
+document.removeEventListener('keydown', onKey);
+if (window.visualViewport) { visualViewport.removeEventListener('resize', lift); visualViewport.removeEventListener('scroll', lift); }
+sh.style.transform = 'translateY(102%)';
+setTimeout(function () { bd.remove(); }, 270);
+}
+bd.__shut = shut;
+bd.addEventListener('click', function (e) { if (e.target === bd) shut(); });
+sh.querySelector('#aiSetUpX').onclick = shut;
+sh.querySelector('#aiSetCancel').onclick = shut;
+kEl.oninput = function () { er.style.display = 'none'; };
+uEl.oninput = function () { er.style.display = 'none'; };
+sh.querySelector('#aiSetSave').onclick = function () {
+var k = kEl.value.trim(), raw = uEl.value.trim(), u = raw ? aiFixUrl(raw) : '';
+if (raw && !u) { er.textContent = 'That link does not look right. Try something like https://chat.openai.com'; er.style.display = 'block'; return; }
+aiStore('mb_custom_ai_key', k);
+aiStore('mb_custom_ai_url', u);
+shut();
+if (u) { aiToast('AI saved', 'success'); setTimeout(openAiSheet, 140); }
+else if (k) { aiToast('AI API key saved', 'success'); }
+else { aiToast('AI removed'); }
+};
+document.addEventListener('keydown', onKey);
+if (window.visualViewport) { visualViewport.addEventListener('resize', lift); visualViewport.addEventListener('scroll', lift); }
+try { var ae = document.activeElement; if (ae && ae !== document.body && ae.blur) ae.blur(); } catch (e) {}
+requestAnimationFrame(function () { requestAnimationFrame(function () { sh.style.transform = 'translateY(0)'; }); });
+setTimeout(function () { if (gone) return; try { (key ? uEl : kEl).focus(); } catch (e) {} }, 320);
+}
+function openAiSheetOld() {
+var url = aiRead('mb_custom_ai_url');
+if (!url) { openAiSetup(); return; }
+aiBuild();
+if (aiFrame.getAttribute('data-src') !== url) { aiFrame.setAttribute('data-src', url); aiFrame.src = url; }
+aiSh.querySelector('#aiNote').hidden = aiRead('mb_ai_note_x') === '1';
+try { var ae = document.activeElement; if (ae && ae !== document.body && ae.blur) ae.blur(); } catch (e) {}
+aiBd.classList.add('open');
+aiLift();
+}
+function closeAiSheetOld() {
+if (!aiBd) return;
+aiBd.classList.remove('open');
+aiLift();
+}
 })();

@@ -711,6 +711,12 @@ async function createRepo(){
   }
 }
 window.openPublish=openSheet;
+window.openVersions=async function(){
+  await openSheet();
+  var n=0;
+  while((!S.scan||S.busy)&&document.getElementById('pbBack')&&n<80){await sleep(250);n++}
+  if(S.scan&&!S.busy)restoreFromGitHub();
+};
 
 /* ---------- editor button + styles ---------- */
 function injectCss(){

@@ -442,6 +442,31 @@ if($('drawerGithub'))$('drawerGithub').onclick=function(){closeDrawer();setTimeo
 if($('drawerClear'))$('drawerClear').onclick=function(){closeDrawer();if(window.__clearProject)window.__clearProject()};
 
 var __projShown=6;
+var __visQ={},__visTried={};
+function __visGet(repo){var m=window.__repoVis=window.__repoVis||{};if(m[repo]===undefined){try{var s=localStorage.getItem('mb_vis_'+repo);m[repo]=s===null?null:s==='1'}catch(e){m[repo]=null}}return m[repo]}
+function __visIcon(repo){
+  if(!repo)return '';
+  __visQ[repo]=1;clearTimeout(window.__visT);window.__visT=setTimeout(__visFlush,50);
+  var v=__visGet(repo);if(v===null)return '';
+  var lock='<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>';
+  var globe='<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>';
+  return '<span class="pc-vis" title="'+(v?'Private':'Public')+'" aria-label="'+(v?'Private':'Public')+'"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(v?lock:globe)+'</svg></span>';
+}
+async function __visFlush(){
+  var repos=Object.keys(__visQ).filter(function(r){return !__visTried[r]});__visQ={};
+  if(!repos.length||!getToken())return;
+  var changed=false;
+  for(var i=0;i<repos.length;i++){
+    var r=repos[i];__visTried[r]=1;
+    try{
+      var res=await ghFetch('https://api.github.com/repos/'+r);if(!res.ok)continue;
+      var d=await res.json();var nv=!!d.private;
+      if(__visGet(r)!==nv){window.__repoVis[r]=nv;changed=true}
+      try{localStorage.setItem('mb_vis_'+r,nv?'1':'0')}catch(e){}
+    }catch(e){}
+  }
+  if(changed)renderProjectCards();
+}
 async function renderProjectCards(){
   const pg=$('projectsPage');if(pg&&pg.hidden){dbGetAll();return}
   const all=await dbGetAll();const box=$('projectCards');if(!box)return;
@@ -457,12 +482,12 @@ async function renderProjectCards(){
     return '<div class="project-card'+active+'" data-id="'+esc(p.id)+'">'+
       '<div class="pc-top">'+iconHtml+
       '<div class="pc-info"><div class="pc-name">'+esc(p.name||'Untitled')+'</div>'+
-      '<div class="pc-meta">'+esc(p.githubRepo||'Local project')+'</div></div></div>'+
+      '<div class="pc-meta">'+esc(p.githubRepo||'Local project')+'</div></div>'+__visIcon(p.githubRepo)+'</div>'+
       '<div class="pc-foot"><span class="pc-chip">'+(p.githubRepo?'<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>':'<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>')+esc(p.githubRepo?(p.githubBranch||'main'):'This phone')+'</span><span class="pc-when">'+p.files.length+' file'+(p.files.length===1?'':'s')+' · '+timeAgo(p.savedAt)+'</span></div>'+
       '<div class="pc-actions">'+
-      '<button class="pc-btn primary" data-act="preview">Preview</button>'+
-      '<button class="pc-btn" data-act="edit" title="Edit code">Edit</button>'+
-      '<button class="pc-btn" data-act="changes" title="Import changes">Sync</button>'+
+      '<button class="pc-btn primary" data-act="preview" title="Preview" aria-label="Preview"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button>'+
+      '<button class="pc-btn" data-act="edit" title="Edit code" aria-label="Edit code"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></button>'+
+      '<button class="pc-btn" data-act="changes" title="Import changes" aria-label="Sync"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/></svg></button>'+
       '<button class="pc-btn dots" data-act="more" title="More"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>'+
       '</div></div>';
   }).join('');

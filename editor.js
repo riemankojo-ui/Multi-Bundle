@@ -59,8 +59,8 @@ window.__addChoice=function(){return new Promise(function(res){
       '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#a2a3ad" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>'+
       '<span>Create file</span></button>'+
     '<button data-c="folder" style="'+row+'">'+
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#a2a3ad" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>'+
-      '<span>New folder</span></button>'+
+      '<svg viewBox="0 0 24 24" width="18" height="18" fill="#a2a3ad" stroke="#a2a3ad" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>'+
+      '<span>New Project</span></button>'+
     '<button data-c="import" style="'+row+'">'+
       '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#a2a3ad" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>'+
       '<span>Import</span></button>'+
@@ -1249,14 +1249,41 @@ window.__inlineFileNameOld=function(){return new Promise(function(res){
   inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();end(true)}else if(e.key==='Escape'){end(false)}});
   setTimeout(function(){document.addEventListener('pointerdown',away,true)},350);
 })};
-fileSelect.addEventListener('change',async function(e){
+fileSelect.addEventListener('change',function(e){
   dirty=(ta.value!==originalText);
-  if(dirty){
-    const ok=await confirmFn('You have unsaved changes. Discard them?',{title:'Unsaved changes',confirmText:'Discard',cancelText:'Keep editing'});
-    if(!ok){fileSelect.value=currentPath;return}
-  }
+  if(dirty){fileSelect.value=currentPath;if(window.__nudgeUnsaved)window.__nudgeUnsaved();return}
   loadFile(e.target.value);
 });
+(function(){
+  var row=fileSelect.parentNode,btn=$('editorSaveBtn'),T=[],css=document.createElement('style');
+  css.textContent='@keyframes mbUnBounce{0%,100%{transform:translateY(0) scale(1) rotate(0)}12%{transform:translateY(-11px) scale(1.18) rotate(-8deg)}24%{transform:translateY(0) scale(.92) rotate(6deg)}36%{transform:translateY(-5px) scale(1.06) rotate(-4deg)}48%{transform:translateY(0) scale(1) rotate(0)}}'+
+  '@keyframes mbUnTxt{0%{opacity:0;transform:translate(-50%,6px) scale(.8)}25%{opacity:1;transform:translate(-50%,-14px) scale(1.05)}75%{opacity:1;transform:translate(-50%,-22px) scale(1)}100%{opacity:0;transform:translate(-50%,-30px) scale(.9)}}'+
+  '#editorSaveBtn.mb-unsaved,.et-file-row #editorSaveBtn.mb-unsaved{background:#f01424!important;color:#fff!important;border-radius:50%!important;transition:background .25s ease,color .25s ease}'+
+  '#editorSaveBtn.mb-unsaved.mb-b{animation:mbUnBounce .7s ease-out}'+
+  '.mbUnTxt{position:fixed;z-index:10050;pointer-events:none;transform:translate(-50%,0);background:#f01424;color:#fff;font:800 12px system-ui,sans-serif;letter-spacing:.3px;padding:4px 10px;border-radius:999px;white-space:nowrap;animation:mbUnTxt .7s ease-out forwards}';
+  document.head.appendChild(css);
+  function clr(){T.forEach(function(t){clearTimeout(t)});T=[];btn.classList.remove('mb-unsaved','mb-b')}
+  function bounce(){
+    btn.classList.remove('mb-b');void btn.offsetWidth;btn.classList.add('mb-b');
+    try{if(navigator.vibrate)navigator.vibrate(20)}catch(_){}
+    var r=btn.getBoundingClientRect(),t=document.createElement('div');
+    t.className='mbUnTxt';t.textContent='Unsaved';
+    t.style.left=(r.left+r.width/2)+'px';t.style.top=(r.top+2)+'px';
+    document.body.appendChild(t);setTimeout(function(){t.remove()},800);
+  }
+  window.__nudgeUnsaved=function(){
+    if(!btn)return;
+    clr();btn.classList.add('mb-unsaved');bounce();
+    T.push(setTimeout(bounce,900));
+    T.push(setTimeout(clr,900+700+2500));
+  };
+  if(btn)btn.addEventListener('click',clr);
+  if(row)row.addEventListener('click',function(e){
+    if(e.target!==fileSelect||ta.value===originalText)return;
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    window.__nudgeUnsaved();
+  },true);
+})();
 $('editorSaveBtn').onclick=saveFile;(function(){var x0=0,y0=0,t0=0,on=false,fired=false;function inBody(t){return !!(t&&t.closest&&t.closest('.editor-body'))}function go(){if(ta.selectionStart!==ta.selectionEnd)return;if(document.getElementById('mbNewFilePath'))return;var pv=window.__mbPrevFile;if(!pv||pv===currentPath)return;if(!Array.prototype.some.call(fileSelect.options,function(o){return o.value===pv}))return;window.__edSkipRestore=Date.now()+1500;try{if(navigator.vibrate)navigator.vibrate(10)}catch(_){}fileSelect.value=pv;fileSelect.dispatchEvent(new Event('change',{bubbles:true}))}document.addEventListener('touchstart',function(e){on=false;fired=false;if(e.touches.length!==1||!inBody(e.target))return;var p=e.touches[0];x0=p.clientX;y0=p.clientY;t0=Date.now();on=true},{passive:true,capture:true});document.addEventListener('touchmove',function(e){if(!on||fired)return;var p=e.touches[0],dx=p.clientX-x0,dy=p.clientY-y0;if(Date.now()-t0>600||Math.abs(dy)>45){on=false;return}if(dx>-80)return;fired=true;on=false;go()},{passive:true,capture:true});['touchend','touchcancel'].forEach(function(n){document.addEventListener(n,function(){on=false},{passive:true,capture:true})})})();
 (function(){
   try{ta.setAttribute('autocomplete','off')}catch(_){}
@@ -1397,6 +1424,41 @@ setInterval(function(){
 },150);
 })();
 window.__pvKbOff=function(){[0,80,200,450,800].forEach(function(ms){setTimeout(function(){var a=document.activeElement;if(a&&a!==document.body&&a.tagName!=='IFRAME'&&a.blur)a.blur();ta.blur()},ms)})};
+/* Keyboard guard: the code, search and replace boxes only take focus when you tap them */
+(function(){
+  var rin=$('editorReplaceInput'),fields=[ta,searchInput,rin].filter(Boolean);
+  var tapEl=null,tapAt=0,keepUntil=0,maxH=window.innerHeight,lastW=window.innerWidth;
+  function isField(x){return fields.indexOf(x)>-1}
+  function kbUp(){
+    if(window.innerWidth!==lastW){lastW=window.innerWidth;maxH=window.innerHeight}
+    if(window.innerHeight>maxH)maxH=window.innerHeight;
+    var h=Math.min(window.innerHeight,(window.visualViewport&&window.visualViewport.height)||window.innerHeight);
+    return h<maxH-120;
+  }
+  function onTap(e){
+    var t=e.target,now=Date.now();
+    if(!t||!t.closest)return;
+    if(isField(t)){tapEl=t;tapAt=now;return}
+    if(t.closest('#mbMoreBtn')){
+      keepUntil=0;tapEl=null;tapAt=0;
+      fields.forEach(function(x){if(document.activeElement===x)x.blur()});
+      return;
+    }
+    if(t.closest('#editorSearchBtn,#editorSearchClear')){tapEl=searchInput;tapAt=now;return}
+    keepUntil=(isField(document.activeElement)&&kbUp())?now+900:0;
+  }
+  ['pointerdown','touchstart','mousedown'].forEach(function(ev){document.addEventListener(ev,onTap,true)});
+  fields.forEach(function(el){
+    var f=el.focus;
+    el.focus=function(o){
+      var now=Date.now();
+      if(tapEl===el&&now-tapAt<900)return f.call(el,o);
+      if(now<keepUntil)return f.call(el,o);
+      if(isField(document.activeElement)&&kbUp())return f.call(el,o);
+      return;
+    };
+  });
+})();
 $('editorPreviewBtn').onclick=function(){if(sideOn()){sideOpen();return}pvOpen();$('editorPreviewPane').classList.add('open');ta.readOnly=true;window.__pvKbOff();renderPreview()};
 var pvPath='',pvHist=[];
 function sideOn(){try{return localStorage.getItem('mbSidePv')==='1'}catch(e){return false}}
@@ -1796,7 +1858,7 @@ function applyEdTheme(t){
 if(themeBtn&&themeCard){
   themeBtn.onclick=function(e){e.stopPropagation();var ps0=document.getElementById('mbProjSheetBd');if(ps0)ps0.classList.remove('open');var fs0=document.getElementById('mbFileSheetBd');if(fs0)fs0.classList.remove('open');themeCard.classList.toggle('open')};
   themeCard.onclick=function(e){e.stopPropagation()};
-  themeCard.querySelectorAll('[data-th]').forEach(function(b){b.onclick=function(){applyEdTheme(b.dataset.th);themeCard.classList.remove('open')}});
+  themeCard.querySelectorAll('[data-th]').forEach(function(b){b.onclick=function(){applyEdTheme(b.dataset.th)}});
   document.addEventListener('click',function(){themeCard.classList.remove('open')});
   let savedTheme='';try{savedTheme=localStorage.getItem('mb_edtheme')||''}catch(e){}
   applyEdTheme(savedTheme);

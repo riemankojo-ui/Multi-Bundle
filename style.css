@@ -644,6 +644,27 @@ body.editor-full main{padding:0}
 .project-card .pc-btn.danger{color:#ff6b75}
 .project-card .pc-btn.dots{flex:0 0 44px;display:flex;align-items:center;justify-content:center;padding:0}
 
+/* ===== Projects: sharp divider card (same style as the GitHub card) ===== */
+.card:has(#projectCards){background:#0b0c0f!important;border:2px solid #3a3c46!important;border-radius:0!important;padding:0!important;overflow:hidden}
+.card:has(#projectCards) .heading{margin:0;padding:14px 16px;border-bottom:4px solid #2e2f37}
+.card:has(#projectCards) .pill{border-radius:0;border:2px solid #3a3c46}
+#projectCards.project-cards{display:flex;flex-direction:column;gap:0;padding:0;background:transparent;border:0;border-radius:0}
+#projectCards .project-card{background:transparent;border:0!important;border-radius:0;padding:16px;gap:14px;box-shadow:none}
+#projectCards .project-card + .project-card{border-top:4px solid #2e2f37!important}
+#projectCards .project-card.active{background:rgba(255,255,255,.03)}
+#projectCards .project-card.active .pc-icon:not(.pc-logo){background:#20222a;color:inherit;border-color:#303139}
+#projectCards .project-card:active{transform:none!important}
+#projectCards .pc-chip{border:0;background:transparent;padding:0;border-radius:0}
+#projectCards .pc-actions{border-top:2px solid #2e2f37}
+#projectCards .pc-btn{border-radius:0!important;border:1px solid #3a3c46}
+#projectCards .pc-btn.primary{background:transparent;color:#e6e6e8;border-color:#3a3c46}
+#projectCards .pc-top{align-items:flex-start}
+#projectCards .pc-icon{flex:none}
+#projectCards .pc-vis{flex:none;display:inline-flex;align-items:center;justify-content:center;margin-left:auto;color:#8f919b}
+#projectCards .pc-btn{display:flex;align-items:center;justify-content:center;padding:7px 6px}
+#projectCards .pc-actions{padding-top:10px;border-top:1px solid #2e2f37}
+#projectCards .pc-more{width:100%;margin:0;padding:16px;background:transparent;border:0;border-top:4px solid #2e2f37;border-radius:0!important;color:#cfd0d8}
+
 /* ========== GitHub ========== */
 .gh-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .gh-row input{

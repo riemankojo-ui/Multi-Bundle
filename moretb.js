@@ -123,6 +123,11 @@ if (!orig) return;
         var c = svg.cloneNode(true);
         c.setAttribute('width', '26');
         c.setAttribute('height', '26');
+        if (m[0] === 'editorFilesBtn') {
+          var fp = c.querySelector('path'); if (fp) fp.setAttribute('fill', 'currentColor');
+        } else if (m[0] === 'editorPublishBtn') {
+          c.innerHTML = '<circle cx="12" cy="12" r="10"/><polyline points="16 12 12 8 8 12"/><line x1="12" y1="16" x2="12" y2="8"/>';
+        }
         b.appendChild(c);
       }
       var s = document.createElement('span');

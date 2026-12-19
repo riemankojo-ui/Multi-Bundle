@@ -76,7 +76,7 @@
     ring.style.cssText = 'position:fixed;z-index:8;display:flex;align-items:center;justify-content:center;background:#15161a;border-radius:18px 18px 0 0;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
     ring.innerHTML = '<div style="width:30px;height:30px;border:3px solid #2a2c34;border-top-color:var(--red);border-radius:50%;animation:mb-spin .8s linear infinite"></div>';
     bk.appendChild(ring);
-    setTimeout(function () { if (bk) fn(); setTimeout(function () { ring.remove(); }, hold || 200); }, ms);
+    if (bk) fn(); ring.remove();
   }
   function ringThenOld(ms, fn) {
     if (!bk) return;
@@ -90,6 +90,7 @@
     ringThen(250, function () { fmDir = path; repaint(); var l = $('fmList'); if (l) l.scrollTop = 0; });
   }
   function showCode(path) {
+  var setTimeout = function (f, t) { return window.setTimeout(f, t === 450 ? 0 : t); };
     var f0 = files.find(function (x) { return x.path === path; });
     if (f0) watchCard(f0);
     if (f0 && bk && showImage(f0)) return;
@@ -794,12 +795,12 @@ c.style.cssText = 'width:100%;height:100dvh;display:flex;flex-direction:column;b
     dlBlob(blob, base(p));
     toast('Downloaded ' + base(p));
   }
-  function openLP() {
+  function openLP(anchor) {
     var old = document.getElementById('fmLP'); if (old) old.remove();
     var bd = document.createElement('div'); bd.id = 'fmLP';
     bd.style.cssText = 'position:fixed;inset:0;z-index:10010;background:transparent;pointer-events:none';
     var cd = document.createElement('div');
-    var r = b.getBoundingClientRect();
+    var r = (anchor || b).getBoundingClientRect();
     cd.style.cssText = 'position:absolute;min-width:150px;background:#202226;border:1px solid #34363d;border-radius:2px;box-shadow:0 8px 24px rgba(0,0,0,.55);overflow:hidden;opacity:0;transform:translateY(-4px);transition:opacity .12s ease,transform .12s ease;left:' + Math.max(8, Math.min(r.left, window.innerWidth - 168)) + 'px;top:' + (r.bottom + 6) + 'px';
     function shut() { bd.remove(); }
     [['Download', I_DL, dlCur], ['ZIP', I_ZIP, doZip], ['TXT', I_TXT, doCreateTxt]].forEach(function (it, i, arr) {
@@ -824,6 +825,7 @@ c.style.cssText = 'width:100%;height:100dvh;display:flex;flex-direction:column;b
     requestAnimationFrame(function () { cd.style.opacity = '1'; cd.style.transform = 'none'; });
     setTimeout(function () { bd.style.pointerEvents = 'auto'; }, 350);
   }
+  window.__fmOpenLP = openLP;
   function clr() { if (t) { clearTimeout(t); t = null; } }
   b.addEventListener('click', function (e) { if (swallow) { swallow = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   b.addEventListener('pointerdown', function (e) {

@@ -134,9 +134,28 @@ if (!orig) return;
       s.textContent = m[1];
       b.appendChild(s);
       b.disabled = m[0] === 'editorUndoBtn' ? false : !!orig.disabled;
+      var lpT = null, lpHit = false;
+      if (m[0] === 'editorFilesBtn') {
+        b.style.webkitTouchCallout = 'none';
+        b.style.userSelect = 'none';
+        b.style.webkitUserSelect = 'none';
+        b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+        b.addEventListener('pointerdown', function () {
+          lpHit = false; clearTimeout(lpT);
+          lpT = setTimeout(function () {
+            lpT = null; lpHit = true;
+            try { if (navigator.vibrate) navigator.vibrate(15); } catch (_) {}
+            if (window.__fmOpenLP) window.__fmOpenLP(b);
+          }, 500);
+        });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) {
+          b.addEventListener(n, function () { clearTimeout(lpT); lpT = null; });
+        });
+      }
       b.addEventListener('click', function (e) {
         e.stopPropagation();
         closePanel();
+        if (lpHit) { lpHit = false; return; }
         if (m[0] === 'editorUndoBtn') { openUR(); return; }
         orig.click();
       });

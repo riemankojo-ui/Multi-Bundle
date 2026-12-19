@@ -29,7 +29,7 @@ async function pick(p,cur){
   if(p.id===cur)return;
   var ps=document.createElement('div');ps.style.cssText='position:fixed;left:0;right:0;top:0;bottom:0;z-index:10001;background:#0d0e12;display:flex;align-items:center;justify-content:center';ps.innerHTML='<div style="width:30px;height:30px;border:3px solid #2a2c34;border-top-color:var(--red);border-radius:50%;animation:mb-spin .8s linear infinite"></div>';document.body.appendChild(ps);window.__mbPs=ps;setTimeout(function(){ps.remove()},8000);
   var sv=document.getElementById('editorSaveBtn');
-  try{if(sv&&!sv.disabled){sv.click();await new Promise(function(r){setTimeout(r,300)})}}catch(e){}
+  try{if(sv&&!sv.disabled){sv.click();await new Promise(function(r){setTimeout(r,40)})}}catch(e){}
   try{if(typeof window.saveCurrentProject==='function')await window.saveCurrentProject()}catch(e){}
   if(typeof cardEdit==='function')await cardEdit(p.id);
   if(typeof files!=='undefined'&&!files.some(function(f){return f.text!=null})){
@@ -46,7 +46,7 @@ async function open(){
   sh.innerHTML='';
   if(!all.length){sh.innerHTML='<div class="mbp-empty">No projects yet</div>'}
   dx=0;dy=0;sh.style.transform='';
-  var gr=document.createElement('div');gr.style.cssText='position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) 0 10px;background:#0d0e12';gr.innerHTML='<div style="width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:0;background:transparent;color:#fff;font-size:36px;line-height:1;cursor:pointer">&#8249;</div><b style="font-size:16px;color:#fff">Projects</b>';gr.firstChild.onclick=function(){var sp2=document.createElement('div');sp2.style.cssText='position:absolute;left:0;right:0;top:0;bottom:0;z-index:3;display:flex;align-items:center;justify-content:center;background:#17181c';sp2.innerHTML='<div style="width:30px;height:30px;border:3px solid #2a2c34;border-top-color:var(--red);border-radius:50%;animation:mb-spin .8s linear infinite"></div>';bd.appendChild(sp2);setTimeout(function(){close();setTimeout(function(){sp2.remove()},200)},300)};sh.insertBefore(gr,sh.firstChild);
+  var gr=document.createElement('div');gr.style.cssText='position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) 0 10px;background:#0d0e12';gr.innerHTML='<div style="width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:0;background:transparent;color:#fff;font-size:36px;line-height:1;cursor:pointer">&#8249;</div><b style="font-size:16px;color:#fff">Projects</b>';gr.firstChild.onclick=function(){var sp2=document.createElement('div');sp2.style.cssText='position:absolute;left:0;right:0;top:0;bottom:0;z-index:3;display:flex;align-items:center;justify-content:center;background:#17181c';sp2.innerHTML='<div style="width:30px;height:30px;border:3px solid #2a2c34;border-top-color:var(--red);border-radius:50%;animation:mb-spin .8s linear infinite"></div>';bd.appendChild(sp2);close();sp2.remove()};sh.insertBefore(gr,sh.firstChild);
   var box=document.createElement('div');box.style.cssText='margin:10px 0 0;background:#0b0c0f;border:3px solid #3a3c46;border-radius:0;overflow:hidden';
   all.forEach(function(p,i){
     var r=document.createElement('div');r.style.cssText='display:flex;flex-direction:column;gap:4px;padding:26px 18px;background:transparent;border:0;border-top:'+(i?'4px solid #2e2f37':'0')+';border-radius:0;cursor:pointer';
@@ -63,7 +63,7 @@ async function open(){
   bd.style.top='0px';bd.style.bottom='0px';sh.style.visibility='hidden';
   bd.classList.add('open');
   var sp=document.createElement('div');sp.style.cssText='position:absolute;left:0;right:0;top:0;bottom:0;z-index:3;display:flex;align-items:center;justify-content:center;background:#17181c';sp.innerHTML='<div style="width:30px;height:30px;border:3px solid #2a2c34;border-top-color:var(--red);border-radius:50%;animation:mb-spin .8s linear infinite"></div>';bd.appendChild(sp);
-  setTimeout(function(){sh.style.visibility='';sp.remove()},450);
+  sh.style.visibility='';sp.remove();
   var on=sh.querySelector('[data-on]');
   if(on)sh.scrollTop=on.offsetTop-sh.clientHeight/2+on.offsetHeight/2;
 var ta0=document.getElementById('editorTextarea');if(ta0)ta0.blur();window.__edSkipRestore=Date.now()+1500;

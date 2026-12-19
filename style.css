@@ -305,6 +305,7 @@ iframe{width:100%;height:100%;background:#0d0e12;border:0;display:block}
   animation:mb-spin .8s linear infinite;
 }
 @keyframes mb-spin{to{transform:rotate(360deg)}}
+body:has(#editorPage:not([hidden])) :is(div,span):has(> div[style*="mb-spin"]){display:none!important}
 
 /* ========== Tab visibility ========== */
 .tab-page[hidden]{display:none!important}
@@ -334,7 +335,7 @@ body:not(.kb-open) #editorPage:not([hidden]) .editor-shell:not(.fullscreen){heig
   -webkit-tap-highlight-color: transparent; 
   transform: none !important; 
 }
-.bottom span svg{display:none}
+.bottom span svg{display:block!important;width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .bottom small{font-size:14px;letter-spacing:0;font-weight:500}
 .bottom .selected{color:#D8D6D1;font-weight:600;background:none;border-bottom:2px solid #2f7bf6}
 .bottom [data-tab="services"]{order:1}
@@ -581,7 +582,7 @@ html.mb-noln #editorShell .editor-gutter{display:none}
 }
 .editor-shell.fullscreen{position:fixed;inset:0;z-index:100;height:100dvh;border-radius:0;border:0}
 body.editor-full .bottom{display:none!important}
-body.kb-open .bottom{display:none!important}
+body.kb-open:has(#editorPage:not([hidden])) .bottom{display:none!important}
 body.kb-open .editor-shell{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,60vh);min-height:0;z-index:100;border-radius:0;border-width:0}
 body.editor-full main{padding:0}
 
@@ -646,11 +647,11 @@ body.editor-full main{padding:0}
 
 /* ===== Projects: sharp divider card (same style as the GitHub card) ===== */
 .card:has(#projectCards){background:#0b0c0f!important;border:2px solid #3a3c46!important;border-radius:0!important;padding:0!important;overflow:hidden}
-.card:has(#projectCards) .heading{margin:0;padding:14px 16px;border-bottom:4px solid #2e2f37}
+.card:has(#projectCards) .heading{margin:0;padding:14px 16px;border-bottom:2px solid #25262c}
 .card:has(#projectCards) .pill{border-radius:0;border:2px solid #3a3c46}
 #projectCards.project-cards{display:flex;flex-direction:column;gap:0;padding:0;background:transparent;border:0;border-radius:0}
 #projectCards .project-card{background:transparent;border:0!important;border-radius:0;padding:16px;gap:14px;box-shadow:none}
-#projectCards .project-card + .project-card{border-top:4px solid #2e2f37!important}
+#projectCards .project-card + .project-card{border-top:2px solid #25262c!important}
 #projectCards .project-card.active{background:rgba(255,255,255,.03)}
 #projectCards .project-card.active .pc-icon:not(.pc-logo){background:#20222a;color:inherit;border-color:#303139}
 #projectCards .project-card:active{transform:none!important}
@@ -663,7 +664,7 @@ body.editor-full main{padding:0}
 #projectCards .pc-vis{flex:none;display:inline-flex;align-items:center;justify-content:center;margin-left:auto;color:#8f919b}
 #projectCards .pc-btn{display:flex;align-items:center;justify-content:center;padding:7px 6px}
 #projectCards .pc-actions{padding-top:10px;border-top:1px solid #2e2f37}
-#projectCards .pc-more{width:100%;margin:0;padding:16px;background:transparent;border:0;border-top:4px solid #2e2f37;border-radius:0!important;color:#cfd0d8}
+#projectCards .pc-more{width:100%;margin:0;padding:16px;background:transparent;border:0;border-top:2px solid #25262c;border-radius:0!important;color:#cfd0d8}
 
 /* ========== GitHub ========== */
 .gh-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}

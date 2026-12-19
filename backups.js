@@ -128,7 +128,7 @@ if (state.fileQ) {
     var selCount = Object.keys(state.sel).length;
     var actionCard = state.selecting ? '<div class="bk-action-card"><div class="bk-ac-row"><button class="bk-ac-btn" id="bkZip"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="10" y="4" width="2" height="2"/><rect x="12" y="6" width="2" height="2"/><rect x="10" y="8" width="2" height="2"/><rect x="12" y="10" width="2" height="2"/><rect x="10" y="13" width="4" height="5" rx="1"/></svg><span>ZIP</span></button><button class="bk-ac-btn" id="bkRaw"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Save</span></button><button class="bk-ac-btn" id="bkDrive"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15l5-9 4 7h9l-5 9H7L3 15z"/><path d="M8 6l4 7"/><path d="M16 15l-4-7"/></svg><span>Drive</span></button><button class="bk-ac-btn bk-ac-del" id="bkDel"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg><span>Delete</span></button></div><div class="bk-ac-info"><span id="bkCount" style="font-size:11px;font-weight:700;color:var(--muted);">' + selCount + ' selected</span><div style="display:flex;align-items:center;"><button id="bkSelectAll" style="background:none;border:0;color:#cfe0ff;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;padding:4px 6px;margin-right:4px;">Select All</button><button class="bk-ac-cancel" id="bkCancel" style="font-size:12px;">Cancel</button></div></div></div>' : '';
     var fsOpen = !!(state.fileQ || state.fsOpen);
-    var searchHtml = '<div class="bk-fs' + (fsOpen ? ' bk-fsopen' : '') + '"><button class="bk-fsicon" id="bkFSIcon" type="button" aria-label="Search files"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#a2a3ad" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button><div class="bk-fsbar" style="background:#17181c; border:1px solid #2c2d35; border-radius:16px; padding:6px 16px; display:flex; align-items:center; box-shadow:0 4px 12px rgba(0,0,0,0.15);">' +
+    var searchHtml = '<div class="bk-fs' + (fsOpen ? ' bk-fsopen' : '') + '"><div class="bk-fsbar" style="background:#17181c; border:1px solid #2c2d35; border-radius:16px; padding:6px 16px; display:flex; align-items:center; box-shadow:0 4px 12px rgba(0,0,0,0.15);">' +
   '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#a2a3ad" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:12px; flex-shrink:0;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
   '<input type="search" id="bkFileSearch" name="q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Search files..." value="' + esc(state.fileQ || '') + '" style="flex:1; background:transparent; border:0; color:#fff; padding:14px 0; font-size:15px; outline:none; font-family:inherit;-webkit-appearance:none;">' +
   '<button id="bkFileSearchClear" style="display:' + (state.fileQ ? 'flex' : 'none') + '; background:none; border:0; color:#a2a3ad; font-size:22px; cursor:pointer; padding:0 4px;">&times;</button></div>' +
@@ -140,6 +140,7 @@ var backRow = '<button class="bk-frow" id="bkBack" style="cursor:pointer;">' +
     '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#a2a3ad" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>' +
   '</span>' +
   '<span class="bk-fn"><b>' + esc(backLabel) + '</b></span>' +
+  '<span class="bk-fsicon" id="bkFSIcon" role="button" aria-label="Search files"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#a2a3ad" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>' +
 '</button>';
 
 return searchHtml +
@@ -161,7 +162,8 @@ actionCard +
     window.__bkFsHook = 1;
     document.addEventListener('click', function (e) {
       var ic = e.target.closest ? e.target.closest('#bkFSIcon') : null; if (!ic) return;
-      state.fsOpen = true; var w = ic.closest('.bk-fs'); if (w) w.classList.add('bk-fsopen');
+      e.stopPropagation(); e.preventDefault();
+      state.fsOpen = true; var w = document.querySelector('.bk-fs'); if (w) w.classList.add('bk-fsopen');
       var i = document.getElementById('bkFileSearch'); if (i) setTimeout(function () { i.focus(); }, 30);
     }, true);
     document.addEventListener('focusout', function (e) {
@@ -792,6 +794,7 @@ if(btn.dataset.dir && !state.selecting){
     document.addEventListener('click', function (e) {
       var t = e.target;
       if (!t || !t.closest) return;
+      if (t.closest('#bkFSIcon')) return;
       var b = t.closest('.bk-proj, #bkBack, .bk-frow[data-dir], .bk-frow[data-fp], #bkBundle, #bkPvClose');
       if (!b) return;
       if (b.__bkGo) { b.__bkGo = false; return; }
@@ -910,7 +913,7 @@ if(btn.dataset.dir && !state.selecting){
 '.bk-topbar-tools{flex:1;max-width:220px}',
 '.bk-search-wrap{position:relative;width:100%}',
 '.bk-search,.bk-file-search{background:#0f1013;border:1px solid #303139;color:#fff;border-radius:99px;padding:10px 34px 10px 16px;font-size:14px;outline:none;font-family:inherit;width:100%;box-sizing:border-box;transition:border-color .2s;-webkit-appearance:none}',
-'.bk-search:focus,.bk-file-search:focus{border-color:var(--red)}',
+'.bk-search:focus,.bk-file-search:focus,#bkFileSearch:focus{border-color:#303139!important;outline:none!important;box-shadow:none!important}',
       '.bk-search-clear{position:absolute;right:6px;background:none;border:0;color:#a2a3ad;font-size:16px;cursor:pointer;line-height:1;padding:2px 4px}',
       '.bk-topbar .bk-topbar-tools{display:none}',
       '.bk-topbar.bk-open .bk-topbar-tools{display:block;max-width:none}',
@@ -919,7 +922,8 @@ if(btn.dataset.dir && !state.selecting){
       '.bk-fs{display:flex;justify-content:flex-end}',
       '.bk-fs .bk-fsbar{flex:1;min-width:0}',
       '.bk-fs:not(.bk-fsopen) .bk-fsbar{display:none!important}',
-      '.bk-fs.bk-fsopen .bk-fsicon{display:none}',
+      '.bk-fs.bk-fsopen ~ .bk-files .bk-fsicon{display:none}',
+      '.bk-frow .bk-fsicon{width:32px;height:32px;margin:-6px -6px -6px 0}',
       '.bk-fsicon{width:38px;height:38px;display:grid;place-items:center;background:transparent;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}',
       '.bk-menu-btn{background:#20222a;border:1px solid #303139;color:#e6e6e8;border-radius:10px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer}',
       '.bk-det-top{display:flex;align-items:center;gap:8px;padding:10px 14px 8px;background:#17181c;position:sticky;top:0;z-index:5;border-bottom:1px solid #25262c}',

@@ -131,7 +131,7 @@
       ov.style.top = '0'; ov.style.bottom = '0'; ov.style.zIndex = '10003'; ov.style.display = 'flex';
       requestAnimationFrame(function () { requestAnimationFrame(function () { fn(); requestAnimationFrame(function () { setTimeout(function () { ov.style.display = 'none'; }, ms || 350); }); }); });
     }
-    function pick(path) { ringGo(function () { pick0(path); }, 450); }
+    function pick(path) { pick0(path); }
     function pick0(path) {
       closeSheet(); window.__edSkipRestore = Date.now() + 1500;
       setTimeout(function () { if (sel.value !== path) { sel.value = path; sel.dispatchEvent(new Event('change', { bubbles: true })); } }, 0);

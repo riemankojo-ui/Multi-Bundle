@@ -417,7 +417,7 @@ function clearUrls(){urls.forEach(function(u){URL.revokeObjectURL(u)});urls=[];u
 function resetPreview(){if($('frame')){$('frame').hidden=true;$('frame').srcdoc=''}if($('placeholder'))$('placeholder').hidden=false;if($('previewPath'))$('previewPath').textContent='Your website will appear here';if($('refreshBtn'))$('refreshBtn').disabled=true;if($('previewLoader'))$('previewLoader').classList.remove('show')}
 function findFile(p){p=p.replace(/^\.\//,'').replace(/^\//,'');return files.find(function(f){return f.path===p})||files.find(function(f){return f.path.endsWith('/'+p)})}
 function makeUrl(blob){const u=URL.createObjectURL(blob);urls.push(u);return u}
-function htmlPages(){return files.filter(function(f){return ['html','htm'].includes(ext(f.path))}).sort(function(a,b){return a.path.localeCompare(b.path)})}
+function htmlPages(){const all=files.filter(function(f){return ['html','htm'].includes(ext(f.path))});const skip=/(^|\/)(android|ios|node_modules)\//i;const own=all.filter(function(f){return !skip.test(f.path)});return (own.length?own:all).sort(function(a,b){return a.path.localeCompare(b.path)})}
 
 function currentProjectName(){return window.__currentProjectName||'No project loaded'}
 function setCurrentProjectName(n){window.__currentProjectName=n||'No project loaded';const dn=$('detailProjectName');if(dn)dn.textContent=window.__currentProjectName}
@@ -1122,6 +1122,7 @@ function htmlRewrite(html,path){
   if(!doc.head){const h=doc.createElement('head');doc.documentElement.insertBefore(h,doc.documentElement.firstChild)}
   const meta=doc.createElement('meta');meta.setAttribute('name','color-scheme');meta.setAttribute('content','dark');doc.head.insertBefore(meta,doc.head.firstChild);
   const base=doc.createElement('style');base.textContent='html{background:#0d0e12;overscroll-behavior:none}body{background:#0d0e12;color:#f7f7f8;margin:0;overscroll-behavior:none}';doc.head.insertBefore(base,doc.head.firstChild);
+  (function(){var sh=function(){if(window.Capacitor)return;var seen={},cache={};function img(c){return 'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="'+c+'"/></svg>')}function sample(){var cols=['#c0563a','#3a7bc0','#3ac07b','#b27539','#8a3ac0','#c0a93a'];var names=['sample-photo-1.jpg','sample-photo-2.jpg','sample-photo-3.jpg','sample-song.mp3','sample-notes.txt','sample-folder'];var list=names.map(function(n,i){var dir=n==='sample-folder';var u=img(cols[i]);var t=Date.now()-i*86400000;return{name:n,path:'/sample/'+n,uri:u,webPath:u,url:u,size:(i+1)*123456,mimeType:/jpg$/.test(n)?'image/jpeg':/mp3$/.test(n)?'audio/mpeg':dir?'':'text/plain',type:dir?'directory':'file',mtime:t,modified:t,isDirectory:dir}});return{files:list,photos:list.filter(function(x){return /jpg$/.test(x.name)}),items:list,entries:list,images:list,folders:list.filter(function(x){return x.isDirectory}),path:'/sample',name:'Sample folder',sample:true}}function note(n,m){var k=n+'.'+m;if(seen[k])return;seen[k]=1;try{parent.postMessage({type:'mb-plugin',plugin:n,method:m},'*')}catch(e){}}function mk(n){return new Proxy({},{get:function(t,m){if(m==='then'||typeof m!=='string')return undefined;if(m==='addListener')return function(){return Promise.resolve({remove:function(){}})};return function(){note(n,m);return Promise.resolve(sample())}}})}function reg(n){return cache[n]||(cache[n]=mk(n))}window.Capacitor={isNativePlatform:function(){return false},getPlatform:function(){return 'web'},isPluginAvailable:function(){return false},registerPlugin:reg,Plugins:new Proxy({},{get:function(t,n){return typeof n==='string'?reg(n):undefined}}),convertFileSrc:function(u){return u}}};var ps=doc.createElement('script');ps.textContent='('+sh.toString()+')();';doc.head.insertBefore(ps,doc.head.firstChild)})();
   doc.querySelectorAll('link[href]').forEach(function(el){
     const rel=(el.getAttribute('rel')||'').toLowerCase();if(rel.indexOf('stylesheet')===-1)return;
     const href=el.getAttribute('href');const f=relative(path,href);
@@ -1152,6 +1153,7 @@ function htmlRewrite(html,path){
   return '<!doctype html>'+doc.documentElement.outerHTML;
 }
 window.htmlRewrite=htmlRewrite;
+window.addEventListener('message',function(e){if(!e.data||e.data.type!=='mb-plugin')return;showToast("Preview only: Gallery and phone files work in the installed app, not here",'error')});
 
 window.addEventListener('message',function(e){
   if(!e.data||e.data.type!=='mb-nav')return;

@@ -59,6 +59,10 @@ a.btn{display:grid;place-items:center;text-decoration:none}
 .runpage{background:#000}
 .rh{background:#000;border-bottom:0;margin-bottom:0;padding-bottom:4px}
 .term{background:#000}
+.runpage{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.rh{position:sticky;top:0;z-index:5;flex:none}
+.term{flex:none;height:58vh;min-height:280px}
+.ract{flex:none}
 .lk a.dl:active,.lk a.dl:focus{color:#f01424;text-decoration-color:#f01424}
 </style>
 <script src="apk-save.js"></script>
@@ -142,7 +146,69 @@ var YML=[
 '          fi',
 '          npx cap sync android',
 '          sed -i "s/versionName \\".*\\"/versionName \\"$VERSION\\"/; s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" android/app/build.gradle',
-'      - name: Build debug APK',
+'      - name: Apply app logo
+        run: |
+          pip install pillow >/dev/null 2>&1 || true
+          sudo apt-get install -y librsvg2-bin >/dev/null 2>&1 || true
+          python3 - <<'PY' || true
+          import os,re,subprocess,shutil
+          try:
+              from PIL import Image,ImageDraw
+              ws=os.environ['GITHUB_WORKSPACE']
+              res=os.path.join(os.environ['RUNNER_TEMP'],'cap','android','app','src','main','res')
+              if os.path.exists(os.path.join(ws,'native','icon.py')):
+                  print('Logo: project has its own native/icon.py, skipping')
+                  raise SystemExit
+              skip=re.compile(r'(^|/)(node_modules|\.git|\.github|build|dist|android|ios|native)/',re.I)
+              bad=re.compile(r'splash|screenshot|banner|background|foreground|monochrome|sprite|preview|thumb|cover|hero',re.I)
+              best=None;bs=-1
+              for root,d,fs in os.walk(ws):
+                  for f in fs:
+                      p=os.path.relpath(os.path.join(root,f),ws).replace(os.sep,'/')
+                      b=f.lower()
+                      if not re.search(r'\.(png|svg|jpe?g|webp)$',b) or skip.search(p) or bad.search(b):
+                          continue
+                      if re.match(r'logo\.',b): s=100
+                      elif 'logo' in b: s=90
+                      elif re.match(r'ic_launcher(_round)?\.',b): s=80
+                      elif re.search(r'app-?_?icon',b): s=75
+                      elif re.search(r'(^|[-_])icon([-_.]|\d)',b): s=70
+                      elif 'favicon' in b: s=60
+                      elif re.search(r'apple-touch-icon|android-chrome',b): s=55
+                      else: continue
+                      s-=p.count('/')*3
+                      if s>bs:
+                          bs=s;best=p
+              if not best:
+                  print('Logo: none found in the repo, the app keeps the default icon')
+                  raise SystemExit
+              src=os.path.join(ws,best)
+              if best.lower().endswith('.svg'):
+                  subprocess.run(['rsvg-convert','-a','-w','1024','-h','1024',src,'-o','/tmp/logo.png'],check=True)
+                  src='/tmp/logo.png'
+              im=Image.open(src).convert('RGBA')
+              side=max(im.size)
+              sq=Image.new('RGBA',(side,side),(0,0,0,0))
+              sq.paste(im,((side-im.width)//2,(side-im.height)//2))
+              for dn,n in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]:
+                  dr=os.path.join(res,'mipmap-'+dn)
+                  os.makedirs(dr,exist_ok=True)
+                  ic=sq.resize((n,n),Image.LANCZOS)
+                  ic.save(os.path.join(dr,'ic_launcher.png'))
+                  ic.save(os.path.join(dr,'ic_launcher_foreground.png'))
+                  m=Image.new('L',(n,n),0)
+                  ImageDraw.Draw(m).ellipse((0,0,n-1,n-1),fill=255)
+                  r=Image.new('RGBA',(n,n),(0,0,0,0))
+                  r.paste(ic,(0,0),m)
+                  r.save(os.path.join(dr,'ic_launcher_round.png'))
+              shutil.rmtree(os.path.join(res,'mipmap-anydpi-v26'),ignore_errors=True)
+              print('Logo applied from '+best+' as the launcher icon')
+          except SystemExit:
+              pass
+          except Exception as e:
+              print('Logo skipped, the app keeps the default icon: '+str(e))
+          PY
+      - name: Build debug APK',
 '        run: |',
 '          cd "$RUNNER_TEMP/cap/android"',
 '          chmod +x gradlew',
@@ -284,7 +350,7 @@ async function build(p,v,say){
     var has=function(re){return fl.find(function(x){return re.test(x.path)})};
     var kb=function(x){return x&&x.size?' ('+Math.max(1,Math.round(x.size/1024))+' KB)':''};
     LOG('Repo has '+fl.length+' files','dim');
-    var lg=has(/^(logo|icon|favicon)[^\/]*\.(png|jpe?g|webp|svg)$/i)||has(/(^|\/)(logo|icon)[^\/]*\.(png|jpe?g|webp|svg)$/i);
+    var lg=has(/^(logo|icon|favicon)[^\/]*\.(png|jpe?g|webp|svg|ico)$/i)||has(/(^|\/)(logo|icon|app-?icon)[^\/]*\.(png|jpe?g|webp|svg|ico)$/i)||has(/(^|\/)[^\/]*logo[^\/]*\.(png|jpe?g|webp|svg|ico)$/i)||has(/(^|\/)ic_launcher(_round)?\.(png|webp|jpe?g)$/i);
     if(lg)LOG('Logo file found in repo: '+lg.path+kb(lg)+' (GitHub will confirm it in the build)','dim');else LOG('No logo found, the app will use the default icon','err');
     var ix=has(/(^|\/)index\.html$/i);
     if(ix)LOG('Web app is good: '+ix.path,'ok');else LOG('No index.html found in the repo','err');
@@ -528,6 +594,7 @@ if(primary)box.appendChild(mk(primary,'btn'));
   row.appendChild(mk({t:'Cancel run',fn:cancelRun},'btn ghost'));
   var rr=mk({t:'Rerun',fn:function(){start()}},'btn ghost');rr.disabled=run;
   row.appendChild(rr);box.appendChild(row);
+  if(!run)setTimeout(function(){try{box.scrollIntoView({behavior:'smooth',block:'end'})}catch(e){}},200);
 }
 function actsOld(primary,secs){
   var box=$('ract');box.innerHTML='';

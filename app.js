@@ -407,7 +407,22 @@ window.mbLogo=(function(){
   };
 })();
   
-function detectProjectLogo(files){
+function __mbBestLogo(files){
+  const skip=/(^|\/)(node_modules|\.git|build|dist|\.gradle|pods)\//i,imgx=/\.(png|svg|jpe?g|webp|ico|gif)$/i,bad=/splash|screenshot|banner|background|foreground|monochrome|sprite|preview|thumb|cover|hero/;
+  let best=null,bs=-1;
+  (files||[]).forEach(function(f){
+    const p=String(f.path||'').toLowerCase(),b=p.split('/').pop();
+    if(!imgx.test(b)||skip.test(p)||bad.test(b))return;
+    let s;
+    if(/^logo\./.test(b))s=100;else if(/logo/.test(b))s=90;else if(/^ic_launcher(_round)?\./.test(b))s=80;else if(/app-?_?icon/.test(b))s=75;else if(/(^|[-_])icon([-_.]|\d)/.test(b))s=70;else if(/favicon/.test(b))s=60;else if(/apple-touch-icon|android-chrome/.test(b))s=55;else return;
+    s-=(p.split('/').length-1)*3;
+    if(/mipmap-xxx?hdpi/.test(p))s+=3;
+    if(/(mipmap|drawable)-[mhl]dpi/.test(p))s-=3;
+    if(s>bs){bs=s;best=f.path}
+  });
+  return best;
+}
+function detectProjectLogo(files){const best=__mbBestLogo(files);if(best)return best;
   const candidates=['logo.png','logo.svg','logo.jpg','logo.jpeg','logo.webp','favicon.ico','favicon.png','favicon.svg','icon.png','icon.svg','icon.jpg','assets/logo.png','assets/logo.svg','assets/icon.png','img/logo.png','img/logo.svg','img/icon.png','images/logo.png','images/icon.png','public/logo.png','public/favicon.ico','public/icon.png','static/logo.png','static/icon.png','src/assets/logo.png','src/assets/icon.png'];
   for(const c of candidates){const match=files.find(function(f){return f.path.toLowerCase()===c.toLowerCase()});if(match)return match.path}
   return null;
@@ -475,6 +490,7 @@ async function renderProjectCards(){
   box.innerHTML=all.slice(0,__projShown).map(function(p){
     const active=(p.id===currentProjectId)?' active':'';
     let iconHtml;
+    if(!p.logo&&p.files){const dl=detectProjectLogo(p.files);if(dl)p.logo=dl}
     const lf=(p.logo&&p.files)?p.files.find(function(f){return f.path===p.logo}):null;
     const lsrc=window.mbLogo?window.mbLogo.src(p,lf):null;
     if(lsrc){iconHtml='<div class="pc-icon pc-logo"><img src="'+lsrc+'" alt=""></div>'}
